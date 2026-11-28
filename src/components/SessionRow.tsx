@@ -6,20 +6,25 @@
 // only, never invented times.
 
 import type { PredictMode, SessionInfo } from '../lib/predict'
-import { fmtDay, useCountdown } from '../lib/utils'
+import { countdownParts, fmtDay } from '../lib/utils'
 import { StatusPill } from './StatusPill'
 
 export type SessionStatus = 'next' | 'open' | 'done'
 
-export function SessionRow({ index, session, status, onPick }: {
+/* `now` comes from HomeTab's single countdown tick — the rows derive
+   their countdowns from it instead of each owning a 1s interval. */
+export function SessionRow({ index, session, status, onPick, now }: {
   index: number
   session: SessionInfo
   status: SessionStatus
   onPick: (mode: PredictMode) => void
+  now: number
 }) {
-  const cd = useCountdown(session.date)
+  const cd = countdownParts(session.date, now)
   const dayLabel = fmtDay(session.date)
-  const countdownText = cd.done ? '' : `${cd.d}d ${cd.h}h`
+  // Minutes only matter on the day itself — before that, days+hours is
+  // enough and keeps the row to two lines.
+  const countdownText = cd.done ? '' : cd.d > 0 ? `${cd.d}d ${cd.h}h` : cd.h > 0 ? `${cd.h}h ${cd.m}m` : `${cd.m}m`
   const statusText = status === 'done' ? 'done' : status === 'next' ? 'pick now' : 'open'
   return (
     <li>
