@@ -24,18 +24,50 @@ export function addDaysIso(iso: string, days: number) {
   return d.toISOString().slice(0, 10)
 }
 
-export function useCountdown(targetIso: string) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [])
+/** Pure countdown parts for a target date at a given moment — shared by
+    useCountdown and by SessionRow, so the hero and the rows tick from the
+    same `now` instead of each owning an interval. */
+export function countdownParts(targetIso: string, now: number) {
   const diff = Math.max(0, new Date(`${targetIso}T12:00:00Z`).getTime() - now)
   const d = Math.floor(diff / 86400000)
   const h = Math.floor((diff % 86400000) / 3600000)
   const m = Math.floor((diff % 3600000) / 60000)
   const s = Math.floor((diff % 60000) / 1000)
   return { d, h, m, s, done: diff <= 0 }
+}
+
+/** One-second tick for a countdown. `active=false` runs no interval at
+    all (used when the owning screen is hidden), and the interval pauses
+    while the document is hidden so backgrounded tabs cost no CPU. The
+    current `now` is exposed so siblings can derive their own countdowns
+    from the same tick instead of starting their own intervals. */
+export function useCountdown(targetIso: string, active = true) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!active) return
+    let t: number | undefined
+    const start = () => {
+      setNow(Date.now())
+      t = window.setInterval(() => setNow(Date.now()), 1000)
+    }
+    const stop = () => {
+      if (t !== undefined) {
+        window.clearInterval(t)
+        t = undefined
+      }
+    }
+    const onVis = () => {
+      if (document.hidden) stop()
+      else start()
+    }
+    start()
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      stop()
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [active])
+  return { ...countdownParts(targetIso, now), now }
 }
 
 export function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {
