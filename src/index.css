@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Downforce — Carbon Night (default theme, built in the app).
+   See docs/THEMES.md for the Light / Prism Light and Paddock Gold variants. */
+@theme {
+  --color-carbon: #10121a;
+  --color-carbon-panel: #1e212e;
+  --color-carbon-pop: #1a1d28;
+  --color-f1red: #e10600;
+  --color-f1red-deep: #b30500;
+  --color-gold: #e8b64c;
+  --color-ink: #f5f6f8;
+  --color-muted: #9aa0b4;
+  --font-display: "Archivo", "Arial Black", Arial, sans-serif;
+  --font-sans: "Barlow", Arial, sans-serif;
+  --font-numbers: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+}
+
+html, body { background: #10121a; color: #f5f6f8; }
+body {
+  font-family: var(--font-sans);
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.num, .tabular { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
+input, select, button { font-size: 16px; } /* no iOS zoom */
+
+.carbon-panel {
+  background: linear-gradient(145deg, rgba(38,41,58,.9), rgba(26,29,40,.95));
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 0.5rem;
+  box-shadow: 0 12px 32px -18px rgba(0,0,0,.85);
+}
+.kerb {
+  height: 3px;
+  background: linear-gradient(90deg, #e10600 0%, #e10600 35%, #e8b64c 50%, #e10600 65%, #e10600 100%);
+  border-radius: 9999px;
+}
+.start-light { width: 14px; height: 14px; border-radius: 9999px; background: #e10600; box-shadow: 0 0 10px rgba(225,6,0,.8); }
+.start-light.off { background: #3a3d4d; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
