@@ -24,7 +24,8 @@ export interface Race2027 {
   weekendEnd: string
   sprint: boolean
   status: RaceStatus
-  /** Saturday race (Las Vegas) etc. */
+  /** Optional per-round note — currently unused; the field (and the
+      `note` column in seed.sql) is kept for future use. */
   note?: string
   /** True for Rounds 1, 2, 23, 24 — see research §1 caveats. */
   middleEastContingency?: boolean
@@ -41,8 +42,6 @@ export interface Driver2027 {
   rookie?: boolean
   numberNote?: string
 }
-
-export const SEASON = 2027
 
 export const TESTING = {
   circuit: 'Sakhir',
@@ -61,22 +60,22 @@ export const RACES_2027: Race2027[] = [
   { round: 6, gp: 'Miami Grand Prix', shortName: 'Miami', circuit: 'Miami', country: 'USA', date: '2027-05-02', weekendStart: '2027-04-30', weekendEnd: '2027-05-02', sprint: false, status: 'confirmed' },
   { round: 7, gp: 'Canadian Grand Prix', shortName: 'Canada', circuit: 'Montréal', country: 'Canada', date: '2027-05-23', weekendStart: '2027-05-21', weekendEnd: '2027-05-23', sprint: true, status: 'confirmed' },
   { round: 8, gp: 'Monaco Grand Prix', shortName: 'Monaco', circuit: 'Monaco', country: 'Monaco', date: '2027-06-06', weekendStart: '2027-06-04', weekendEnd: '2027-06-06', sprint: true, status: 'confirmed' },
-  { round: 9, gp: 'Portuguese Grand Prix', shortName: 'Portugal', circuit: 'Portimão', country: 'Portugal', date: '2027-06-20', weekendStart: '2027-06-18', weekendEnd: '2027-06-20', sprint: false, status: 'confirmed', note: 'Portugal returns' },
+  { round: 9, gp: 'Portuguese Grand Prix', shortName: 'Portugal', circuit: 'Portimão', country: 'Portugal', date: '2027-06-20', weekendStart: '2027-06-18', weekendEnd: '2027-06-20', sprint: false, status: 'confirmed' },
   { round: 10, gp: 'British Grand Prix', shortName: 'Britain', circuit: 'Silverstone', country: 'United Kingdom', date: '2027-07-04', weekendStart: '2027-07-02', weekendEnd: '2027-07-04', sprint: true, status: 'confirmed' },
   { round: 11, gp: 'Austrian Grand Prix', shortName: 'Austria', circuit: 'Spielberg', country: 'Austria', date: '2027-07-11', weekendStart: '2027-07-09', weekendEnd: '2027-07-11', sprint: false, status: 'confirmed' },
   { round: 12, gp: 'Belgian Grand Prix', shortName: 'Belgium', circuit: 'Spa-Francorchamps', country: 'Belgium', date: '2027-07-25', weekendStart: '2027-07-23', weekendEnd: '2027-07-25', sprint: false, status: 'confirmed' },
   { round: 13, gp: 'Hungarian Grand Prix', shortName: 'Hungary', circuit: 'Budapest', country: 'Hungary', date: '2027-08-01', weekendStart: '2027-07-30', weekendEnd: '2027-08-01', sprint: false, status: 'confirmed' },
   { round: 14, gp: 'Italian Grand Prix', shortName: 'Italy', circuit: 'Monza', country: 'Italy', date: '2027-09-05', weekendStart: '2027-09-03', weekendEnd: '2027-09-05', sprint: true, status: 'confirmed' },
-  { round: 15, gp: 'Spanish Grand Prix', shortName: 'Spain', circuit: 'Madrid', country: 'Spain', date: '2027-09-12', weekendStart: '2027-09-10', weekendEnd: '2027-09-12', sprint: false, status: 'confirmed', note: 'Madrid (Madring) replaces Barcelona' },
+  { round: 15, gp: 'Spanish Grand Prix', shortName: 'Spain', circuit: 'Madrid', country: 'Spain', date: '2027-09-12', weekendStart: '2027-09-10', weekendEnd: '2027-09-12', sprint: false, status: 'confirmed' },
   { round: 16, gp: 'Azerbaijan Grand Prix', shortName: 'Azerbaijan', circuit: 'Baku', country: 'Azerbaijan', date: '2027-09-26', weekendStart: '2027-09-24', weekendEnd: '2027-09-26', sprint: false, status: 'confirmed' },
-  { round: 17, gp: 'Turkish Grand Prix', shortName: 'Türkiye', circuit: 'Istanbul', country: 'Türkiye', date: '2027-10-03', weekendStart: '2027-10-01', weekendEnd: '2027-10-03', sprint: false, status: 'confirmed', note: 'Subject to FIA circuit homologation' },
+  { round: 17, gp: 'Turkish Grand Prix', shortName: 'Türkiye', circuit: 'Istanbul', country: 'Türkiye', date: '2027-10-03', weekendStart: '2027-10-01', weekendEnd: '2027-10-03', sprint: false, status: 'confirmed' },
   { round: 18, gp: 'Singapore Grand Prix', shortName: 'Singapore', circuit: 'Singapore', country: 'Singapore', date: '2027-10-10', weekendStart: '2027-10-08', weekendEnd: '2027-10-10', sprint: false, status: 'confirmed' },
   { round: 19, gp: 'United States Grand Prix', shortName: 'United States', circuit: 'Austin', country: 'USA', date: '2027-10-24', weekendStart: '2027-10-22', weekendEnd: '2027-10-24', sprint: false, status: 'confirmed' },
   { round: 20, gp: 'Mexico City Grand Prix', shortName: 'Mexico City', circuit: 'Mexico City', country: 'Mexico', date: '2027-10-31', weekendStart: '2027-10-29', weekendEnd: '2027-10-31', sprint: false, status: 'confirmed' },
   { round: 21, gp: 'São Paulo Grand Prix', shortName: 'São Paulo', circuit: 'São Paulo', country: 'Brazil', date: '2027-11-07', weekendStart: '2027-11-05', weekendEnd: '2027-11-07', sprint: true, status: 'confirmed' },
-  { round: 22, gp: 'Las Vegas Grand Prix', shortName: 'Las Vegas', circuit: 'Las Vegas', country: 'USA', date: '2027-11-20', weekendStart: '2027-11-18', weekendEnd: '2027-11-20', sprint: false, status: 'confirmed', note: 'Saturday race (20 Nov)' },
+  { round: 22, gp: 'Las Vegas Grand Prix', shortName: 'Las Vegas', circuit: 'Las Vegas', country: 'USA', date: '2027-11-20', weekendStart: '2027-11-18', weekendEnd: '2027-11-20', sprint: false, status: 'confirmed' },
   { round: 23, gp: 'Qatar Grand Prix', shortName: 'Qatar', circuit: 'Lusail', country: 'Qatar', date: '2027-12-05', weekendStart: '2027-12-03', weekendEnd: '2027-12-05', sprint: true, status: 'confirmed', middleEastContingency: true },
-  { round: 24, gp: 'Abu Dhabi Grand Prix', shortName: 'Abu Dhabi', circuit: 'Yas Marina', country: 'United Arab Emirates', date: '2027-12-12', weekendStart: '2027-12-10', weekendEnd: '2027-12-12', sprint: true, status: 'confirmed', note: 'Season finale', middleEastContingency: true },
+  { round: 24, gp: 'Abu Dhabi Grand Prix', shortName: 'Abu Dhabi', circuit: 'Yas Marina', country: 'United Arab Emirates', date: '2027-12-12', weekendStart: '2027-12-10', weekendEnd: '2027-12-12', sprint: true, status: 'confirmed', middleEastContingency: true },
 ]
 
 export const DRIVERS_2027: Driver2027[] = [
@@ -121,10 +120,6 @@ export const TEAM_COLORS: Record<string, string> = {
   Cadillac: '#e8e8e8',
 }
 
-/** Official F1 points scales (unchanged for 2027 per research §5). */
-export const GP_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
-export const SPRINT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1]
-
 export function nextRace(from: Date = new Date()): Race2027 | null {
   const upcoming = RACES_2027.filter((r) => new Date(`${r.date}T23:59:59Z`) >= from)
   return upcoming[0] ?? null
@@ -157,6 +152,12 @@ export const DEMO_LEADERBOARD: DemoPlayer[] = [
   { rank: 7, name: 'Youssef', points: 98, exactTop10: 9, poles: 2, roundsPlayed: 6 },
   { rank: 8, name: 'Hana', points: 91, exactTop10: 8, poles: 1, roundsPlayed: 6 },
 ]
+
+/** The signed-in user's demo persona (demo leaderboard "Momo") — the
+    display-name resolution falls back to this name. Lives here with
+    the other demo data (F-3.15: lib/ must not import components). */
+export const DEMO_USER_NAME = 'Momo'
+export const DEMO_USER_POINTS = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.points ?? 0
 
 export const DEMO_H2H: Record<string, { rounds: number; wins: number; exact: number; poles: number; points: number }> = {
   Momo: { rounds: 6, wins: 4, exact: 18, poles: 4, points: 142 },
