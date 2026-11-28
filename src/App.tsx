@@ -407,11 +407,11 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl bg-carbon pb-24 text-ink">
       <a href="#main" className="skip-link">Skip to main content</a>
-      {/* Sticky offset = safe-area inset (same as body's top padding): pinning
-          at top-0 would slide the header up under the status bar and the
-          front-camera cutout while scrolling. Solid background so content
-          scrolling underneath can never show through the title. */}
-      <header className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-line bg-carbon">
+      {/* Header pins at viewport top 0 with the safe-area inset as its own
+          top padding, so it never leaves a gap for content to scroll
+          through above it, and the title never slides under the status
+          bar / camera cutout. Solid background so nothing shows through. */}
+      <header className="sticky top-0 z-10 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
         <div className="flex items-center gap-3 px-4 pb-2.5 pt-3">
           <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-11 w-11 rounded-xl border border-line bg-surface-raised object-cover" />
           <div className="min-w-0 flex-1">

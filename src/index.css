@@ -60,8 +60,9 @@ body {
   line-height: 1.5;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
-  /* Safe-area clearance for the app shell. */
-  padding-top: env(safe-area-inset-top, 0px);
+  /* Safe-area clearance for the app shell (bottom only — the sticky
+     header carries its own top inset, so it can pin at viewport top 0
+     without ever sliding under the status bar or showing a gap above it). */
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 h1, h2, h3, .display {
