@@ -10,6 +10,7 @@ import type { PluginListenerHandle } from '@capacitor/core'
 import {
   DEMO_H2H,
   DEMO_LEADERBOARD,
+  DEMO_USER_NAME,
   DRIVERS_2027,
   RACES_2027,
   driverById,
@@ -31,14 +32,16 @@ import { Browser } from '@capacitor/browser'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
 import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
 import { fmtDate, move, useCountdown } from './lib/utils'
+import { SCORING_ROWS } from './lib/scoring'
 import { PREDICT_MODES, sessionsFor, type PredictMode } from './lib/predict'
-import { AppHeader, DEMO_USER_NAME } from './components/AppHeader'
+import { AppHeader } from './components/AppHeader'
 import { RulesScreen } from './components/RulesScreen'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { FilterChips } from './components/FilterChips'
 import { LeaderCard, PlayerRow } from './components/LeaderCard'
 import { Notice, SectionHead, SquareBullet } from './components/ui'
 import { AddDriversList, DriverRow, DriverSelectRow, OrderedPickRow, PickSelect } from './components/DriverRow'
+import { PlayerPicker } from './components/PlayerPicker'
 import { RoundCard } from './components/RoundCard'
 import { ScreenTitle } from './components/ScreenTitle'
 import { SessionRow } from './components/SessionRow'
@@ -257,21 +260,6 @@ export default function App() {
   )
 }
 
-const SCORING_ROWS: [string, string][] = [
-  ['Exact Top 10', '+3'],
-  ['1 place off', '+2'],
-  ['2 places off', '+1'],
-  ['3 places off', '−1'],
-  ['4 places off', '−2'],
-  ['5+ places off', '−3'],
-  ['Pole position', '+3'],
-  ['Fastest lap', '+3'],
-  ['DNF pick', '+1'],
-  ['Perfect Top 10', '+10'],
-  ['Perfect weekend', '+15'],
-  ['No submission', '−15'],
-]
-
 /* DNF exclusion (2026-11-28 rule change): Cadillac and Aston Martin
    drivers are excluded from the DNF pick — the user considers them
    guaranteed DNF points. DNF-only: Pole and Fastest Lap still offer all
@@ -282,8 +270,9 @@ const DNF_EXCLUDED = DRIVERS_2027.filter((d) => DNF_EXCLUDED_TEAMS.includes(d.te
 /* --- Home (APEX TELEMETRY) -------------------------------------------
    Flat dark hero card with red round label, gold SPRINT pill and a big
    tabular countdown with red colons; session rows below (day/date only —
-   session start times do not exist in the 2027 data). The "2027 at a
-   glance" + scoring sections are preserved below, restyled to AT surfaces. */
+   session start times do not exist in the 2027 data). The "How scoring
+   works" section is preserved below, restyled to AT surfaces ("2027 at a
+   glance" was removed 2026-11-28). */
 function HomeTab({ upcoming, countdown, goPredict }: {
   upcoming: Race2027 | null
   countdown: ReturnType<typeof useCountdown>
@@ -351,10 +340,10 @@ function HomeTab({ upcoming, countdown, goPredict }: {
       <section className="panel-at rounded-2xl border border-line p-5">
         <SectionHead>How scoring works</SectionHead>
         <div className="grid grid-cols-2 gap-2">
-          {SCORING_ROWS.map(([label, pts]) => (
-            <div key={label} className="flex items-center justify-between gap-2 rounded-lg bg-surface-raised px-3 py-2.5">
-              <span className="text-[13px] text-muted">{label}</span>
-              <span className="num text-base font-bold text-gold">{pts}</span>
+          {SCORING_ROWS.map((row) => (
+            <div key={row.home} className="flex items-center justify-between gap-2 rounded-lg bg-surface-raised px-3 py-2.5">
+              <span className="text-[13px] text-muted">{row.home}</span>
+              <span className="num text-base font-bold text-gold">{row.pts}</span>
             </div>
           ))}
         </div>
@@ -685,7 +674,6 @@ function StandingsScreen({ displayName }: { displayName: string }) {
       {view === 'drivers' && (
         <>
           <Notice>TBD — the 2027 season has not started. No official results exist yet, so no standings are shown. Do not treat the driver list below as a ranking.</Notice>
-          <p className="text-sm leading-relaxed text-muted">GP points: 25-18-15-12-10-8-6-4-2-1. Sprint points: 8-7-6-5-4-3-2-1.</p>
           <section className="panel-at rounded-2xl border border-line p-5">
             <h3 className="text-base tracking-[0.08em]">2027 grid (alphabetical by team — not a ranking)</h3>
             <div className="my-3 border-t border-line" aria-hidden="true" />
@@ -701,15 +689,20 @@ function StandingsScreen({ displayName }: { displayName: string }) {
           </section>
         </>
       )}
-      {view === 'h2h' && <H2HTab />}
+      {view === 'h2h' && <H2HTab displayName={displayName} />}
     </div>
   )
 }
 
-function H2HTab() {
+/* The demo leaderboard's "Momo" row IS the user — the H2H "Momo" option
+   is too. Both map through the same resolved display name (custom →
+   Google → Momo); the raw key stays 'Momo' so DEMO_H2H lookups keep
+   working and a Profile name edit updates H2H live. */
+function H2HTab({ displayName }: { displayName: string }) {
   const names = Object.keys(DEMO_H2H)
   const [a, setA] = useState(names[0]!)
   const [b, setB] = useState(names[1]!)
+  const shownName = (name: string) => (name === DEMO_USER_NAME ? displayName : name)
   const pa = DEMO_H2H[a]!
   const pb = DEMO_H2H[b]!
   const rows: [string, number, number][] = [
@@ -725,21 +718,15 @@ function H2HTab() {
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <Notice>DEMO DATA — sample players only.</Notice>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          {([['Player A', a, setA], ['Player B', b, setB]] as const).map(([label, val, set]) => (
-            <label key={label} className="block">
-              <span className="field-label">{label}</span>
-              <select value={val} onChange={(e) => set(e.target.value)} className="field-select press mt-2">
-                {names.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
-          ))}
+          <PlayerPicker label="Player A" value={a} options={names} displayName={shownName} onChange={setA} />
+          <PlayerPicker label="Player B" value={b} options={names} displayName={shownName} onChange={setB} />
         </div>
       </section>
       <section className="panel-at rounded-2xl border border-line p-5">
         <div className="flex items-center gap-3">
-          <span className="display min-w-0 flex-1 truncate text-center text-base normal-case text-ink">{a}</span>
+          <span className="display min-w-0 flex-1 truncate text-center text-base normal-case text-ink">{shownName(a)}</span>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-gold/10 text-sm font-bold tracking-wider text-gold">VS</span>
-          <span className="display min-w-0 flex-1 truncate text-center text-base normal-case text-ink">{b}</span>
+          <span className="display min-w-0 flex-1 truncate text-center text-base normal-case text-ink">{shownName(b)}</span>
         </div>
         <div className="mt-4 divide-y divide-line">
           {rows.map(([label, va, vb]) => (
@@ -750,7 +737,7 @@ function H2HTab() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-center text-sm text-muted">{a} leads {pa.points - pb.points >= 0 ? `by ${pa.points - pb.points}` : `— ${b} leads by ${pb.points - pa.points}`} points (demo).</p>
+        <p className="mt-3 text-center text-sm text-muted">{shownName(a)} leads {pa.points - pb.points >= 0 ? `by ${pa.points - pb.points}` : `— ${shownName(b)} leads by ${pb.points - pa.points}`} points (demo).</p>
       </section>
     </div>
   )
@@ -926,7 +913,7 @@ function ProfileTab({ session, displayName, customName, onSaveDisplayName, signi
         <p className="text-sm leading-relaxed text-muted">The app checks for new builds once a day. You can also check right now — nothing downloads without your tap.</p>
         {updateInfo?.available ? (
           <>
-            <p className="notice mt-3 rounded-lg px-3 py-2.5 text-sm font-semibold">Update available — {updateInfo.version}</p>
+            <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>
             <button type="button" onClick={onDownloadUpdate} className="press tap-target btn-primary mt-3 w-full px-4">Download update</button>
           </>
         ) : (
