@@ -22,8 +22,11 @@ import { HeaderMenu } from './HeaderMenu'
 export const DEMO_USER_NAME = 'Momo'
 export const DEMO_USER_POINTS = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.points ?? 0
 
-export function UserChip({ session, onClick }: { session: Session | null; onClick: () => void }) {
-  if (!session) {
+export function UserChip({ displayName, onClick }: { displayName: string | null; onClick: () => void }) {
+  // No name to show (signed out, no custom name yet) — the chip is the
+  // sign-in entry point. A custom name shows the chip instead (it still
+  // opens Profile, where sign-in lives).
+  if (!displayName) {
     return (
       <button
         type="button"
@@ -35,25 +38,22 @@ export function UserChip({ session, onClick }: { session: Session | null; onClic
       </button>
     )
   }
-  const email = session.user.email ?? ''
-  const fullName = (session.user.user_metadata?.full_name as string | undefined) ?? ''
-  const firstName = fullName.split(' ')[0] || email.split('@')[0] || 'Driver'
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Profile — ${firstName}, ${DEMO_USER_POINTS} demo points`}
+      aria-label={`Profile — ${displayName}, ${DEMO_USER_POINTS} demo points`}
       className="press flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-gold/50 bg-gold/[0.08] py-1.5 pl-3 pr-3 text-left"
     >
       <span className="min-w-0 leading-tight">
-        <span className="block max-w-[76px] truncate text-[13px] font-bold text-ink">{firstName}</span>
+        <span className="block max-w-[76px] truncate text-[13px] font-bold text-ink">{displayName}</span>
         <span className="block whitespace-nowrap text-[11px] font-semibold text-gold">{DEMO_USER_POINTS} pts · DEMO</span>
       </span>
     </button>
   )
 }
 
-export function AppHeader({ session, onProfile, onRules }: { session: Session | null; onProfile: () => void; onRules: () => void }) {
+export function AppHeader({ session, displayName, onProfile, onRules }: { session: Session | null; displayName: string | null; onProfile: () => void; onRules: () => void }) {
   // z-20, not z-10: the header creates a stacking context, and the
   // HeaderMenu sheet lives inside it — so the sheet's z-60 only wins
   // over the fixed bottom nav (z-10) if the header itself sits above
@@ -66,7 +66,7 @@ export function AppHeader({ session, onProfile, onRules }: { session: Session | 
         <h1 className="wordmark min-w-0 flex-1 text-[19px] leading-none">
           <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
         </h1>
-        <UserChip session={session} onClick={onProfile} />
+        <UserChip displayName={displayName} onClick={onProfile} />
         <HeaderMenu session={session} onRules={onRules} />
       </div>
     </header>

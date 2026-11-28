@@ -4,7 +4,7 @@
 // Spec: ~/workspace/gemini-screens-spec.md. All 2027 data is real; the
 // mockups' 2026 rounds/dates/names/points were NOT copied.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { PluginListenerHandle } from '@capacitor/core'
 import {
@@ -17,6 +17,15 @@ import {
   type Race2027,
 } from './data/season2027'
 import { store, type GpPick, type SprintPick } from './lib/store'
+import {
+  DISPLAY_NAME_MAX,
+  googleDisplayName,
+  loadLocalDisplayName,
+  loadProfileDisplayName,
+  resolveDisplayName,
+  saveLocalDisplayName,
+  saveProfileDisplayName,
+} from './lib/displayName'
 import { supabase, supabaseConfigured } from './lib/supabase'
 import { Browser } from '@capacitor/browser'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
@@ -158,10 +167,52 @@ export default function App() {
     setSession(null)
   }
 
+  /* --- Display name: the username shown for the user in the league
+     (header chip, Standings YOU row, leaderboard). Resolution order:
+     custom name → Google account name → demo 'Momo'. The custom name
+     lives in localStorage (instant, offline) and, when signed in, is
+     also saved to the profiles row so it roams across devices. --- */
+  const [customName, setCustomName] = useState<string | null>(() => loadLocalDisplayName())
+  const displayName = resolveDisplayName(customName, session)
+  /* Header chip: a custom name shows even signed out (it opens Profile,
+     where sign-in lives); with no custom name and no session the chip
+     stays the "Sign in" pill. */
+  const headerName = customName ?? googleDisplayName(session)
+
+  /* On sign-in, the profiles row wins if it has a name (roams across
+     devices); otherwise the local name stays. Once per user id — a
+     token refresh must not re-fetch or overwrite a just-saved name. */
+  const profileNameLoadedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!session || !supabase) return
+    if (profileNameLoadedFor.current === session.user.id) return
+    profileNameLoadedFor.current = session.user.id
+    let mounted = true
+    void loadProfileDisplayName(session.user.id).then((name) => {
+      if (mounted && name) {
+        setCustomName(name)
+        saveLocalDisplayName(name)
+      }
+    })
+    return () => {
+      mounted = false
+    }
+  }, [session])
+
+  async function handleSaveDisplayName(name: string): Promise<{ savedToAccount: boolean }> {
+    saveLocalDisplayName(name)
+    setCustomName(name)
+    if (session && supabase) {
+      const ok = await saveProfileDisplayName(session.user.id, name)
+      return { savedToAccount: ok }
+    }
+    return { savedToAccount: false }
+  }
+
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl bg-carbon pb-24 text-ink">
       <a href="#main" className="skip-link">Skip to main content</a>
-      <AppHeader session={session} onProfile={() => setTab('profile')} onRules={openRules} />
+      <AppHeader session={session} displayName={headerName} onProfile={() => setTab('profile')} onRules={openRules} />
 
       {updateInfo?.available && !updateDismissed && (
         <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-line border-l-4 border-l-gold bg-surface-elevated px-3.5 py-3 shadow-elevated" role="status" aria-live="polite">
@@ -178,12 +229,15 @@ export default function App() {
         {tab === 'home' && <HomeTab upcoming={upcoming} countdown={countdown} goPredict={goPredict} />}
         {tab === 'schedule' && <ScheduleScreen goPredict={() => goPredict('race')} />}
         {tab === 'results' && <ResultsScreen />}
-        {tab === 'standings' && <StandingsScreen />}
+        {tab === 'standings' && <StandingsScreen displayName={displayName} />}
         {tab === 'predict' && <PredictScreen race={upcoming} sprintRace={sprintRace} mode={predictMode} onModeChange={setPredictMode} />}
         {tab === 'rules' && <RulesScreen onBack={() => setTab(rulesFrom)} />}
         {tab === 'profile' && (
           <ProfileTab
             session={session}
+            displayName={displayName}
+            customName={customName}
+            onSaveDisplayName={(name) => handleSaveDisplayName(name)}
             signingIn={signingIn}
             authError={authError}
             onSignIn={() => void handleGoogleSignIn()}
@@ -595,11 +649,15 @@ function ResultsScreen() {
    the 2027 grid with its TBD notice; Head-to-Head = the H2H duel. */
 type StandingsView = 'league' | 'drivers' | 'h2h'
 
-function StandingsScreen() {
+function StandingsScreen({ displayName }: { displayName: string }) {
   const [view, setView] = useState<StandingsView>('league')
   const leader = DEMO_LEADERBOARD[0]!
   const rest = DEMO_LEADERBOARD.slice(1)
   const gapToSecond = leader.points - DEMO_LEADERBOARD[1]!.points
+  /* The demo leaderboard's "Momo" row IS the user — show their display
+     name there (custom → Google → Momo) and keep the YOU tag on it.
+     Other demo players keep their names. */
+  const shownName = (name: string) => (name === DEMO_USER_NAME ? displayName : name)
   return (
     <div className="space-y-4">
       <ScreenTitle direction="at">Standings</ScreenTitle>
@@ -616,10 +674,10 @@ function StandingsScreen() {
       {view === 'league' && (
         <>
           <Notice>DEMO DATA — sample players only.</Notice>
-          <LeaderCard player={leader} gapToSecond={gapToSecond} isYou={leader.name === DEMO_USER_NAME} />
+          <LeaderCard player={{ ...leader, name: shownName(leader.name) }} gapToSecond={gapToSecond} isYou={leader.name === DEMO_USER_NAME} />
           <ol className="space-y-2">
             {rest.map((p) => (
-              <PlayerRow key={p.rank} player={p} leaderPoints={leader.points} isYou={p.name === DEMO_USER_NAME} />
+              <PlayerRow key={p.rank} player={{ ...p, name: shownName(p.name) }} leaderPoints={leader.points} isYou={p.name === DEMO_USER_NAME} />
             ))}
           </ol>
         </>
@@ -698,8 +756,11 @@ function H2HTab() {
   )
 }
 
-function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, onCheckForUpdates, onDownloadUpdate }: {
+function ProfileTab({ session, displayName, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, onCheckForUpdates, onDownloadUpdate }: {
   session: Session | null
+  displayName: string
+  customName: string | null
+  onSaveDisplayName: (name: string) => Promise<{ savedToAccount: boolean }>
   signingIn: boolean
   authError: string | null
   onSignIn: () => void
@@ -712,6 +773,42 @@ function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCanc
   onDownloadUpdate: () => void
 }) {
   const email = session?.user?.email ?? null
+  /* Display name editing: inline edit mode with Save/Cancel. The input
+     starts from the current name; empty (after trimming) is rejected
+     inline and the old name stays. */
+  const [editingName, setEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [savingName, setSavingName] = useState(false)
+  const [nameNote, setNameNote] = useState<string | null>(null)
+
+  function startEditName() {
+    setNameDraft(customName ?? displayName)
+    setNameError(null)
+    setNameNote(null)
+    setEditingName(true)
+  }
+
+  async function saveName() {
+    const trimmed = nameDraft.trim()
+    if (!trimmed) {
+      setNameError('Enter a name — it can’t be empty.')
+      return
+    }
+    const name = trimmed.slice(0, DISPLAY_NAME_MAX)
+    setSavingName(true)
+    const result = await onSaveDisplayName(name)
+    setSavingName(false)
+    setEditingName(false)
+    setNameNote(
+      result.savedToAccount
+        ? 'Saved to your account.'
+        : session
+          ? 'Saved on this device only — couldn’t reach your account.'
+          : 'Saved on this device.',
+    )
+  }
+
   const statusRows: [string, string][] = [
     ['Signed in', session ? `Yes — ${email}` : 'No'],
     ['Supabase', supabaseConfigured ? 'Configured' : 'Not configured'],
@@ -760,6 +857,54 @@ function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCanc
               </p>
             )}
             <p className="mt-3 text-xs leading-relaxed text-muted">You will be taken to Google in your browser, then returned to the app to finish signing in.</p>
+          </>
+        )}
+      </section>
+      <section className="carbon-panel p-5" aria-labelledby="display-name-heading">
+        <h3 id="display-name-heading" className="text-base tracking-[0.08em]">Display name</h3>
+        <div className="my-3 border-t border-line" aria-hidden="true" />
+        {editingName ? (
+          <>
+            <label className="field-label" htmlFor="display-name-input">Name shown in the league</label>
+            <input
+              id="display-name-input"
+              type="text"
+              value={nameDraft}
+              maxLength={DISPLAY_NAME_MAX}
+              autoComplete="off"
+              onChange={(e) => {
+                setNameDraft(e.target.value)
+                setNameError(null)
+              }}
+              className="field-input mt-2"
+              aria-invalid={nameError !== null}
+              aria-describedby={nameError ? 'display-name-error' : undefined}
+            />
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Max {DISPLAY_NAME_MAX} characters. {session ? 'Saved to your account.' : 'Saved on this device.'}
+            </p>
+            {nameError && (
+              <p id="display-name-error" className="mt-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger" role="alert">
+                {nameError}
+              </p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => void saveName()} disabled={savingName} className="press tap-target btn-primary flex-1 px-4 disabled:opacity-60">
+                {savingName ? 'Saving…' : 'Save'}
+              </button>
+              <button type="button" onClick={() => setEditingName(false)} disabled={savingName} className="press tap-target btn-quiet flex-1 px-4 disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-base font-bold text-ink">{displayName}</p>
+              <button type="button" onClick={startEditName} className="press tap-target btn-quiet shrink-0 px-4">Edit</button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-muted">This is the name shown for you in the league — in the header, the standings and the leaderboard.</p>
+            {nameNote && <p className="mt-2 text-sm text-muted" role="status">{nameNote}</p>}
           </>
         )}
       </section>

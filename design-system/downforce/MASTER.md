@@ -317,3 +317,22 @@ changes nothing else — pick/reorder/save/localStorage untouched. Scope is
 only the two add lists: single-pick lists and the bonus-picker sheet have
 no filter. A team whose drivers are all picked shows "All \<team\>
 drivers are already in your list."
+
+**Display name (2026-11-28):** Profile has a "Display name" section —
+current name + Edit; edit mode is a text input (max 24 chars, `.field-input`
+in `src/index.css`) with Save/Cancel. Empty after trimming is rejected
+inline ("Enter a name — it can't be empty.") and the old name stays.
+Resolution order: custom name → Google first name → demo "Momo".
+Persistence (`src/lib/displayName.ts`): the `profiles.display_name`
+column already exists in `supabase/schema.sql` (RLS "own profile" lets a
+user write only their own row), so when signed in the name is upserted to
+`profiles` and loaded from there on sign-in (roams across devices); a
+localStorage copy (`downforce:display-name`, same pattern as
+`lib/store.ts`) is always kept for instant/offline rendering. Signed out
+it is localStorage-only. The name shows in the header chip (a custom name
+shows the chip even signed out — it opens Profile, where sign-in lives;
+with no custom name and no session the chip stays the "Sign in" pill),
+the Standings League view (the demo "Momo" P1 row is renamed, YOU tag
+kept), and the leaderboard. H2H is untouched (duel between demo players).
+Header layout is unchanged apart from the name text; the chip still
+truncates at 76px.
