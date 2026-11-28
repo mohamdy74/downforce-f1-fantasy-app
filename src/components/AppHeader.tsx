@@ -18,7 +18,14 @@ import { DEMO_USER_POINTS } from '../data/season2027'
 import { IconUserCircle } from './icons'
 import { HeaderMenu } from './HeaderMenu'
 
-export function UserChip({ displayName, onClick }: { displayName: string | null; onClick: () => void }) {
+export function UserChip({ displayName, onClick, loading }: { displayName: string | null; onClick: () => void; loading?: boolean }) {
+  // The restored session is still loading — hold the pill's place with a
+  // quiet skeleton instead of flashing the "Sign in" pill for a beat.
+  if (loading && !displayName) {
+    return (
+      <span aria-hidden="true" className="h-9 w-[100px] shrink-0 animate-pulse rounded-full border border-line bg-surface-raised" />
+    )
+  }
   // No name to show (signed out, no custom name yet) — the chip is the
   // sign-in entry point. A custom name shows the chip instead (it still
   // opens Profile, where sign-in lives).
@@ -49,7 +56,7 @@ export function UserChip({ displayName, onClick }: { displayName: string | null;
   )
 }
 
-export function AppHeader({ session, displayName, onProfile, onRules }: { session: Session | null; displayName: string | null; onProfile: () => void; onRules: () => void }) {
+export function AppHeader({ session, sessionLoading, displayName, onProfile, onRules }: { session: Session | null; sessionLoading?: boolean; displayName: string | null; onProfile: () => void; onRules: () => void }) {
   // z-20, not z-10: the header creates a stacking context, and the
   // HeaderMenu sheet lives inside it — so the sheet's z-60 only wins
   // over the fixed bottom nav (z-10) if the header itself sits above
@@ -62,7 +69,7 @@ export function AppHeader({ session, displayName, onProfile, onRules }: { sessio
         <h1 className="wordmark min-w-0 flex-1 text-[19px] leading-none">
           <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
         </h1>
-        <UserChip displayName={displayName} onClick={onProfile} />
+        <UserChip displayName={displayName} onClick={onProfile} loading={sessionLoading} />
         <HeaderMenu session={session} onRules={onRules} />
       </div>
     </header>
