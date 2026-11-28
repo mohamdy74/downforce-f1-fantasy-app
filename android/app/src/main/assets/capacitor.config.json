@@ -1,0 +1,8 @@
+{
+	"appId": "com.downforce.fantasy",
+	"appName": "Downforce F1 Fantasy",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	}
+}

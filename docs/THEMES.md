@@ -8,21 +8,27 @@ here as variants for a future theme switcher — do not treat them as shipped.
 The website's dark-first "carbon black, F1 red, podium gold" system,
 rebuilt fresh for this app (see `src/index.css`).
 
-- Background `#10121a`; panel gradient `#1e212e` → `#1a1d28`;
-  foreground near-white `oklch(0.98 0 0)`.
+- Background `#0a0b10`; layered surfaces `#12141d` (base card) /
+  `#1a1d29` (raised) / `#232739` (elevated); hairline border
+  `rgba(255,255,255,0.08)`; cards carry a subtle top-light gradient
+  (`rgba(255,255,255,0.045)` fading out by 40%) and soft shadows
+  (`--shadow-card`, `--shadow-elevated`); radius scale 8/12/16/20px;
+  spacing scale 4/8/12/16/24/32.
+  Foreground near-white `#f5f6f8`; muted `#b9becf` (≥4.5:1 on surfaces).
 - Primary / F1 red `#E10600` — also `oklch(0.573 0.239 28.5)` in the source
   tokens. Used for primary buttons, active tab, start lights.
 - Podium gold accent `oklch(0.879 0.169 92)` (rendered ~`#e8b64c` in the
   app) — points, medals, kerb-strip centre, sprint accents.
-- Fonts: **Archivo** (display/headings, italic, weight 800, uppercase),
-  **Barlow** (body/UI), **Barlow Semi Condensed** (numbers, tabular).
-  The app uses system fallbacks (Arial / Arial Narrow) — no font files
-  were copied from the website; bundle the real fonts only with a proper
-  licence / self-hosted files added later.
-- Motifs: carbon-panel cards (translucent smoked-slate, 1px white ~9%
-  border), kerb strip (2px red→gold→red gradient), start-lights motif
-  (5 red lamps), tabular numerals for timers/points, team-colour left
-  border on driver rows, 16px inputs (no iOS zoom), reduced-motion support.
+- Fonts: **Archivo** (display/headings, italic, weights 700/800/900,
+  incl. 800/900 italic), **Barlow** (body/UI, 400/500/600/700),
+  **Barlow Semi Condensed** (numbers, tabular, 600/700/800) — bundled
+  via `@fontsource/*` imports in `src/main.tsx`, no runtime CDN.
+  System fallbacks (Arial Black / Arial / Arial Narrow) remain.
+- Motifs: layered cards (see above), kerb strip (2px red→gold→red
+  gradient, used once in the header and once in the home hero only),
+  start-lights motif (5 small red lamps, 3 lit, soft glow), tabular
+  numerals for timers/points, 3px team-colour bar (2px radius) on
+  driver rows, 16px inputs (no iOS zoom), reduced-motion support.
 - Icon language: the user-provided icon (black/carbon with red speed
   lines, letter D) — `public/icon.png` — is the launcher icon source
   and the in-app logo.

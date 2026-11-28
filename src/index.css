@@ -1,17 +1,24 @@
 @import "tailwindcss";
 
-/* Downforce — Carbon Night (default theme, built in the app).
-   See docs/THEMES.md for the Light / Prism Light and Paddock Gold variants. */
+/* Downforce — "Broadcast Premium / Paddock Noir".
+   See docs/THEMES.md for the Light / Prism Light and Paddock Gold variants
+   (documented, not built). */
 @theme {
-  /* Semantic tokens — components use these, never ad-hoc hex. */
-  --color-carbon: #10121a;
-  --color-carbon-panel: #1e212e;
-  --color-carbon-pop: #1a1d28;
-  --color-surface: #171a24;
-  --color-surface-raised: #222636;
-  --color-line: rgba(255, 255, 255, 0.09);
+  /* Semantic tokens — components use these, never ad-hoc hex.
+     Palette: near-black base, layered surfaces, hairline borders,
+     F1 red for primary CTAs/active states, gold for P1/premium only. */
+  --color-carbon: #0a0b10;
+  --color-carbon-panel: #12141d;
+  --color-carbon-pop: #1a1d29;
+  --color-surface: #12141d;
+  --color-surface-raised: #1a1d29;
+  --color-surface-elevated: #232739;
+  --color-line: rgba(255, 255, 255, 0.08);
   --color-f1red: #e10600;
   --color-f1red-deep: #b30500;
+  /* Lighter red for text/borders on dark surfaces — #e10600 is only
+     3.96:1 on card surfaces; #ff5a4d is 5.97:1 on #12141d. */
+  --color-f1red-text: #ff5a4d;
   --color-gold: #e8b64c;
   --color-gold-ink: #1a1405;
   --color-ink: #f5f6f8;
@@ -19,14 +26,38 @@
   --color-success: #34d399;
   --color-danger: #ff6b6b;
   --color-on-accent: #ffffff;
+
+  /* Type. */
   --font-display: "Archivo", "Arial Black", Arial, sans-serif;
   --font-sans: "Barlow", Arial, sans-serif;
   --font-numbers: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+
+  /* Radius scale. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Shadow scale. */
+  --shadow-card: 0 12px 32px -18px rgba(0, 0, 0, 0.85);
+  --shadow-elevated: 0 18px 44px -16px rgba(0, 0, 0, 0.9);
+  --shadow-glow-red: 0 0 0 1px rgba(225, 6, 0, 0.35), 0 6px 20px -6px rgba(225, 6, 0, 0.55);
+  --shadow-glow-gold: 0 0 0 1px rgba(232, 182, 76, 0.3), 0 6px 20px -8px rgba(232, 182, 76, 0.45);
+
+  /* Spacing scale (4 / 8 / 12 / 16 / 24 / 32). */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
 }
 
-html, body { background: #10121a; color: #f5f6f8; }
+html, body { background: #0a0b10; color: #f5f6f8; }
 body {
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
   /* Safe-area clearance for the app shell. */
@@ -44,19 +75,150 @@ h1, h2, h3, .display {
 .num, .tabular { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
 input, select, button { font-size: 16px; } /* no iOS zoom */
 
-.carbon-panel {
-  background: linear-gradient(145deg, rgba(38,41,58,.9), rgba(26,29,40,.95));
-  border: 1px solid rgba(255,255,255,.09);
-  border-radius: 0.5rem;
-  box-shadow: 0 12px 32px -18px rgba(0,0,0,.85);
+/* --- Surfaces --------------------------------------------------------- */
+/* Layered card: hairline border, subtle top-light, soft drop shadow. */
+.carbon-panel, .panel {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(145deg, #171a26, #12141d);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
+.panel-raised {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+    #1a1d29;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Kerb strip — 2px, used once per header and once in the hero only. */
 .kerb {
-  height: 3px;
+  height: 2px;
   background: linear-gradient(90deg, #e10600 0%, #e10600 35%, #e8b64c 50%, #e10600 65%, #e10600 100%);
   border-radius: 9999px;
 }
-.start-light { width: 14px; height: 14px; border-radius: 9999px; background: #e10600; box-shadow: 0 0 10px rgba(225,6,0,.8); }
-.start-light.off { background: #3a3d4d; box-shadow: none; }
+/* Start lights — subtler than before: smaller lamps, softer glow. */
+.start-light { width: 10px; height: 10px; border-radius: 9999px; background: #e10600; box-shadow: 0 0 8px rgba(225, 6, 0, 0.55); }
+.start-light.off { background: #33364a; box-shadow: none; }
+
+/* Eyebrow: small caps label above a screen/section title. */
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+/* Gold-tinted notice / empty state (TBD, DEMO) — intentional panel,
+   never a plain yellow box. */
+.notice {
+  border: 1px solid rgba(232, 182, 76, 0.3);
+  background: rgba(232, 182, 76, 0.08);
+  color: var(--color-gold);
+}
+
+/* --- Buttons ---------------------------------------------------------- */
+.btn-primary {
+  background: var(--color-f1red);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  border-radius: var(--radius-md);
+}
+.btn-primary:not(:disabled):active { background: var(--color-f1red-deep); }
+.btn-primary:disabled {
+  background: var(--color-surface-raised);
+  color: var(--color-muted);
+  opacity: 1;
+}
+.btn-ghost-gold {
+  background: transparent;
+  border: 1px solid rgba(232, 182, 76, 0.55);
+  color: var(--color-gold);
+  font-weight: 700;
+  border-radius: var(--radius-md);
+}
+.btn-ghost-gold:active { background: rgba(232, 182, 76, 0.1); }
+.btn-quiet {
+  background: var(--color-surface-raised);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--color-ink);
+  font-weight: 600;
+  border-radius: var(--radius-md);
+}
+.btn-quiet:active { background: var(--color-surface-elevated); }
+.btn-danger-outline {
+  background: transparent;
+  border: 1px solid var(--color-f1red-text);
+  color: var(--color-f1red-text);
+  font-weight: 700;
+  border-radius: var(--radius-md);
+}
+.btn-danger-outline:active { background: rgba(255, 90, 77, 0.1); }
+.btn-white {
+  background: #ffffff;
+  color: #000000;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+}
+
+/* 48dp icon button on a quiet surface (reorder controls, dismiss). */
+.icon-btn {
+  background: var(--color-surface-raised);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--color-ink);
+  border-radius: var(--radius-sm);
+}
+.icon-btn:active { background: var(--color-surface-elevated); }
+
+/* --- Forms ------------------------------------------------------------ */
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.field-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 40px 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-raised);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b9becf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  color: var(--color-ink);
+}
+.field-select:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+
+/* --- Hero ------------------------------------------------------------- */
+.hero-panel {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(225, 6, 0, 0.3), rgba(225, 6, 0, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, #171a26, #101218 70%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-elevated);
+}
+.hero-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #e10600 20%, #e10600 80%, transparent);
+}
 
 /* 48dp minimum touch target (Android) — visual size may be smaller, the
    hit area is not. */
@@ -67,14 +229,49 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .press { transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease; }
 .press:active { opacity: 0.72; }
 .press:disabled { opacity: 0.4; }
+.btn-primary.press:disabled, .btn-ghost-gold.press:disabled { opacity: 1; }
 
 :focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 4px; }
 
-/* GRID PULSE / APEX TELEMETRY countdown hero: one huge tabular line. */
+/* Skip link: visually hidden until keyboard focus, then a button-like
+   chip (ink text on gold) at the top-left. Mouse/touch users never see it. */
+.skip-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.skip-link:focus-visible {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 48px;
+  padding: 0 16px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Broadcast countdown hero: huge tabular numbers, gold unit labels,
+   red separators. */
 .countdown-hero { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
-.countdown-hero .cd-num { font-size: clamp(2.5rem, 13vw, 3.75rem); font-weight: 800; color: var(--color-ink); }
-.countdown-hero .cd-unit { font-size: 0.875rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase; letter-spacing: 0.08em; }
-.countdown-hero .cd-sep { font-size: clamp(2rem, 10vw, 3rem); font-weight: 800; color: var(--color-f1red); padding: 0 0.125rem; }
+.countdown-hero .cd-num { font-size: clamp(3rem, 15vw, 3.5rem); font-weight: 800; color: var(--color-ink); }
+.countdown-hero .cd-unit { font-size: 0.8125rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }
+.countdown-hero .cd-sep { font-size: clamp(2.25rem, 11vw, 2.75rem); font-weight: 800; color: var(--color-f1red); padding: 0 0.125rem; }
 
 /* Gold highlight for the P1 / leader row. */
 .row-gold { background: linear-gradient(90deg, rgba(232,182,76,.22), rgba(232,182,76,.06)); border-left: 4px solid var(--color-gold); }
