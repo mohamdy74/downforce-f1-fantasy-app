@@ -25,11 +25,15 @@ function load<T>(key: string): T | null {
   }
 }
 
-function save(key: string, value: unknown) {
+/** False when the write failed (storage full / private mode) — callers
+    must not claim the pick was saved. */
+function save(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
     // storage full / private mode — picks simply won't persist locally
+    return false
   }
 }
 
