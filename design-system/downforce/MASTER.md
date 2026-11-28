@@ -230,3 +230,18 @@ sticky variant floated over the list mid-scroll); movement arrows and the FL
 pill are omitted from player rows (no data drives them); the header chip's
 demo points assume the demo persona "Momo" is the user (Mohamed) — see the
 Phase 3 report if that identity needs correcting.
+
+### 8.1 Track outlines on Schedule (2026-11-28 — overrides spec decision D7)
+
+The user sent the Grid Pulse Schedule reference (R21–R24 with circuit
+outlines) and asked for the outlines "in the best shape and way". D7
+(flag icon instead of track art) is superseded: `src/components/
+TrackOutline.tsx` holds one simplified single-stroke outline per circuit
+(100×100 viewBox, white `#e8e9ee` line, red `#ff5a4d` for the NEXT race),
+traced from the Wikipedia circuit maps; `RoundCard.tsx` renders it on a
+dark `bg-surface-at` chip at the right of each card, flag icon removed,
+bell toggle kept. Madrid (Madring) is an approximation from the published
+layout description — re-check it against the official map before launch.
+The bottom bar was also re-sized to the website's exact size/scale only
+(64px bar, 20px icons, 11px labels, 4px icon–label gap) — labels, icons,
+order, colours and behaviour unchanged; see `BottomNav.tsx`.

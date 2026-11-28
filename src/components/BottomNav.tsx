@@ -34,10 +34,13 @@ export function BottomNav({ tab, onNavigate }: {
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`press tap-target flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
+              className={`press tap-target flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
             >
               {item.icon}
-              {item.label}
+              {/* The span forces the 11px label size: the global
+                  `button { font-size: 16px }` rule (no-iOS-zoom) would
+                  otherwise override the button's own text-[11px]. */}
+              <span className="text-[11px]">{item.label}</span>
             </button>
           )
         })}

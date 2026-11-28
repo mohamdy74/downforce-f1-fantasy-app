@@ -1,16 +1,17 @@
 // Schedule round card (GRID PULSE, spec §4.3 S1): round block + GP name
-// + circuit/date + SPRINT pill + flag icon (decision D7: flag icon instead
-// of track-outline art, which does not exist) + 48dp bell toggle.
-// The next race gets a red border. The bell is icon-only (filled gold
-// when on, outline muted when off) so the flag fits; state is conveyed
-// by shape + aria-pressed, not colour alone.
+// + circuit/date + SPRINT pill + track-outline chip (user reference
+// 2026-11-28 — overrides spec decision D7, which used a flag icon) +
+// 48dp bell toggle. The next race gets a red border and a red outline.
+// The bell is icon-only (filled gold when on, outline muted when off);
+// state is conveyed by shape + aria-pressed, not colour alone.
 // Names use the short form ("São Paulo GP") like the mockup, so they fit
-// on one line next to the flag + bell.
+// on one line next to the chip + bell.
 
 import type { Race2027 } from '../data/season2027'
 import { fmtDay } from '../lib/utils'
-import { IconBell, IconFlag } from './icons'
+import { IconBell } from './icons'
 import { StatusPill } from './StatusPill'
+import { TrackOutline } from './TrackOutline'
 
 export function RoundCard({ race, isNext, reminderOn, onToggleReminder }: {
   race: Race2027
@@ -25,17 +26,16 @@ export function RoundCard({ race, isNext, reminderOn, onToggleReminder }: {
       </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink">{race.shortName} GP</div>
-        <div className="truncate text-[13px] text-muted">
-          {race.circuit} · {fmtDay(race.date)}
-        </div>
+        <div className="truncate text-[13px] text-muted">{race.circuit}</div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <span className="text-[13px] text-muted">{fmtDay(race.date)}</span>
           {race.sprint && <StatusPill tone="gold">SPRINT</StatusPill>}
           {isNext && <StatusPill tone="red-outline">NEXT</StatusPill>}
           {race.note && <span className="text-xs font-medium text-gold">{race.note}</span>}
         </div>
       </div>
-      <span className="shrink-0 text-muted" aria-hidden="true">
-        <IconFlag size={20} />
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-surface-at" aria-hidden="true">
+        <TrackOutline circuit={race.circuit} isNext={isNext} />
       </span>
       <button
         type="button"

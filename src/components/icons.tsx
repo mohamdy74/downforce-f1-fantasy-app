@@ -75,15 +75,16 @@ export const IconInfo = () => (
     <path d="M12 8h.01" />
   </Svg>
 )
-/* Nav icons (16px, same 2px-stroke outline family, aria-hidden — the
-   text label is present). */
+/* Nav icons (20px, same 2px-stroke outline family, aria-hidden — the
+   text label is present). Size matches the website's bottom bar
+   (h-5 w-5); the other 16px icons below are not nav icons. */
 export const IconHome = () => (
-  <Svg size={16}>
+  <Svg size={20}>
     <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     <path d="M9 22V12h6v10" />
   </Svg>
 )
-export const IconFlag = ({ size = 16 }: { size?: number } = {}) => (
+export const IconFlag = ({ size = 20 }: { size?: number } = {}) => (
   <Svg size={size}>
     <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
     <path d="M4 22v-7" />
@@ -95,7 +96,7 @@ export const IconZap = () => (
   </Svg>
 )
 export const IconTrophy = () => (
-  <Svg size={16}>
+  <Svg size={20}>
     <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
     <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
     <path d="M4 22h16" />
@@ -105,7 +106,7 @@ export const IconTrophy = () => (
   </Svg>
 )
 export const IconMedal = () => (
-  <Svg size={16}>
+  <Svg size={20}>
     <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
     <circle cx="12" cy="15" r="6" />
     <path d="m9 15 2 2 4-4" />
@@ -120,7 +121,7 @@ export const IconCompare = () => (
   </Svg>
 )
 export const IconCalendar = () => (
-  <Svg size={16}>
+  <Svg size={20}>
     <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
     <path d="M16 2v4" />
     <path d="M8 2v4" />
