@@ -222,7 +222,7 @@ function DriverRow({ driver, right }: { driver: Driver2027; right?: ReactNode })
       <span className="num w-9 shrink-0 text-lg font-bold text-gold">#{driver.number}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink">{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
-        <div className="text-[13px] text-muted">{driver.team} · {driver.powerUnit}</div>
+        <div className="text-[13px] text-muted">{driver.team}</div>
         {driver.numberNote && <div className="text-xs text-gold">{driver.numberNote}</div>}
       </div>
       {right}
