@@ -7,8 +7,14 @@ android {
         applicationId "com.downforce.fantasy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
-        versionName System.getenv("VERSION_NAME") ?: "1.0"
+        // NOTE: do NOT write `versionCode (expr).toInteger()` — Groovy parses
+        // that as versionCode(expr).toInteger(), i.e. a call on the void
+        // return of versionCode(), which fails in Gradle with "Value is null"
+        // (this broke Actions run #7). Compute the values first, then pass them.
+        def buildVersionCode = System.getenv("VERSION_CODE")
+        def buildVersionName = System.getenv("VERSION_NAME")
+        versionCode buildVersionCode ? buildVersionCode.toInteger() : 1
+        versionName buildVersionName ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

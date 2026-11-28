@@ -13,6 +13,23 @@
 //      start) hands the callback URL to handleAuthCallbackUrl(), which
 //      closes the browser and exchanges the code for a session.
 //
+// Fixes for the "cancelled or returned no code" report (28 Nov 2026):
+//   * A callback URL can arrive carrying NOTHING — no ?code=, no error,
+//     no token. That happens when Android re-delivers the app's launch
+//     intent (e.g. the app is reopened / the WebView remounts and
+//     getLaunchUrl() returns the stale deep link), not when the user
+//     actually cancels. Showing a red "Sign-in failed" banner for that
+//     is wrong, so a bare callback is now ignored silently.
+//   * The same callback URL must never be processed twice: the PKCE
+//     code is single-use, and re-exchanging it (or re-showing its
+//     error) on every app start is a bug. Handled URLs are remembered
+//     for the lifetime of the app process.
+//   * Tokens returned in the URL fragment (#access_token=..., implicit
+//     flow) are now honoured too, instead of being misread as "no code".
+//   * If the user closes the browser tab themselves, the Browser
+//     'browserFinished' event clears the in-progress state silently
+//     (see App.tsx) — no error banner for a plain cancel.
+//
 // Nothing here is faked: if Supabase is not configured, or any step
 // fails, the caller gets an error string to show on screen.
 import { App } from '@capacitor/app'
@@ -25,6 +42,31 @@ export const AUTH_REDIRECT_URL = 'com.downforce.fantasy://login-callback'
 export interface AuthResult {
   ok: boolean
   error?: string
+  /** True when nothing actually happened (bare/stale callback) — the UI
+   *  should stay quiet instead of showing a "Sign-in failed" banner. */
+  silent?: boolean
+}
+
+/** Callback URLs already handled in this app process (single-use codes). */
+const handledCallbackUrls = new Set<string>()
+/** getLaunchUrl() is only consulted once per app process. */
+let launchUrlChecked = false
+
+function markHandled(url: string): boolean {
+  if (handledCallbackUrls.has(url)) return false
+  handledCallbackUrls.add(url)
+  return true
+}
+
+/** Read a param from the query string OR the URL fragment (#...). */
+function callbackParam(parsed: URL, name: string): string | null {
+  const fromQuery = parsed.searchParams.get(name)
+  if (fromQuery) return fromQuery
+  if (parsed.hash.length > 1) {
+    const fragment = new URLSearchParams(parsed.hash.slice(1))
+    return fragment.get(name)
+  }
+  return null
 }
 
 export async function startGoogleSignIn(): Promise<AuthResult> {
@@ -56,12 +98,38 @@ export async function cancelGoogleSignIn(): Promise<void> {
 }
 
 export async function handleAuthCallbackUrl(url: string): Promise<AuthResult> {
+  // Never process the same callback twice (single-use PKCE code, and a
+  // stale launch intent re-delivered on app restart).
+  if (!markHandled(url)) {
+    return { ok: false, silent: true }
+  }
   try {
     const parsed = new URL(url)
-    const code = parsed.searchParams.get('code')
+    const code = callbackParam(parsed, 'code')
+
+    // Implicit-flow fallback: tokens in the fragment, no code.
+    const accessToken = callbackParam(parsed, 'access_token')
+    const refreshToken = callbackParam(parsed, 'refresh_token')
+    if (!code && accessToken) {
+      await cancelGoogleSignIn()
+      if (!supabase) {
+        return { ok: false, error: 'Supabase is not configured yet.' }
+      }
+      const { error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken ?? '',
+      })
+      if (error) return { ok: false, error: error.message }
+      return { ok: true }
+    }
+
     if (!code) {
-      const err = parsed.searchParams.get('error_description') ?? parsed.searchParams.get('error')
-      return { ok: false, error: err ?? 'Sign-in was cancelled or returned no code.' }
+      const err =
+        callbackParam(parsed, 'error_description') ?? callbackParam(parsed, 'error')
+      // No code AND no error: a bare/stale redirect (e.g. Android
+      // re-delivered the launch intent). Not a real failure — stay quiet.
+      if (!err) return { ok: false, silent: true }
+      return { ok: false, error: err }
     }
     await cancelGoogleSignIn()
     if (!supabase) {
@@ -85,13 +153,18 @@ export async function registerAuthListener(
     }
   })
   // Cold start: the launch URL may already be waiting when we mount.
-  try {
-    const launch = await App.getLaunchUrl()
-    if (launch?.url?.startsWith(AUTH_REDIRECT_URL)) {
-      void handleAuthCallbackUrl(launch.url).then(onResult)
+  // Only once per app process — a stale launch intent must not re-fire
+  // the callback (and its error) on every restart.
+  if (!launchUrlChecked) {
+    launchUrlChecked = true
+    try {
+      const launch = await App.getLaunchUrl()
+      if (launch?.url?.startsWith(AUTH_REDIRECT_URL)) {
+        void handleAuthCallbackUrl(launch.url).then(onResult)
+      }
+    } catch {
+      // No launch URL — normal when the app was opened from the launcher.
     }
-  } catch {
-    // No launch URL — normal when the app was opened from the launcher.
   }
   return handle
 }

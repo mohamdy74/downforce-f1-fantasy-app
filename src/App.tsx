@@ -14,6 +14,7 @@ import {
 } from './data/season2027'
 import { store, type GpPick, type SprintPick } from './lib/store'
 import { supabase, supabaseConfigured } from './lib/supabase'
+import { Browser } from '@capacitor/browser'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
 import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
 
@@ -204,12 +205,21 @@ export default function App() {
     let handle: PluginListenerHandle | undefined
     void registerAuthListener((result) => {
       setSigningIn(false)
-      if (!result.ok) setAuthError(result.error ?? 'Sign-in failed.')
+      // A silent result means a bare/stale callback carried no code and
+      // no error — not a real failure, so show no banner for it.
+      if (!result.ok && !result.silent) setAuthError(result.error ?? 'Sign-in failed.')
     }).then((h) => { handle = h })
+    // If the user closes the Google tab themselves (back button / swipe),
+    // the sign-in simply ends — clear the spinner, no error banner.
+    let browserHandle: PluginListenerHandle | undefined
+    void Browser.addListener('browserFinished', () => {
+      setSigningIn(false)
+    }).then((h) => { browserHandle = h })
     return () => {
       mounted = false
       subscription.unsubscribe()
       void handle?.remove()
+      void browserHandle?.remove()
     }
   }, [])
 
