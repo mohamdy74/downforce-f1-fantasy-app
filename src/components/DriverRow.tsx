@@ -1,11 +1,10 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { DRIVERS_2027, TEAM_COLORS, driverById, type Driver2027 } from '../data/season2027'
-import { IconCheck, IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
-
-/** The 11 teams, in grid order (DRIVERS_2027 is alphabetical by team). */
-const TEAM_NAMES = [...new Set(DRIVERS_2027.map((d) => d.team))]
+import { useId, useState } from 'react'
+import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, driverById, type Driver2027 } from '../data/season2027'
+import { useBottomSheet } from '../lib/useBottomSheet'
+import { OptionCheck } from './OptionCheck'
+import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
 
 /** Driver row with a 3px team-colour bar. Team stays on one line (truncated,
     never wrapped) and a number note renders as a compact inline pill, so
@@ -83,36 +82,15 @@ export function OrderedPickRow({ driver, position, onMove, onRemove }: {
 export function PickSelect({ label, value, onChange, exclude = [] }: {
   label: string; value: string | null; onChange: (v: string | null) => void; exclude?: string[]
 }) {
-  const [open, setOpen] = useState(false)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const sheetRef = useRef<HTMLDivElement>(null)
+  const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const labelId = useId()
   const drivers = DRIVERS_2027.filter((d) => !exclude.includes(d.id))
   const selected = value ? driverById(value) : undefined
 
-  function close() {
-    setOpen(false)
-  }
   function pick(v: string | null) {
     onChange(v)
-    close()
+    closeSheet()
   }
-
-  useEffect(() => {
-    if (!open) return
-    sheetRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    document.addEventListener('keydown', onKey)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
-      triggerRef.current?.focus()
-    }
-  }, [open ])
 
   return (
     <div>
@@ -123,7 +101,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-labelledby={labelId}
-        onClick={() => setOpen(true)}
+        onClick={openSheet}
         className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 text-left"
       >
         {selected ? (
@@ -138,7 +116,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
       </button>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center">
-          <button type="button" aria-label={`Close ${label} picker`} onClick={close} className="absolute inset-0 bg-black/70" />
+          <button type="button" aria-label={`Close ${label} picker`} onClick={closeSheet} className="absolute inset-0 bg-black/70" />
           <div
             ref={sheetRef}
             role="dialog"
@@ -150,7 +128,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
             <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-white/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
               <h3 className="text-base font-bold tracking-[0.08em]">{label}</h3>
-              <button type="button" onClick={close} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
+              <button type="button" onClick={closeSheet} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
                 <IconX />
               </button>
             </div>
@@ -164,11 +142,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                   className={`press flex min-h-12 w-full items-center gap-3 rounded-xl border px-2 text-left ${value === null ? 'row-selected border-gold' : 'border-transparent'}`}
                 >
                   <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
-                  {value === null ? (
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold text-gold-ink" aria-hidden="true"><IconCheck /></span>
-                  ) : (
-                    <span className="h-8 w-8 shrink-0 rounded-full border border-line" aria-hidden="true" />
-                  )}
+                  <OptionCheck selected={value === null} />
                 </button>
               </li>
               {drivers.map((d) => (
@@ -181,11 +155,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                     className={`press flex w-full items-center gap-3 rounded-xl border px-2 py-1 text-left ${value === d.id ? 'row-selected border-gold' : 'border-transparent'}`}
                   >
                     <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
-                    {value === d.id ? (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold text-gold-ink" aria-hidden="true"><IconCheck /></span>
-                    ) : (
-                      <span className="h-8 w-8 shrink-0 rounded-full border border-line" aria-hidden="true" />
-                    )}
+                    <OptionCheck selected={value === d.id} />
                   </button>
                 </li>
               ))}
@@ -222,7 +192,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
         >
           All
         </button>
-        {TEAM_NAMES.map((t) => {
+        {TEAMS_2027.map((t) => {
           const active = teamFilter === t
           return (
             <button
@@ -271,13 +241,7 @@ export function DriverSelectRow({ driver, selected, onSelect }: {
         className={`press flex w-full items-center gap-3 rounded-xl border px-2 py-1 text-left ${selected ? 'row-selected border-gold' : 'panel-gp border-line'}`}
       >
         <div className="min-w-0 flex-1"><DriverRow driver={driver} /></div>
-        {selected ? (
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold text-gold-ink" aria-hidden="true">
-            <IconCheck />
-          </span>
-        ) : (
-          <span className="h-8 w-8 shrink-0 rounded-full border border-line" aria-hidden="true" />
-        )}
+        <OptionCheck selected={selected} />
       </button>
     </li>
   )

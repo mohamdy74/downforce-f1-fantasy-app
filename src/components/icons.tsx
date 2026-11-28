@@ -4,9 +4,8 @@
 
 import type { ReactNode } from 'react'
 
-function Svg({ children, label, size = 20, filled = false }: {
+function Svg({ children, size = 20, filled = false }: {
   children: ReactNode
-  label?: string
   size?: number
   filled?: boolean
 }) {
@@ -20,8 +19,7 @@ function Svg({ children, label, size = 20, filled = false }: {
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      aria-hidden={label ? undefined : true}
-      aria-label={label}
+      aria-hidden={true}
       focusable="false"
     >
       {children}
@@ -38,12 +36,6 @@ export const IconBell = ({ filled = false }: { filled?: boolean } = {}) => (
 export const IconCheck = () => (
   <Svg>
     <path d="M20 6 9 17l-5-5" />
-  </Svg>
-)
-export const IconCheckCircle = () => (
-  <Svg>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m8.5 12.5 2.5 2.5 5-5.5" />
   </Svg>
 )
 export const IconPlus = () => (
@@ -120,11 +112,6 @@ export const IconFlag = ({ size = 20 }: { size?: number } = {}) => (
     <path d="M4 22v-7" />
   </Svg>
 )
-export const IconZap = () => (
-  <Svg size={16}>
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-  </Svg>
-)
 export const IconTrophy = () => (
   <Svg size={20}>
     <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
@@ -140,14 +127,6 @@ export const IconMedal = () => (
     <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
     <circle cx="12" cy="15" r="6" />
     <path d="m9 15 2 2 4-4" />
-  </Svg>
-)
-export const IconCompare = () => (
-  <Svg size={16}>
-    <path d="M8 3 4 7l4 4" />
-    <path d="M4 7h16" />
-    <path d="m16 21 4-4-4-4" />
-    <path d="M20 17H4" />
   </Svg>
 )
 export const IconCalendar = () => (

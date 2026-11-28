@@ -36,22 +36,22 @@ insert into public.races_2027 (round, gp, circuit, country, race_date, weekend_s
   (6, 'Miami Grand Prix', 'Miami', 'USA', '2027-05-02', '2027-04-30', '2027-05-02', false, 'confirmed', null, false),
   (7, 'Canadian Grand Prix', 'Montréal', 'Canada', '2027-05-23', '2027-05-21', '2027-05-23', true, 'confirmed', null, false),
   (8, 'Monaco Grand Prix', 'Monaco', 'Monaco', '2027-06-06', '2027-06-04', '2027-06-06', true, 'confirmed', null, false),
-  (9, 'Portuguese Grand Prix', 'Portimão', 'Portugal', '2027-06-20', '2027-06-18', '2027-06-20', false, 'confirmed', 'Portugal returns', false),
+  (9, 'Portuguese Grand Prix', 'Portimão', 'Portugal', '2027-06-20', '2027-06-18', '2027-06-20', false, 'confirmed', null, false),
   (10, 'British Grand Prix', 'Silverstone', 'United Kingdom', '2027-07-04', '2027-07-02', '2027-07-04', true, 'confirmed', null, false),
   (11, 'Austrian Grand Prix', 'Spielberg', 'Austria', '2027-07-11', '2027-07-09', '2027-07-11', false, 'confirmed', null, false),
   (12, 'Belgian Grand Prix', 'Spa-Francorchamps', 'Belgium', '2027-07-25', '2027-07-23', '2027-07-25', false, 'confirmed', null, false),
   (13, 'Hungarian Grand Prix', 'Budapest', 'Hungary', '2027-08-01', '2027-07-30', '2027-08-01', false, 'confirmed', null, false),
   (14, 'Italian Grand Prix', 'Monza', 'Italy', '2027-09-05', '2027-09-03', '2027-09-05', true, 'confirmed', null, false),
-  (15, 'Spanish Grand Prix', 'Madrid', 'Spain', '2027-09-12', '2027-09-10', '2027-09-12', false, 'confirmed', 'Madrid (Madring) replaces Barcelona', false),
+  (15, 'Spanish Grand Prix', 'Madrid', 'Spain', '2027-09-12', '2027-09-10', '2027-09-12', false, 'confirmed', null, false),
   (16, 'Azerbaijan Grand Prix', 'Baku', 'Azerbaijan', '2027-09-26', '2027-09-24', '2027-09-26', false, 'confirmed', null, false),
-  (17, 'Turkish Grand Prix', 'Istanbul', 'Türkiye', '2027-10-03', '2027-10-01', '2027-10-03', false, 'confirmed', 'Subject to FIA circuit homologation', false),
+  (17, 'Turkish Grand Prix', 'Istanbul', 'Türkiye', '2027-10-03', '2027-10-01', '2027-10-03', false, 'confirmed', null, false),
   (18, 'Singapore Grand Prix', 'Singapore', 'Singapore', '2027-10-10', '2027-10-08', '2027-10-10', false, 'confirmed', null, false),
   (19, 'United States Grand Prix', 'Austin', 'USA', '2027-10-24', '2027-10-22', '2027-10-24', false, 'confirmed', null, false),
   (20, 'Mexico City Grand Prix', 'Mexico City', 'Mexico', '2027-10-31', '2027-10-29', '2027-10-31', false, 'confirmed', null, false),
   (21, 'São Paulo Grand Prix', 'São Paulo', 'Brazil', '2027-11-07', '2027-11-05', '2027-11-07', true, 'confirmed', null, false),
-  (22, 'Las Vegas Grand Prix', 'Las Vegas', 'USA', '2027-11-20', '2027-11-18', '2027-11-20', false, 'confirmed', 'Saturday race (20 Nov)', false),
+  (22, 'Las Vegas Grand Prix', 'Las Vegas', 'USA', '2027-11-20', '2027-11-18', '2027-11-20', false, 'confirmed', null, false),
   (23, 'Qatar Grand Prix', 'Lusail', 'Qatar', '2027-12-05', '2027-12-03', '2027-12-05', true, 'confirmed', null, true),
-  (24, 'Abu Dhabi Grand Prix', 'Yas Marina', 'United Arab Emirates', '2027-12-12', '2027-12-10', '2027-12-12', true, 'confirmed', 'Season finale', true)
+  (24, 'Abu Dhabi Grand Prix', 'Yas Marina', 'United Arab Emirates', '2027-12-12', '2027-12-10', '2027-12-12', true, 'confirmed', null, true)
 on conflict (round) do nothing;
 
 select count(*) as drivers_count from public.drivers_2027;

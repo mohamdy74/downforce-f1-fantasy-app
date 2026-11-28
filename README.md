@@ -13,23 +13,26 @@ values were verified by reading the website's scoring files read-only.
 ## What it does
 
 - **Home / weekend hub** — next race (Bahrain, Sun 14 Mar 2027) with a
-  live countdown, season-at-a-glance, scoring summary.
+  live countdown, weekend sessions, scoring summary.
 - **Predict GP** — Top 10 drag/reorder (↑ ↓ buttons, mobile-friendly),
-  Pole (Q3), Fastest Lap, DNF pick. Saves locally until Supabase is wired.
+  Pole (Q3), Fastest Lap, DNF pick. Saves locally for now (server-side
+  predictions are a follow-up; Google Auth is live).
 - **Sprint** — Top 8 + sprint pole (10 sprint weekends in 2027).
 - **Standings** — official 2027 standings placeholder: **TBD** until the
   season starts. No results are invented.
-- **Leaderboard** — demo data, clearly labelled DEMO, until Supabase is wired.
+- **Leaderboard** — demo data, clearly labelled DEMO, until server-side
+  scoring is wired (Google Auth is live).
 - **Head-to-Head** — pick two demo players, compare accuracy.
 - **Calendar** — all 24 confirmed 2027 rounds + local reminders.
 - **Profile / Auth** — Google sign-in works via the system browser +
   Android deep link (`com.downforce.fantasy://login-callback`):
   tap "Continue with Google", sign in, and the app returns with your
-  session. **One manual step is still required:** add
-  `com.downforce.fantasy://login-callback` in Supabase Dashboard →
-  Authentication → URL Configuration → Redirect URLs, or the browser
-  will not return to the app. The button is disabled (never faked)
-  until Supabase is configured.
+  session. Verified working end-to-end on the phone (28 Nov 2026).
+  Profile also has an editable **Display name** — the name shown for
+  you in the league (header, Standings, leaderboard); it is saved to
+  your Supabase profile when signed in, or on the device when not.
+- **Rules** — full scoring/lock rules screen, reached from the ⋮ menu
+  in the header (Admin is a coming-soon placeholder, admin-only).
 
 ## 2027 data status (research: 28 Nov 2026)
 
@@ -56,11 +59,10 @@ Full data: `src/data/season2027.ts`. Sources:
 
 ## Theme
 
-**Carbon Night (built):** background `#10121a`, F1 red `#E10600`
+**Carbon Night (built):** background `#0a0b10`, F1 red `#E10600`
 (`oklch(0.573 0.239 28.5)`), podium gold `oklch(0.879 0.169 92)`,
-Archivo display / Barlow body / Barlow Semi Condensed numbers (system
-fallbacks — no font files copied from the website), carbon-panel cards,
-kerb strip (red→gold→red), start-lights motif, italic uppercase
+Archivo display / Barlow body / Barlow Semi Condensed numbers (bundled
+via @fontsource), carbon-panel cards, italic uppercase
 weight-800 headings, tabular numerals. Icon: user-provided black/carbon
 image with red speed lines and letter D (`public/icon.png`).
 See `docs/THEMES.md` for the documented (not built) Light / Prism Light
@@ -72,7 +74,7 @@ round chips (R21…) with gold SPRINT badges and an SVG-bell reminder
 toggle (no emoji); Standings/Leaderboard use ranked rows with
 right-aligned points and a gold P1 highlight; Predict rows carry
 team-colour bars with 48dp SVG reorder controls and a red save button.
-Shared tokens live in `src/index.css` (`--color-surface`, `--color-line`,
+Shared tokens live in `src/index.css` (`--color-line`,
 `--color-gold`, …) per the ui-ux-pro-max pro-rules: 48dp touch targets,
 8dp spacing rhythm, pressed feedback without layout shift, safe-area
 clearance, focus-visible rings, reduced-motion support. All data and
@@ -93,54 +95,41 @@ Android project: `android/` was generated with `npx cap add android`
 and `android/app/build.gradle` before a first release if you prefer
 another id). Open it with `npx cap open android` (needs Android Studio).
 
-## Push to a NEW GitHub repo (do this via the parent agent — not done here)
+## GitHub repo & releases
 
-GitHub account **mohamdy74 is connected to Muse** (per MEMORY.md), so the
-parent agent can arrange creating the new repo and pushing. The build
-step itself does **not** push. Steps, once the parent arranges it:
+Repo: [`mohamdy74/downforce-f1-fantasy-app`](https://github.com/mohamdy74/downforce-f1-fantasy-app)
+(branch `main`, public). Every push to `main` runs the `Build debug APK`
+workflow (see `.github/workflows/build-apk.yml`) and publishes a GitHub
+Release tagged `v<VERSION>-<BUILD>` with the APK attached
+(e.g. `Downforce-2027-v0.2.0-22.apk`). Download the APK from the latest
+Release and install it over the previous build — all CI builds share one
+debug keystore, so installs update cleanly (same sideload permission as
+the first install). The build itself never pushes code; pushes are made
+with the GitHub connector's snapshot push (UTF-8 text files only — binary
+assets go through the GitHub web UI).
 
-1. Create a **new, empty** repo on GitHub (e.g. `downforce-f1-fantasy-app`
-   — do NOT reuse the website repo `mohamdy74/Downforce-f1-fantasy`).
-2. In `~/workspace/downforce-app`:
-   ```bash
-   git init
-   git add .
-   git commit -m "Downforce F1 Fantasy 2027 Android app (initial build)"
-   git branch -M main
-   git remote add origin https://github.com/mohamdy74/downforce-f1-fantasy-app.git
-   git push -u origin main
-   ```
-   (If the repo name differs, use that URL instead.)
-3. GitHub → repo → **Actions** tab: the `Build debug APK` workflow runs
-   on push to `main` (or manually via **Run workflow**).
-4. Download the APK from the run → **Artifacts** → `app-debug`
-   (`app-debug.apk`). Install it on an Android phone (allow install from
-   this source when prompted). It is a **debug APK only** — no signing,
-   no Play Store, free on the GitHub Actions free tier.
+## Supabase setup (summary — already wired)
 
-## Supabase setup (summary)
+Full steps: `docs/SUPABASE.md`. Current state (28 Nov 2026): project
+`downforce-2027` exists, schema + seed are live (22 drivers, 24 races,
+10 sprints verified), Google Auth is enabled and sign-in is verified
+working end-to-end on the phone, and the deep-link redirect URL
+`com.downforce.fantasy://login-callback` is registered in Supabase.
 
-Full steps: `docs/SUPABASE.md`. Short version:
-
-1. Create a Supabase project as **mohamdy008@gmail.com** (project
-   `downforce-2027`), run `supabase/schema.sql` in its SQL Editor, seed
-   24 races + 22 drivers.
-2. Enable **Google Auth** provider; add the callback URL in Google Cloud
-   Console. **Then add the app's deep-link redirect URL**
-   `com.downforce.fantasy://login-callback` in Supabase Dashboard →
-   Authentication → URL Configuration → Redirect URLs — without it,
-   Google sign-in opens but never returns to the app.
-3. Copy URL + anon key into a local `.env` (see `.env.example`) — never
+1. Copy URL + anon key into a local `.env` (see `.env.example`) — never
    commit them. The app reads `VITE_SUPABASE_URL` /
    `VITE_SUPABASE_ANON_KEY`; until set, auth stays disabled and picks
    stay local.
-4. Scoring is server-side only (`docs/SCORING.md`); lock deadlines are
+2. The same two values are stored as GitHub repo Secrets
+   (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) — the workflow passes
+   them to `npm run build`.
+3. Scoring is server-side only (`docs/SCORING.md`); lock deadlines are
    enforced by a DB trigger, not just the UI.
 
 ## In-app updates
 
 Every push to `main` builds a new debug APK and publishes it as a
-GitHub Release tagged `v<VERSION_NAME>-<VERSION_CODE>` (e.g. `v0.2.0-7`),
+GitHub Release tagged `v<VERSION_NAME>-<VERSION_CODE>` (e.g. `v0.2.0-22`),
 with the APK attached — see `.github/workflows/build-apk.yml`.
 `VERSION_CODE` is the workflow run number (increases every build);
 `VERSION_NAME` comes from `package.json`.
@@ -155,32 +144,36 @@ the first install). Profile also has a **Check for updates** button
 that forces a check and reports "You're up to date". Nothing is ever
 downloaded without a tap. Implementation: `src/lib/updates.ts`.
 
-> **One-time manual install:** the APK currently installed on the phone
-> was built *before* this feature existed, so it has no update checker.
-> Install the new APK once manually (Actions artifact, as before);
-> from that version on, every later push creates a new Release and the
-> app will offer it in-app. Note the check only finds updates from the
-> second Release onward — the first Release created by this push is the
-> one being installed manually.
+In-app updates have shipped since v0.2.0-9 (the first Release with the
+update checker), so any build from v0.2.0-9 onward offers later releases
+in-app.
 
 Top 10: exact +3, 1 off +2, 2 off +1, 3 off −1, 4 off −2, 5+ off −3.
 Pole +3 · Fastest lap +3 · DNF +1 · Perfect Top 10 +10 · Perfect
-weekend +15 (instead of +10) · No submission −25. Sprint: +1 per exact
+weekend +15 (instead of +10) · No submission −15. Sprint: +1 per exact
 Top 8 place, sprint pole +1 (max 9). Full rules: `docs/SCORING.md`.
 
 ## Project layout
 
 ```
 src/
-  App.tsx                 # all screens (Home, Predict, Sprint, Standings, League, H2H, Calendar, Profile)
-  data/season2027.ts      # 24 races, 22 drivers, demo leaderboard/H2H
+  App.tsx                 # shell + all screens (Home, Predict, Sprint, Standings, League, H2H, Calendar, Profile, Rules wiring)
+  data/season2027.ts      # 24 races, 22 drivers, demo leaderboard/H2H, team colours, points tables
   lib/supabase.ts         # Supabase client (null until configured)
   lib/auth.ts             # Google sign-in: Browser OAuth + deep-link callback
   lib/updates.ts          # in-app update check (GitHub Releases, daily throttle)
   lib/store.ts            # localStorage picks/reminders (demo mode)
+  lib/displayName.ts      # display-name load/save/resolve (Supabase profiles + localStorage)
+  lib/predict.ts          # Predict modes + session helpers
+  lib/utils.ts            # date/countdown/move helpers
+  components/             # AppHeader, HeaderMenu (⋮ menu + Rules), RulesScreen,
+                          # BottomNav, DriverRow (pick lists + picker sheet),
+                          # TrackOutline, RoundCard, FilterChips, LeaderCard,
+                          # ScreenTitle, SessionRow, StatusPill, icons, ui
   index.css               # Carbon Night theme (Tailwind v4)
 docs/  SUPABASE.md  SCORING.md  THEMES.md
 supabase/schema.sql       # tables, leaderboard view, RLS, lock trigger
+supabase/seed.sql         # 24 races + 22 drivers
 research/                 # 2027 season research + source theme summary
 .github/workflows/build-apk.yml   # Capacitor debug-APK workflow
 android/                  # Capacitor Android project (generated)
@@ -189,7 +182,5 @@ public/icon.png           # user-provided app icon (launcher source)
 
 ## Still needs the user / parent agent
 
-- Create the **new** GitHub repo and push (see above) — not done by this build.
-- Create the Supabase project and wire Google Auth (see `docs/SUPABASE.md`).
 - Verify Câmara #50 vs #51 and Antonelli #12 vs #1 against the FIA
   entry list before launch; confirm Türkiye homologation.

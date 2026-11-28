@@ -3,11 +3,14 @@
 // app's own style: gold-italic section titles via SectionHead (h2 is
 // Archivo 800 italic uppercase), hairline dividers, tabular gold points.
 // Every number traces to docs/SCORING.md (verified against the website's
-// scoring code, 2026-11-28) — nothing was invented. Wording adapted to
-// the app only where the website refers to website UI ("a Sprint tab
-// appears" → Sprint mode in Predict). Opens from the header menu, never
-// from the bottom nav; the back button returns to the previous screen.
+// scoring code, 2026-11-28) — nothing was invented — and comes from the
+// single source in src/lib/scoring.ts, shared with the Home grid.
+// Wording adapted to the app only where the website refers to website UI
+// ("a Sprint tab appears" → Sprint mode in Predict). Opens from the header
+// menu, never from the bottom nav; the back button returns to the previous
+// screen.
 
+import { SCORING_BONUSES, SCORING_TOP10 } from '../lib/scoring'
 import { SectionHead } from './ui'
 import { ScreenTitle } from './ScreenTitle'
 import { IconChevronLeft } from './icons'
@@ -51,23 +54,17 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
 
       <RulesCard title="Top 10 accuracy">
         <div className="divide-y divide-line">
-          <PointsRow label="Exact position" pts="+3" />
-          <PointsRow label="1 position off" pts="+2" />
-          <PointsRow label="2 positions off" pts="+1" />
-          <PointsRow label="3 positions off" pts="−1" />
-          <PointsRow label="4 positions off" pts="−2" />
-          <PointsRow label="5 or more off" pts="−3" />
+          {SCORING_TOP10.map((row) => (
+            <PointsRow key={row.rules} label={row.rules} pts={row.pts} />
+          ))}
         </div>
       </RulesCard>
 
       <RulesCard title="Bonuses &amp; penalty">
         <div className="divide-y divide-line">
-          <PointsRow label="Pole position" pts="+3" />
-          <PointsRow label="Fastest lap" pts="+3" />
-          <PointsRow label="DNF pick" pts="+1" />
-          <PointsRow label="Perfect top 10" pts="+10" />
-          <PointsRow label="Perfect weekend (total bonus)" pts="+15" />
-          <PointsRow label="No predictions submitted" pts="−15" />
+          {SCORING_BONUSES.map((row) => (
+            <PointsRow key={row.rules} label={row.rules} pts={row.pts} />
+          ))}
         </div>
         <p className="mt-3 text-[13px] leading-relaxed text-muted">DNF pick excludes Cadillac and Aston Martin drivers.</p>
       </RulesCard>

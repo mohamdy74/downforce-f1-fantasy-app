@@ -16,7 +16,7 @@
 // Resolution order: custom name → Google account name → 'Momo' (demo).
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import { DEMO_USER_NAME } from '../components/AppHeader'
+import { DEMO_USER_NAME } from '../data/season2027'
 
 export const DISPLAY_NAME_MAX = 24
 const KEY = 'downforce:display-name'
