@@ -245,3 +245,21 @@ layout description — re-check it against the official map before launch.
 The bottom bar was also re-sized to the website's exact size/scale only
 (64px bar, 20px icons, 11px labels, 4px icon–label gap) — labels, icons,
 order, colours and behaviour unchanged; see `BottomNav.tsx`.
+
+### 8.2 Custom driver picker for bonus picks (2026-11-28)
+
+The Race-mode bonus picks (Pole / Fastest Lap / DNF) used native
+`<select>`s, whose opened list was the OS-white sheet with no team
+colours. `PickSelect` in `src/components/DriverRow.tsx` is now a custom
+in-app bottom sheet (same props/values/save rules — presentation only):
+drag handle, `role="dialog"`, `listbox`/`option` semantics, 48dp rows,
+team-colour bars via the shared `DriverRow`, gold `row-selected` state +
+gold check; the closed field shows the team-colour bar + "#N Name —
+Team". Focus moves into the sheet on open and back to the trigger on
+close; Escape and backdrop tap close it; body scroll locks while open.
+Sprint mode needed no change: the sprint-pole pick already uses the
+coloured in-app `DriverSelectRow` list. Known limit: at 360px the closed
+field's single line truncates the team suffix for the longest string
+("#14 Fernando Alonso — Aston Martin", 254px vs 232px available) — the
+driver name and team-colour bar stay fully visible. No arrow-key
+navigation in the sheet yet (Tab/Enter/Escape work).

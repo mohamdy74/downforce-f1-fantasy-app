@@ -236,6 +236,13 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
    hit area is not. */
 .tap-target { min-height: 48px; min-width: 48px; }
 
+/* Compact 36dp icon button with the hit area expanded to the full 48dp
+   minimum via an invisible overlay (visual may be smaller, the hit area
+   is not — same rule as .tap-target). Used by the Predict reorder rows so
+   the name column gets room without shrinking any touch target. */
+.hit-48 { position: relative; }
+.hit-48::after { content: ""; position: absolute; inset: -6px; }
+
 /* Pressed feedback without layout shift: opacity/background only, never
    a transform or size change that moves surrounding content. */
 .press { transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease; }
