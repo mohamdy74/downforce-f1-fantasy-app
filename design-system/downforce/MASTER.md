@@ -100,8 +100,7 @@ System fallbacks kept.
 
 | Component | Rules |
 |---|---|
-| `.panel` / `.panel-raised` | Top-light gradient + hairline border + card shadow; radius lg |
-| `.hero-panel` | Broadcast hero: red gradient top edge + radial red glow, radius xl, elevated shadow |
+| `.panel` | Top-light gradient + hairline border + card shadow; radius lg |
 | `.eyebrow` | 11px semibold uppercase gold label above screen/section titles |
 | `.notice` | Gold-tinted panel (border + 8% fill) + SVG info icon; TBD/DEMO empty states |
 | `.btn-primary` | Red fill, white text; pressed = deep red; disabled = raised surface + muted text |
@@ -110,12 +109,9 @@ System fallbacks kept.
 | `.btn-danger-outline` | Transparent, `--color-f1red-text` border + text (contrast-safe) |
 | `.btn-white` | White fill, black text (Google sign-in only) |
 | `.icon-btn` | 48dp icon button on quiet raised surface (reorder, dismiss) |
-| `.field-label` / `.field-select` | Uppercase 13px label; styled native select (48px, chevron) |
-| `.kerb` | 2px red/gold strip — once in the header, once in the hero, nowhere else |
-| `.start-light` | 10px lamps, 3 lit red / 2 off; decorative only |
+| `.field-label` / `.field-select` / `.field-input` | Uppercase 13px label; styled native select (48px, chevron); text input, same sizing/surface |
 | `.skip-link` | Visually hidden until `:focus-visible`, then a gold chip (48px, top-left) |
 | `.countdown-hero` | Tabular numbers, gold unit labels, red separators (large text, 3:1) |
-| `.row-gold` | P1/leader row: gold gradient + 4px left gold bar |
 
 Press feedback is opacity/background only — never a transform or size change
 (no layout shift). Focus-visible is a 2px gold outline with 2px offset.
@@ -126,7 +122,7 @@ Press feedback is opacity/background only — never a transform or size change
 ## 4. Per-screen rules
 
 1. **Home** — broadcast hero (eyebrow → 28px race title → circuit/date → huge tabular
-   countdown → quiet seconds caption → kerb → red primary CTA + gold ghost CTA).
+   countdown → quiet seconds caption → red primary CTA + gold ghost CTA).
    "2027 at a glance" was removed 2026-11-28 (see §8.3) — no longer on Home.
    "How scoring works":
    2-column stat-chip grid (same 12 scoring facts, same values) + sprint line.
