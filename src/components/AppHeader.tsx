@@ -4,15 +4,19 @@
 // with the safe-area inset as its own top padding (solid background, so
 // no gap for content to scroll through above it).
 //
-// User chip points (decision D8): the signed-in user's demo persona is
-// "Momo" (Mohamed) on the demo leaderboard — the chip shows that player's
-// demo points, labelled DEMO. When signed out it is a sign-in affordance.
-// ASSUMPTION (flagged in the Phase 3 report): Momo = the user's demo
-// persona; correct it if the demo identity should be someone else.
+// 360px fit (2026-11-28, measured live): the ⋮ menu button made the row
+// overflow — wordmark 158px + chip 132px + pill 102px + menu 48px did not
+// fit 360px. Fix: wordmark 19px (139px), logo/menu 36px visual (menu keeps
+// its 48dp hit area via .hit-48), px-3/gap-2, pill px-2.5, and the chip
+// lost its avatar circle — the initial duplicated the name, and the name
+// + points + DEMO label (all the information) are kept. Measured totals:
+// signed-out 353px, signed-in 353px (≤ 360). The name truncates at 76px
+// (the points line is 68px) so a long name can never push the row over.
 
 import type { Session } from '@supabase/supabase-js'
 import { DEMO_LEADERBOARD } from '../data/season2027'
 import { IconUserCircle } from './icons'
+import { HeaderMenu } from './HeaderMenu'
 
 /** The signed-in user's demo points (demo leaderboard persona "Momo"). */
 export const DEMO_USER_NAME = 'Momo'
@@ -25,7 +29,7 @@ export function UserChip({ session, onClick }: { session: Session | null; onClic
         type="button"
         onClick={onClick}
         aria-label="Sign in to your profile"
-        className="press tap-target flex shrink-0 items-center gap-2 rounded-full border border-gold/60 px-3.5 text-sm font-bold text-gold"
+        className="press tap-target flex shrink-0 items-center gap-2 rounded-full border border-gold/60 px-2.5 text-sm font-bold text-gold"
       >
         <IconUserCircle /> Sign in
       </button>
@@ -39,28 +43,31 @@ export function UserChip({ session, onClick }: { session: Session | null; onClic
       type="button"
       onClick={onClick}
       aria-label={`Profile — ${firstName}, ${DEMO_USER_POINTS} demo points`}
-      className="press flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-gold/50 bg-gold/[0.08] py-1.5 pl-1.5 pr-3 text-left"
+      className="press flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-gold/50 bg-gold/[0.08] py-1.5 pl-3 pr-3 text-left"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold text-base font-bold text-gold-ink" aria-hidden="true">
-        {firstName.charAt(0).toUpperCase()}
-      </span>
-      <span className="leading-tight">
-        <span className="block text-[13px] font-bold text-ink">{firstName}</span>
-        <span className="block text-[11px] font-semibold text-gold">{DEMO_USER_POINTS} pts · DEMO</span>
+      <span className="min-w-0 leading-tight">
+        <span className="block max-w-[76px] truncate text-[13px] font-bold text-ink">{firstName}</span>
+        <span className="block whitespace-nowrap text-[11px] font-semibold text-gold">{DEMO_USER_POINTS} pts · DEMO</span>
       </span>
     </button>
   )
 }
 
-export function AppHeader({ session, onProfile }: { session: Session | null; onProfile: () => void }) {
+export function AppHeader({ session, onProfile, onRules }: { session: Session | null; onProfile: () => void; onRules: () => void }) {
+  // z-20, not z-10: the header creates a stacking context, and the
+  // HeaderMenu sheet lives inside it — so the sheet's z-60 only wins
+  // over the fixed bottom nav (z-10) if the header itself sits above
+  // the nav. The header and nav never overlap visually (top vs bottom),
+  // so this changes nothing on screen except the sheet layering.
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
-      <div className="flex items-center gap-3 px-4 pb-3 pt-3">
-        <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-10 w-10 shrink-0 rounded-xl border border-line bg-surface-raised object-cover" />
-        <h1 className="wordmark min-w-0 flex-1 text-[22px] leading-none">
+    <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
+      <div className="flex items-center gap-2 px-3 pb-3 pt-3">
+        <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-xl border border-line bg-surface-raised object-cover" />
+        <h1 className="wordmark min-w-0 flex-1 text-[19px] leading-none">
           <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
         </h1>
         <UserChip session={session} onClick={onProfile} />
+        <HeaderMenu session={session} onRules={onRules} />
       </div>
     </header>
   )

@@ -127,7 +127,8 @@ Press feedback is opacity/background only — never a transform or size change
 
 1. **Home** — broadcast hero (eyebrow → 28px race title → circuit/date → huge tabular
    countdown → quiet seconds caption → kerb → red primary CTA + gold ghost CTA).
-   "2027 at a glance": red square bullets + hairline divider. "How scoring works":
+   "2027 at a glance" was removed 2026-11-28 (see §8.3) — no longer on Home.
+   "How scoring works":
    2-column stat-chip grid (same 12 scoring facts, same values) + sprint line.
 2. **Predict / Sprint** — P1 row gold numeral + 7% gold tint; positions in 24px tabular
    numerals; 3px team-colour bar (2px radius); name 16 semibold, team/PU 13 muted;
@@ -263,3 +264,56 @@ field's single line truncates the team suffix for the longest string
 ("#14 Fernando Alonso — Aston Martin", 254px vs 232px available) — the
 driver name and team-colour bar stay fully visible. No arrow-key
 navigation in the sheet yet (Tab/Enter/Escape work).
+
+### 8.3 Header menu + Rules screen (2026-11-28)
+
+The website's header carries a RULES link plus account icons; copying it
+would crowd the app's GP header and break the app's identity. Instead the
+header keeps the wordmark + user chip and gains ONE overflow menu (⋮)
+beside the chip (`src/components/HeaderMenu.tsx`, same bottom-sheet
+pattern as `PickSelect`: drag handle, `role="dialog"`, Escape/backdrop
+close, focus in/out, body scroll lock). Sheet items: **Rules** (everyone)
+and **Admin** (visible only when signed in as `mohamdy008@gmail.com` —
+client-side visibility only, not authorization; real admin enforcement
+must be server-side). Admin has no functionality yet: tapping it shows a
+short "Admin — coming soon" notice inside the sheet. Account controls stay
+in Profile only — the header has no settings/account icon.
+**Rules** (`src/components/RulesScreen.tsx`) is a sub-screen, not a
+bottom-nav item: it opens from the menu and its back button returns to the
+screen it was opened from (`rulesFrom` in `App.tsx`; the bottom bar maps
+the `rules` tab to `profile` so no nav item shows active). Content adapts
+the website's Rules page to 2027 (24 rounds, 10 sprint weekends; "Sprint
+tab" → Sprint mode in Predict); every number traces to
+`docs/SCORING.md` — Top 10 accuracy +3/+2/+1/−1/−2/−3, bonuses Pole +3 /
+FL +3 / DNF +1 / Perfect Top 10 +10 / Perfect weekend +15 / no submission
+−15, max 52/weekend, sprint +1 per exact Top 8 place / sprint pole +1 /
+max 9 / no sprint picks 0 (no penalty). DNF pick excludes Cadillac and
+Aston Martin drivers (2026-11-28 rule change) — enforced in the Race-mode
+DNF picker via `PickSelect`'s `exclude` prop, with a note under the field;
+a stored DNF pick for an excluded driver is treated as invalid (the field
+shows "No pick yet" and the user picks again). Sections keep the website's
+titles (TOP 10 ACCURACY, BONUSES & PENALTY, LOCK DEADLINES, MAX POINTS
+PER WEEKEND, SPRINT WEEKENDS, SPRINT POINTS, SPRINT LOCK DEADLINES) as
+`.panel` cards with `SectionHead` italic titles, hairline dividers and
+tabular gold points.
+
+**360px header fit (2026-11-28):** the ⋮ button made the header row
+overflow at 360px (wordmark 158 + chip 132 + pill 102 + menu 48 did not
+fit). Measured live with the real webfonts and fixed to 353px in both
+states: wordmark 22px → 19px (139px), logo/menu 36px visual (menu keeps
+its 48dp hit area via `.hit-48`), row px-3/gap-2, pill px-2.5, and the
+user chip lost its avatar circle — the initial duplicated the name; name
++ points + DEMO label are all kept, and the name truncates at 76px so a
+long name can never push the row over. Do not re-add the avatar or grow
+the wordmark without re-measuring at 360px.
+
+**Team filter on the Top 10 / Top 8 add lists (2026-11-28):**
+`AddDriversList` (`src/components/DriverRow.tsx`) has a horizontal
+scrollable chip row above the list — "All" first, then one chip per team
+(11 teams, grid order) with the team's colour dot. Selected = gold border
++ gold tint (`row-selected`), keeping the dot; unselected matches
+`FilterChips`. Filtering is local state of the list (default "All") and
+changes nothing else — pick/reorder/save/localStorage untouched. Scope is
+only the two add lists: single-pick lists and the bonus-picker sheet have
+no filter. A team whose drivers are all picked shows "All \<team\>
+drivers are already in your list."

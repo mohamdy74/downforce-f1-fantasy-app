@@ -4,7 +4,7 @@
 // Spec: ~/workspace/gemini-screens-spec.md. All 2027 data is real; the
 // mockups' 2026 rounds/dates/names/points were NOT copied.
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { PluginListenerHandle } from '@capacitor/core'
 import {
@@ -24,6 +24,7 @@ import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
 import { fmtDate, move, useCountdown } from './lib/utils'
 import { PREDICT_MODES, sessionsFor, type PredictMode } from './lib/predict'
 import { AppHeader, DEMO_USER_NAME } from './components/AppHeader'
+import { RulesScreen } from './components/RulesScreen'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { FilterChips } from './components/FilterChips'
 import { LeaderCard, PlayerRow } from './components/LeaderCard'
@@ -34,10 +35,20 @@ import { ScreenTitle } from './components/ScreenTitle'
 import { SessionRow } from './components/SessionRow'
 import { IconCheck, IconGoogleG, IconX } from './components/icons'
 
-type Tab = NavTab | 'profile'
+/* 'rules' is a sub-screen (opened from the header menu), not a bottom-nav
+   item — like 'profile'. The bottom bar maps it to 'profile' so no nav
+   item shows active while reading the rules. */
+type Tab = NavTab | 'profile' | 'rules'
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
+  /* Where the Rules screen's back button returns to. */
+  const [rulesFrom, setRulesFrom] = useState<Tab>('home')
+
+  function openRules() {
+    if (tab !== 'rules') setRulesFrom(tab)
+    setTab('rules')
+  }
   const [predictMode, setPredictMode] = useState<PredictMode>('race')
   const upcoming = useMemo(() => nextRace(), [])
   const sprintRace = useMemo(
@@ -150,7 +161,7 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl bg-carbon pb-24 text-ink">
       <a href="#main" className="skip-link">Skip to main content</a>
-      <AppHeader session={session} onProfile={() => setTab('profile')} />
+      <AppHeader session={session} onProfile={() => setTab('profile')} onRules={openRules} />
 
       {updateInfo?.available && !updateDismissed && (
         <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-line border-l-4 border-l-gold bg-surface-elevated px-3.5 py-3 shadow-elevated" role="status" aria-live="polite">
@@ -164,11 +175,12 @@ export default function App() {
       )}
 
       <main id="main" className="space-y-4 px-4 pt-4">
-        {tab === 'home' && <HomeTab upcoming={upcoming} countdown={countdown} go={setTab} goPredict={goPredict} />}
+        {tab === 'home' && <HomeTab upcoming={upcoming} countdown={countdown} goPredict={goPredict} />}
         {tab === 'schedule' && <ScheduleScreen goPredict={() => goPredict('race')} />}
         {tab === 'results' && <ResultsScreen />}
         {tab === 'standings' && <StandingsScreen />}
         {tab === 'predict' && <PredictScreen race={upcoming} sprintRace={sprintRace} mode={predictMode} onModeChange={setPredictMode} />}
+        {tab === 'rules' && <RulesScreen onBack={() => setTab(rulesFrom)} />}
         {tab === 'profile' && (
           <ProfileTab
             session={session}
@@ -186,7 +198,7 @@ export default function App() {
         )}
       </main>
 
-      <BottomNav tab={tab} onNavigate={(t) => setTab(t)} />
+      <BottomNav tab={tab === 'rules' ? 'profile' : tab} onNavigate={(t) => setTab(t)} />
     </div>
   )
 }
@@ -203,32 +215,30 @@ const SCORING_ROWS: [string, string][] = [
   ['DNF pick', '+1'],
   ['Perfect Top 10', '+10'],
   ['Perfect weekend', '+15'],
-  ['No submission', '−25'],
+  ['No submission', '−15'],
 ]
+
+/* DNF exclusion (2026-11-28 rule change): Cadillac and Aston Martin
+   drivers are excluded from the DNF pick — the user considers them
+   guaranteed DNF points. DNF-only: Pole and Fastest Lap still offer all
+   22 drivers. */
+const DNF_EXCLUDED_TEAMS = ['Cadillac', 'Aston Martin']
+const DNF_EXCLUDED = DRIVERS_2027.filter((d) => DNF_EXCLUDED_TEAMS.includes(d.team)).map((d) => d.id)
 
 /* --- Home (APEX TELEMETRY) -------------------------------------------
    Flat dark hero card with red round label, gold SPRINT pill and a big
    tabular countdown with red colons; session rows below (day/date only —
    session start times do not exist in the 2027 data). The "2027 at a
    glance" + scoring sections are preserved below, restyled to AT surfaces. */
-function HomeTab({ upcoming, countdown, go, goPredict }: {
+function HomeTab({ upcoming, countdown, goPredict }: {
   upcoming: Race2027 | null
   countdown: ReturnType<typeof useCountdown>
-  go: (t: Tab) => void
   goPredict: (mode: PredictMode) => void
 }) {
-  const sprintRaces = RACES_2027.filter((r) => r.sprint)
   const pad = (v: number) => String(v).padStart(2, '0')
   const sessions = upcoming ? sessionsFor(upcoming) : []
   const now = Date.now()
   const nextIdx = sessions.findIndex((s) => new Date(`${s.date}T23:59:59Z`).getTime() >= now)
-  const glanceItems: ReactNode[] = [
-    <>Opener: Bahrain, Sun 14 Mar 2027 — Finale: Abu Dhabi, Sun 12 Dec 2027</>,
-    <>{sprintRaces.length} sprint weekends — most ever. Sprint points pool: 360 (was 216).</>,
-    <>Portugal &amp; Türkiye return; Barcelona &amp; Zandvoort out; Madrid replaces Barcelona.</>,
-    <>Only rookie: Rafael Câmara (Haas). Only change vs 2026: Câmara in, Ocon out.</>,
-    <>New teams on the grid: Audi &amp; Cadillac (11 teams, 22 drivers).</>,
-  ]
   return (
     <div className="space-y-4">
       <ScreenTitle direction="at">Home</ScreenTitle>
@@ -285,16 +295,6 @@ function HomeTab({ upcoming, countdown, go, goPredict }: {
       </section>
 
       <section className="panel-at rounded-2xl border border-line p-5">
-        <SectionHead>2027 at a glance</SectionHead>
-        <ul className="space-y-3 text-[15px] leading-relaxed text-ink">
-          {glanceItems.map((item, i) => (
-            <li key={i} className="flex gap-2.5"><SquareBullet /><span>{item}</span></li>
-          ))}
-        </ul>
-        <button onClick={() => go('schedule')} className="press tap-target btn-quiet mt-5 w-full px-4">See full 24-round calendar</button>
-      </section>
-
-      <section className="panel-at rounded-2xl border border-line p-5">
         <SectionHead>How scoring works</SectionHead>
         <div className="grid grid-cols-2 gap-2">
           {SCORING_ROWS.map(([label, pts]) => (
@@ -329,7 +329,13 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
   const [top10, setTop10] = useState<string[]>(() => store.gpPick(gpRound)?.top10 ?? [])
   const [pole, setPole] = useState<string | null>(() => store.gpPick(gpRound)?.pole ?? null)
   const [fl, setFl] = useState<string | null>(() => store.gpPick(gpRound)?.fastestLap ?? null)
-  const [dnf, setDnf] = useState<string | null>(() => store.gpPick(gpRound)?.dnf ?? null)
+  /* A stored DNF pick for an excluded team (saved under the old rules)
+     is invalid: the field shows "No pick yet" and the user must pick
+     again. The stored value is overwritten with null on the next save. */
+  const [dnf, setDnf] = useState<string | null>(() => {
+    const v = store.gpPick(gpRound)?.dnf ?? null
+    return v !== null && DNF_EXCLUDED.includes(v) ? null : v
+  })
   const [top8, setTop8] = useState<string[]>(() => store.sprintPick(spRound)?.top8 ?? [])
   const [sprintPole, setSprintPole] = useState<string | null>(() => store.sprintPick(spRound)?.pole ?? null)
   const [savedModes, setSavedModes] = useState<Set<PredictMode>>(() => {
@@ -491,7 +497,8 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
           <section className="panel-gp space-y-4 rounded-2xl border border-line p-5">
             <PickSelect label="Pole position (Q3 winner)" value={pole} onChange={setPole} />
             <PickSelect label="Fastest lap" value={fl} onChange={setFl} />
-            <PickSelect label="DNF pick (will not finish)" value={dnf} onChange={setDnf} />
+            <PickSelect label="DNF pick (will not finish)" value={dnf} onChange={setDnf} exclude={DNF_EXCLUDED} />
+            <p className="text-[13px] leading-relaxed text-muted">Cadillac and Aston Martin drivers can&apos;t be picked for DNF.</p>
           </section>
           <section className="panel-gp rounded-2xl border border-line p-5">
             <h3 className="text-base tracking-[0.08em]">Add drivers</h3>

@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { DRIVERS_2027, TEAM_COLORS, driverById, type Driver2027 } from '../data/season2027'
 import { IconCheck, IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
 
+/** The 11 teams, in grid order (DRIVERS_2027 is alphabetical by team). */
+const TEAM_NAMES = [...new Set(DRIVERS_2027.map((d) => d.team))]
+
 /** Driver row with a 3px team-colour bar. Team stays on one line (truncated,
     never wrapped) and a number note renders as a compact inline pill, so
     every row is exactly two text lines tall. */
@@ -194,21 +197,59 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
   )
 }
 
-/** Compact divider-separated "Add drivers" list (not big separate buttons). */
+/** Compact divider-separated "Add drivers" list (not big separate buttons).
+    Team filter (Top 10 / Top 8 add lists only): a horizontal chip row —
+    "All" first, then one chip per team with its colour dot — above the
+    list, FilterChips pattern/style (40dp chips, horizontal scroll).
+    Selected = gold border + gold tint, keeping the colour dot. Filtering
+    only: pick/reorder/save/localStorage untouched. The single-pick lists
+    and the bonus-picker sheet do NOT get this filter. */
 export function AddDriversList({ remaining, full, onAdd }: {
   remaining: Driver2027[]
   full: boolean
   onAdd: (id: string) => void
 }) {
+  const [teamFilter, setTeamFilter] = useState<string | null>(null)
+  const visible = remaining.filter((d) => teamFilter === null || d.team === teamFilter)
   return (
-    <div className="divide-y divide-line">
-      {remaining.map((d) => (
-        <button key={d.id} type="button" disabled={full} onClick={() => onAdd(d.id)}
-          className="press tap-target flex w-full items-center gap-2 py-1 text-left disabled:opacity-40">
-          <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
-          <span className="flex shrink-0 items-center gap-1 pr-1 text-sm font-semibold text-gold"><IconPlus /> Add</span>
+    <div>
+      <div className="flex gap-2 overflow-x-auto pb-2 pt-2" role="group" aria-label="Filter drivers by team">
+        <button
+          type="button"
+          onClick={() => setTeamFilter(null)}
+          aria-pressed={teamFilter === null}
+          className={`press flex min-h-10 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-bold ${teamFilter === null ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
+        >
+          All
         </button>
-      ))}
+        {TEAM_NAMES.map((t) => {
+          const active = teamFilter === t
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTeamFilter(t)}
+              aria-pressed={active}
+              className={`press flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold ${active ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
+            >
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? '#888' }} aria-hidden="true" />
+              {t}
+            </button>
+          )
+        })}
+      </div>
+      <div className="divide-y divide-line">
+        {visible.map((d) => (
+          <button key={d.id} type="button" disabled={full} onClick={() => onAdd(d.id)}
+            className="press tap-target flex w-full items-center gap-2 py-1 text-left disabled:opacity-40">
+            <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
+            <span className="flex shrink-0 items-center gap-1 pr-1 text-sm font-semibold text-gold"><IconPlus /> Add</span>
+          </button>
+        ))}
+        {remaining.length > 0 && visible.length === 0 && (
+          <p className="py-3 text-center text-sm text-muted">All {teamFilter} drivers are already in your list.</p>
+        )}
+      </div>
     </div>
   )
 }

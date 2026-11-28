@@ -30,6 +30,8 @@ Bonuses (each at most once per race):
 | Fastest lap | **+3** |
 | DNF pick (driver does not finish) | **+1** |
 
+DNF pick excludes Cadillac and Aston Martin drivers.
+
 Perfect bonuses:
 
 | Condition | Bonus |
@@ -42,9 +44,9 @@ Maximum GP score (before sprint): Top 10 exact = 10 × 3 = 30, + pole 3,
 
 ## No submission / incomplete prediction
 
-- **No prediction at all:** **−25 points** for that round.
+- **No prediction at all:** **−15 points** for that round.
 - **Top 10 with fewer than 10 drivers:** treated as no submission —
-  **−25**, plus any pole points earned (+3 if the pole pick was right),
+  **−15**, plus any pole points earned (+3 if the pole pick was right),
   plus sprint points (below). Top-10 / fastest-lap / DNF / perfect
   points are zeroed in that case.
 - Players who joined after a race started do not get scored for that race
@@ -56,7 +58,7 @@ Maximum GP score (before sprint): Top 10 exact = 10 × 3 = 30, + pole 3,
   for being 1–2 places off — exact only).
 - Sprint pole correct: **+1**.
 - Maximum sprint score: **9 points** (8 exact + pole).
-- No sprint prediction submitted: 0 sprint points (the −25 GP penalty
+- No sprint prediction submitted: 0 sprint points (the −15 GP penalty
   still applies if the GP prediction is also missing).
 
 ## 2027 context
