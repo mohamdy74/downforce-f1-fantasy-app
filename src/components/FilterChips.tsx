@@ -3,8 +3,8 @@
 // Standings sub-tabs (League / Drivers / Head-to-Head).
 // Selected = white fill + dark text (GP Schedule, spec §4.3 S1).
 // Two-line chips show a status line (Open / Done ✓).
-// Chip height is 40 dp (mockup chips are 32–36 dp; 48 dp would look
-// chunky — documented deviation, noted in the Phase 3 report).
+// Chip height is 48 dp — the app's touch minimum (raised from 40 dp in
+// the 2026-11-28 perf pass; the old 40 dp was a documented deviation).
 
 export interface ChipOption<T extends string> {
   id: T
@@ -39,7 +39,7 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
             type="button"
             onClick={() => onChange(opt.id)}
             aria-pressed={active}
-            className={`press flex min-h-10 shrink-0 flex-col items-center justify-center rounded-full px-4 ${opt.sub ? 'py-1' : ''} ${active ? 'bg-white text-black' : 'border border-line bg-surface-raised text-muted'}`}
+            className={`press flex min-h-12 shrink-0 flex-col items-center justify-center rounded-full px-4 ${opt.sub ? 'py-1' : ''} ${active ? 'bg-white text-black' : 'border border-line bg-surface-raised text-muted'}`}
           >
             <span className="text-[13px] font-bold leading-tight">{opt.label}</span>
             {opt.sub && (
