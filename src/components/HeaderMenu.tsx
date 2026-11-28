@@ -1,8 +1,8 @@
 // Header menu (⋮): one overflow menu in the GP header, next to the user
-// chip. It opens the same bottom-sheet pattern as the bonus-pick driver
-// picker (PickSelect in DriverRow.tsx): fixed sheet, drag handle, dialog
-// role, Escape/backdrop close, focus moves in on open and back to the
-// trigger on close, body scroll locks while open. Items: Rules (everyone)
+// chip. It opens via the shared useBottomSheet hook (same sheet as the
+// bonus-pick driver picker PickSelect in DriverRow.tsx): fixed sheet,
+// drag handle, dialog role, Escape/backdrop close, focus moves in on
+// open and back to the trigger on close, body scroll locks while open. Items: Rules (everyone)
 // and Admin (visible only to the admin account — a client-side visibility
 // convenience only; real admin authorization must be enforced server-side,
 // this check hides the entry point and nothing else). Admin has no
@@ -10,8 +10,10 @@
 // the sheet. Account controls stay in Profile — the header never gains a
 // settings/account icon.
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { useBottomSheet } from '../lib/useBottomSheet'
+import { Notice } from './ui'
 import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconX } from './icons'
 
 /** The league admin's account (the user's primary email). Client-side
@@ -19,32 +21,14 @@ import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconX } f
 export const ADMIN_EMAIL = 'mohamdy008@gmail.com'
 
 export function HeaderMenu({ session, onRules }: { session: Session | null; onRules: () => void }) {
-  const [open, setOpen] = useState(false)
+  const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const [view, setView] = useState<'menu' | 'admin'>('menu')
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const sheetRef = useRef<HTMLDivElement>(null)
   const isAdmin = session?.user.email === ADMIN_EMAIL
 
   function close() {
-    setOpen(false)
+    closeSheet()
     setView('menu')
   }
-
-  useEffect(() => {
-    if (!open) return
-    sheetRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    document.addEventListener('keydown', onKey)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
-      triggerRef.current?.focus()
-    }
-  }, [open ])
 
   return (
     <>
@@ -54,7 +38,7 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
         aria-label="Menu"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => { setView('menu'); setOpen(true) }}
+        onClick={() => { setView('menu'); openSheet() }}
         className="press hit-48 icon-btn flex h-9 w-9 shrink-0 items-center justify-center"
       >
         <IconDotsVertical />
@@ -112,7 +96,7 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
               </ul>
             ) : (
               <div className="space-y-3 px-4 pb-5 pt-1">
-                <p className="notice rounded-lg px-3.5 py-3 text-sm font-semibold" role="status">Admin — coming soon</p>
+                <Notice>Admin — coming soon</Notice>
                 <p className="text-[15px] leading-relaxed text-muted">
                   League controls (results, scores and members) will live here. Nothing to manage yet.
                 </p>
