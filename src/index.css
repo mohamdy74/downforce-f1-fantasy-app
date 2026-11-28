@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* Downforce — "Broadcast Premium / Paddock Noir".
-   See docs/THEMES.md for the Light / Prism Light and Paddock Gold variants
-   (documented, not built). */
+/* Downforce — Gemini directions: GRID PULSE (Schedule / Results / Predict)
+   + APEX TELEMETRY (Home / Standings), unified shared chrome.
+   Tokens per design-system spec (gemini-screens-spec.md §4.1). */
 @theme {
   /* Semantic tokens — components use these, never ad-hoc hex.
-     Palette: near-black base, layered surfaces, hairline borders,
+     Base: near-black, layered surfaces, hairline borders,
      F1 red for primary CTAs/active states, gold for P1/premium only. */
   --color-carbon: #0a0b10;
   --color-carbon-panel: #12141d;
@@ -13,6 +13,17 @@
   --color-surface: #12141d;
   --color-surface-raised: #1a1d29;
   --color-surface-elevated: #232739;
+  /* GRID PULSE card surface (sampled from the mockup, ±~10%). */
+  --color-surface-gp: #202634;
+  /* APEX TELEMETRY card surface (≈ current card; sampled #131419). */
+  --color-surface-at: #12141d;
+  /* Direction tints (sampled from the mockup, ±~10%). */
+  --color-selected-tint: #543e2a;
+  --color-row-next-tint: #512326;
+  --color-you-tint: #311e1e;
+  /* FL pill purple (mockup value unknown — light purple chosen for
+     contrast on dark surfaces; measure before changing). */
+  --color-fl: #c084fc;
   --color-line: rgba(255, 255, 255, 0.08);
   --color-f1red: #e10600;
   --color-f1red-deep: #b30500;
@@ -276,6 +287,32 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 
 /* Gold highlight for the P1 / leader row. */
 .row-gold { background: linear-gradient(90deg, rgba(232,182,76,.22), rgba(232,182,76,.06)); border-left: 4px solid var(--color-gold); }
+
+/* --- Gemini direction surfaces --------------------------------------- */
+/* GRID PULSE card: flat slate-navy surface (no top-light gradient). */
+.panel-gp { background: var(--color-surface-gp); box-shadow: var(--shadow-card); }
+/* APEX TELEMETRY card: flat near-black surface. */
+.panel-at { background: var(--color-surface-at); }
+/* Selected driver row (GP Predict): gold border + gold-brown tint. */
+.row-selected { background: var(--color-selected-tint); }
+/* Next session row (AT Home): red-tinted fill. */
+.row-next { background: var(--color-row-next-tint); }
+/* "You" player row (AT Standings): dark red tint. */
+.row-you { background: var(--color-you-tint); }
+/* Gold leader card (AT Standings): dark-gold fill + gold border. */
+.leader-card { background: linear-gradient(90deg, rgba(232,182,76,.18), rgba(232,182,76,.05)); }
+
+/* GP header wordmark: roman (not italic), DOWN white + FORCE red. */
+.wordmark { font-family: var(--font-display); font-weight: 900; font-style: normal; letter-spacing: 0; }
+/* Screen titles: GP = Title Case, roman; AT = ALL CAPS, italic. */
+.title-gp { font-family: var(--font-display); font-weight: 800; font-style: normal; text-transform: none; letter-spacing: -0.02em; font-size: 22px; line-height: 1.2; }
+.title-at { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.02em; font-size: 22px; line-height: 1.2; }
+
+/* AT hero countdown: smaller than the broadcast hero (36–44px),
+   compact units (d/h/m) like the mockup — not uppercased. */
+.countdown-hero-sm .cd-num { font-size: clamp(2.25rem, 11vw, 2.75rem); }
+.countdown-hero-sm .cd-sep { font-size: clamp(1.75rem, 9vw, 2.25rem); }
+.countdown-hero-sm .cd-unit { text-transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

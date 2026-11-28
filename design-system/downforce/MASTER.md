@@ -206,3 +206,27 @@ no colour-only meaning; no auto-rotating content; no nested scroll regions.
   splitting is a performance follow-up, not part of this visual redesign.
 - **Dynamic Type / largest text** — long names truncate (`truncate`) at very large
   system text sizes; verified acceptable at default and moderately large sizes.
+
+---
+
+## 8. Gemini directions (2026-11-28, Option A — supersedes §§1–5 for the 5 rebuilt screens)
+
+Per `~/workspace/gemini-screens-spec.md` (Phases 1+2) and the approved
+decisions D1–D9. GRID PULSE for Schedule / Results / Predict, APEX
+TELEMETRY for Home / Standings; unified shared chrome (one GP header +
+5-item bottom nav). Tokens added in `src/index.css`: `--color-surface-gp`
+`#202634`, `--color-surface-at` `#12141d`, `--color-selected-tint`
+`#543e2a`, `--color-row-next-tint` `#512326`, `--color-you-tint` `#311e1e`,
+`--color-fl` `#c084fc` (FL purple is an estimate — no value was evidenced).
+Shared components now live in `src/components/` (was empty; all screens
+were in `App.tsx`). Predict is one screen with 4 mode chips (Sprint Pole /
+Sprint / Pole / Race) unifying the old Predict + Sprint tabs; Standings has
+League / Drivers / Head-to-Head sub-tabs; Profile opens from the header
+user chip. Results is a new screen (empty/TBD first state — no 2027 results
+yet). Session rows show day/date only (no session times exist in the data).
+Known deviations from the spec: filter/mode chips are 40dp (mockup 32–36dp,
+skill wants 48dp); the Predict save CTA is end-of-content, not sticky (the
+sticky variant floated over the list mid-scroll); movement arrows and the FL
+pill are omitted from player rows (no data drives them); the header chip's
+demo points assume the demo persona "Momo" is the user (Mohamed) — see the
+Phase 3 report if that identity needs correcting.

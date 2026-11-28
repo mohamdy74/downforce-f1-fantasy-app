@@ -1,0 +1,142 @@
+// Inline SVG icons — one consistent 2px-stroke outline family.
+// No emoji as structural icons. Decorative icons are aria-hidden;
+// icon-only buttons carry their own aria-label.
+
+import type { ReactNode } from 'react'
+
+function Svg({ children, label, size = 20, filled = false }: {
+  children: ReactNode
+  label?: string
+  size?: number
+  filled?: boolean
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke={filled ? 'none' : 'currentColor'}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      focusable="false"
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const IconBell = ({ filled = false }: { filled?: boolean } = {}) => (
+  <Svg filled={filled}>
+    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+  </Svg>
+)
+export const IconCheck = () => (
+  <Svg>
+    <path d="M20 6 9 17l-5-5" />
+  </Svg>
+)
+export const IconCheckCircle = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m8.5 12.5 2.5 2.5 5-5.5" />
+  </Svg>
+)
+export const IconPlus = () => (
+  <Svg>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  </Svg>
+)
+export const IconChevronUp = () => (
+  <Svg>
+    <path d="m18 15-6-6-6 6" />
+  </Svg>
+)
+export const IconChevronDown = () => (
+  <Svg>
+    <path d="m6 9 6 6 6-6" />
+  </Svg>
+)
+export const IconX = () => (
+  <Svg>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </Svg>
+)
+export const IconInfo = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  </Svg>
+)
+/* Nav icons (16px, same 2px-stroke outline family, aria-hidden — the
+   text label is present). */
+export const IconHome = () => (
+  <Svg size={16}>
+    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M9 22V12h6v10" />
+  </Svg>
+)
+export const IconFlag = ({ size = 16 }: { size?: number } = {}) => (
+  <Svg size={size}>
+    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+    <path d="M4 22v-7" />
+  </Svg>
+)
+export const IconZap = () => (
+  <Svg size={16}>
+    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+  </Svg>
+)
+export const IconTrophy = () => (
+  <Svg size={16}>
+    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+    <path d="M4 22h16" />
+    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+  </Svg>
+)
+export const IconMedal = () => (
+  <Svg size={16}>
+    <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
+    <circle cx="12" cy="15" r="6" />
+    <path d="m9 15 2 2 4-4" />
+  </Svg>
+)
+export const IconCompare = () => (
+  <Svg size={16}>
+    <path d="M8 3 4 7l4 4" />
+    <path d="M4 7h16" />
+    <path d="m16 21 4-4-4-4" />
+    <path d="M20 17H4" />
+  </Svg>
+)
+export const IconCalendar = () => (
+  <Svg size={16}>
+    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+    <path d="M16 2v4" />
+    <path d="M8 2v4" />
+    <path d="M3 10h18" />
+  </Svg>
+)
+export const IconUserCircle = () => (
+  <Svg size={16}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="10" r="4" />
+    <path d="M18 20a6 6 0 0 0-12 0" />
+  </Svg>
+)
+/** Google "G" mark (single-colour, official shape) for the sign-in button. */
+export const IconGoogleG = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="#4285f4" aria-hidden="true" focusable="false">
+    <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" />
+  </svg>
+)
