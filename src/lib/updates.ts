@@ -51,9 +51,9 @@ function parseTagBuild(tag: string): number | null {
 }
 
 export async function checkForUpdate(force = false): Promise<UpdateInfo> {
+  const now = Date.now()
   try {
     if (!Capacitor.isNativePlatform()) return unavailable
-    const now = Date.now()
     if (!force) {
       const last = Number(localStorage.getItem(LAST_CHECK_KEY) ?? 0)
       if (Number.isFinite(last) && now - last < CHECK_INTERVAL_MS) return unavailable
@@ -93,6 +93,14 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
     return { available: true, version: tag, build: releaseBuild, url: apk.browser_download_url }
   } catch {
     // Offline, aborted, bad JSON, storage unavailable — never surface this.
+    // Still stamp the check so a persistently slow network doesn't retry
+    // the GitHub API on every launch (the stamp used to be written only
+    // after a response arrived).
+    try {
+      localStorage.setItem(LAST_CHECK_KEY, String(Date.now()))
+    } catch {
+      // storage unavailable — nothing to stamp
+    }
     return unavailable
   }
 }
