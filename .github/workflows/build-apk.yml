@@ -2,7 +2,7 @@
 # Adapted for Capacitor from ~/workspace/android-app-starter/build-apk.yml
 # (which assumed a plain Gradle project). Place at .github/workflows/build-apk.yml.
 # Free on a public repo (GitHub Actions free tier); a private repo also gets
-# 2,000 free minutes/month. DEBUG APK only — no signing key, no Play Store.
+# 2,000 free minutes/month. DEBUG APK only — signed with the shared debug keystore (android/debug.keystore), no Play Store.
 name: Build debug APK
 
 on:
@@ -28,59 +28,57 @@ jobs:
         run: |
           echo "VERSION_NAME=$(jq -r .version package.json)" >> "$GITHUB_ENV"
           echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
           cache: npm
-
       - name: Install dependencies
         run: npm ci
-
       - name: Build web app
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
-
       - name: Sync Capacitor Android project
         run: npx cap sync android
-
       - name: Setup Java (Temurin 21)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
-
       - name: Build debug APK
         env:
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
         run: ./gradlew assembleDebug
         working-directory: android
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
       # Publish the APK as a GitHub Release so the in-app updater can find
       # it without a login (Actions artifacts need a GitHub login and expire
       # after 90 days). The artifact upload above stays as a fallback.
       # Tag is unique per run; on a re-run the release already exists, so
       # fall back to re-uploading (clobbering) the asset.
+      # The asset carries a branded, versioned filename
+      # (Downforce-2027-v0.2.0-15.apk) so each build downloads as a new
+      # file instead of the browser prompting to download "app-debug.apk"
+      # again. The in-app updater finds the asset by its .apk suffix, so
+      # the rename is safe for it.
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${VERSION_NAME}-${VERSION_CODE}"
+          APK_NAME="Downforce-2027-${TAG}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
           gh release create "$TAG" \
-            --title "Debug build ${VERSION_CODE}" \
-            --notes "Debug APK built from commit ${{ github.sha }}." \
-            android/app/build/outputs/apk/debug/app-debug.apk \
-          || gh release upload "$TAG" android/app/build/outputs/apk/debug/app-debug.apk --clobber
+            --title "Downforce 2027 · ${TAG}" \
+            --notes "Downforce 2027 F1 Fantasy — debug APK built from commit ${{ github.sha }}." \
+            "$APK_NAME" \
+          || gh release upload "$TAG" "$APK_NAME" --clobber
