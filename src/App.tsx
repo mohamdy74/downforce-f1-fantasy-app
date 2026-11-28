@@ -29,9 +29,12 @@ import {
 } from './lib/displayName'
 import { supabase, supabaseConfigured } from './lib/supabase'
 import { Browser } from '@capacitor/browser'
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
 import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
 import { fmtDate, move, useCountdown } from './lib/utils'
+import { closeTopSheet } from './lib/useBottomSheet'
 import { SCORING_ROWS } from './lib/scoring'
 import { PREDICT_MODES, sessionsFor, type PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
@@ -62,7 +65,23 @@ export default function App() {
     setTab('rules')
   }
   const [predictMode, setPredictMode] = useState<PredictMode>('race')
-  const upcoming = useMemo(() => nextRace(), [])
+  /* The next race is re-derived when the day changes (the app notices on
+     return to foreground / focus) — it must not stay frozen at the launch
+     day when the app sits open past midnight or race day. */
+  const [today, setToday] = useState(() => new Date().toDateString())
+  useEffect(() => {
+    const refresh = () => setToday(new Date().toDateString())
+    const onVis = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  const upcoming = useMemo(() => nextRace(), [today])
   const sprintRace = useMemo(
     () =>
       upcoming?.sprint
@@ -70,7 +89,7 @@ export default function App() {
         : RACES_2027.find((r) => r.sprint && new Date(r.date) >= new Date()) ?? RACES_2027[0]!,
     [upcoming],
   )
-  const countdown = useCountdown(upcoming?.date ?? '2027-03-14')
+  const gpRound = upcoming?.round ?? 1
 
   function goPredict(mode: PredictMode) {
     setPredictMode(mode)
@@ -80,40 +99,102 @@ export default function App() {
   /* --- Auth session: restored on start, kept live via onAuthStateChange,
      and completed via the deep-link listener (see lib/auth.ts). --- */
   const [session, setSession] = useState<Session | null>(null)
+  /* True until the restored session is known — without it the header
+     flashes the "Sign in" pill and Profile flashes the sign-in button
+     on every launch before the session lands. */
+  const [sessionLoading, setSessionLoading] = useState(true)
   const [signingIn, setSigningIn] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase) {
+      setSessionLoading(false)
+      return
+    }
     let mounted = true
     supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setSession(data.session)
+      if (mounted) {
+        setSession(data.session)
+        setSessionLoading(false)
+      }
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       if (mounted) setSession(next)
     })
     let handle: PluginListenerHandle | undefined
+    let cleanedUp = false
     void registerAuthListener((result) => {
       setSigningIn(false)
       // A silent result means a bare/stale callback carried no code and
       // no error — not a real failure, so show no banner for it.
       if (!result.ok && !result.silent) setAuthError(result.error ?? 'Sign-in failed.')
-    }).then((h) => { handle = h })
+    }).then((h) => {
+      // If cleanup already ran, the handle arrived too late — remove it
+      // now instead of leaking a listener into a dead mount.
+      if (cleanedUp) void h.remove()
+      else handle = h
+    })
     // If the user closes the Google tab themselves (back button / swipe),
     // the sign-in simply ends — clear the spinner, no error banner.
     let browserHandle: PluginListenerHandle | undefined
     void Browser.addListener('browserFinished', () => {
       setSigningIn(false)
-    }).then((h) => { browserHandle = h })
+    }).then((h) => {
+      if (cleanedUp) void h.remove()
+      else browserHandle = h
+    })
     return () => {
       mounted = false
+      cleanedUp = true
       subscription.unsubscribe()
       void handle?.remove()
       void browserHandle?.remove()
     }
   }, [])
 
+  /* Android system back button: close an open sheet first, then WebView
+     history, then the Rules/Profile sub-screens, then exit. Registering
+     the listener disables the OS default, so every branch is handled
+     explicitly (per @capacitor/app: exit via App.exitApp()). Android-only;
+     on the web there is no hardware back button. */
+  const tabRef = useRef(tab)
+  const rulesFromRef = useRef(rulesFrom)
+  useEffect(() => {
+    tabRef.current = tab
+    rulesFromRef.current = rulesFrom
+  })
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    let handle: PluginListenerHandle | undefined
+    let cleanedUp = false
+    void CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+      if (closeTopSheet()) return
+      if (canGoBack) {
+        window.history.back()
+        return
+      }
+      const t = tabRef.current
+      if (t === 'rules') {
+        setTab(rulesFromRef.current)
+        return
+      }
+      if (t === 'profile') {
+        setTab('home')
+        return
+      }
+      void CapacitorApp.exitApp()
+    }).then((h) => {
+      if (cleanedUp) void h.remove()
+      else handle = h
+    })
+    return () => {
+      cleanedUp = true
+      void handle?.remove()
+    }
+  }, [])
+
   async function handleGoogleSignIn() {
+    if (signingIn) return
     setAuthError(null)
     setSigningIn(true)
     const result = await startGoogleSignIn()
@@ -137,6 +218,12 @@ export default function App() {
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [manualUpdateCheckDone, setManualUpdateCheckDone] = useState(false)
+  /* Download busy state: Browser.open is fire-and-forget, so without it
+     a double-tap opens the browser twice. The ref guards the in-flight
+     window; the timeout re-enables the button (Browser.open may never
+     resolve on the web, where the tab stays open). */
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false)
+  const downloadingRef = useRef(false)
 
   useEffect(() => {
     let mounted = true
@@ -161,12 +248,28 @@ export default function App() {
   }
 
   async function handleDownloadUpdate() {
-    if (updateInfo?.url) await downloadUpdate(updateInfo.url)
+    if (!updateInfo?.url || downloadingRef.current) return
+    downloadingRef.current = true
+    setDownloadingUpdate(true)
+    try {
+      await downloadUpdate(updateInfo.url)
+    } catch {
+      // Opening the browser failed — the banner stays; the user can retry.
+    } finally {
+      window.setTimeout(() => {
+        downloadingRef.current = false
+        setDownloadingUpdate(false)
+      }, 1500)
+    }
   }
 
   async function handleSignOut() {
     if (!supabase) return
-    await supabase.auth.signOut()
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      // Sign-out is local-first; the session is cleared below regardless.
+    }
     setSession(null)
   }
 
@@ -187,12 +290,26 @@ export default function App() {
      token refresh must not re-fetch or overwrite a just-saved name. */
   const profileNameLoadedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!session || !supabase) return
+    if (!session) {
+      // Signing out resets the once-per-user guard so signing back in
+      // (same or different user) refetches the name.
+      profileNameLoadedFor.current = null
+      return
+    }
+    if (!supabase) return
     if (profileNameLoadedFor.current === session.user.id) return
+    // Mark synchronously: getSession and onAuthStateChange can both fire
+    // for the same sign-in, and a second fetch for the same user would
+    // just repeat the same query.
     profileNameLoadedFor.current = session.user.id
+    const localAtStart = loadLocalDisplayName()
     let mounted = true
     void loadProfileDisplayName(session.user.id).then((name) => {
-      if (mounted && name) {
+      // Only apply the server name if the user didn't save a different
+      // name locally while the load was in flight — the value used to be
+      // applied unconditionally, so a stale server value could overwrite
+      // a just-saved name.
+      if (mounted && name && loadLocalDisplayName() === localAtStart) {
         setCustomName(name)
         saveLocalDisplayName(name)
       }
@@ -215,7 +332,7 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl bg-carbon pb-24 text-ink">
       <a href="#main" className="skip-link">Skip to main content</a>
-      <AppHeader session={session} displayName={headerName} onProfile={() => setTab('profile')} onRules={openRules} />
+      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} onProfile={() => setTab('profile')} onRules={openRules} />
 
       {updateInfo?.available && !updateDismissed && (
         <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-line border-l-4 border-l-gold bg-surface-elevated px-3.5 py-3 shadow-elevated" role="status" aria-live="polite">
@@ -223,21 +340,27 @@ export default function App() {
             <p className="font-bold text-ink">Update available — {updateInfo.version}</p>
             <p className="text-sm text-muted">A newer build is ready to download.</p>
           </div>
-          <button type="button" onClick={() => void handleDownloadUpdate()} className="press tap-target btn-primary shrink-0 px-4">Download update</button>
+          <button type="button" onClick={() => void handleDownloadUpdate()} disabled={downloadingUpdate} className="press tap-target btn-primary shrink-0 px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
           <button type="button" onClick={() => setUpdateDismissed(true)} aria-label="Dismiss update notice" className="press tap-target icon-btn flex shrink-0 items-center justify-center"><IconX /></button>
         </div>
       )}
 
+      {/* All screens stay mounted; only the active one is shown. Tab
+          switches used to unmount the screen and silently discard unsaved
+          drafts (a half-built Top 10, the H2H duel, the schedule filter).
+          The `hidden` class removes inactive screens from layout and the
+          a11y tree; Home's countdown only ticks while Home is active. */}
       <main id="main" className="space-y-4 px-4 pt-4">
-        {tab === 'home' && <HomeTab upcoming={upcoming} countdown={countdown} goPredict={goPredict} />}
-        {tab === 'schedule' && <ScheduleScreen goPredict={() => goPredict('race')} />}
-        {tab === 'results' && <ResultsScreen />}
-        {tab === 'standings' && <StandingsScreen displayName={displayName} />}
-        {tab === 'predict' && <PredictScreen race={upcoming} sprintRace={sprintRace} mode={predictMode} onModeChange={setPredictMode} />}
-        {tab === 'rules' && <RulesScreen onBack={() => setTab(rulesFrom)} />}
-        {tab === 'profile' && (
+        <div className={tab === 'home' ? undefined : 'hidden'}><HomeTab upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} /></div>
+        <div className={tab === 'schedule' ? undefined : 'hidden'}><ScheduleScreen goPredict={() => goPredict('race')} /></div>
+        <div className={tab === 'results' ? undefined : 'hidden'}><ResultsScreen /></div>
+        <div className={tab === 'standings' ? undefined : 'hidden'}><StandingsScreen displayName={displayName} /></div>
+        <div className={tab === 'predict' ? undefined : 'hidden'}><PredictScreen key={gpRound} race={upcoming} sprintRace={sprintRace} mode={predictMode} onModeChange={setPredictMode} /></div>
+        <div className={tab === 'rules' ? undefined : 'hidden'}><RulesScreen onBack={() => setTab(rulesFrom)} /></div>
+        <div className={tab === 'profile' ? undefined : 'hidden'}>
           <ProfileTab
             session={session}
+            sessionLoading={sessionLoading}
             displayName={displayName}
             customName={customName}
             onSaveDisplayName={(name) => handleSaveDisplayName(name)}
@@ -249,10 +372,11 @@ export default function App() {
             updateInfo={updateInfo}
             checkingUpdate={checkingUpdate}
             manualUpdateCheckDone={manualUpdateCheckDone}
+            downloadingUpdate={downloadingUpdate}
             onCheckForUpdates={() => void handleCheckForUpdates()}
             onDownloadUpdate={() => void handleDownloadUpdate()}
           />
-        )}
+        </div>
       </main>
 
       <BottomNav tab={tab === 'rules' ? 'profile' : tab} onNavigate={(t) => setTab(t)} />
@@ -273,11 +397,16 @@ const DNF_EXCLUDED = DRIVERS_2027.filter((d) => DNF_EXCLUDED_TEAMS.includes(d.te
    session start times do not exist in the 2027 data). The "How scoring
    works" section is preserved below, restyled to AT surfaces ("2027 at a
    glance" was removed 2026-11-28). */
-function HomeTab({ upcoming, countdown, goPredict }: {
+function HomeTab({ upcoming, active, goPredict }: {
   upcoming: Race2027 | null
-  countdown: ReturnType<typeof useCountdown>
+  active: boolean
   goPredict: (mode: PredictMode) => void
 }) {
+  // The countdown lives here, not in the App root: it used to re-render
+  // the whole tree every second on every tab. It only ticks while Home
+  // is the active tab (and pauses while the document is hidden); the
+  // session rows derive their countdowns from the same tick.
+  const countdown = useCountdown(upcoming?.date ?? '2027-03-14', active)
   const pad = (v: number) => String(v).padStart(2, '0')
   const sessions = upcoming ? sessionsFor(upcoming) : []
   const now = Date.now()
@@ -295,26 +424,32 @@ function HomeTab({ upcoming, countdown, goPredict }: {
           {upcoming ? `${upcoming.circuit.toUpperCase()} · ${fmtDate(upcoming.date).toUpperCase()}` : ''}
         </p>
         {upcoming?.note && <p className="mt-1.5 text-sm font-semibold text-gold">{upcoming.note}</p>}
-        <div
-          className="countdown-hero countdown-hero-sm mt-4 flex flex-wrap items-baseline justify-center gap-x-1"
-          role="timer"
-          aria-label={countdown.done ? 'Race day' : `Next race in ${countdown.d} days, ${countdown.h} hours and ${countdown.m} minutes`}
-        >
-          {countdown.done ? (
-            <span className="cd-num">RACE DAY</span>
-          ) : (
-            <>
-              <span className="cd-num">{pad(countdown.d)}<span className="cd-unit">d</span></span>
-              <span className="cd-sep" aria-hidden="true">:</span>
-              <span className="cd-num">{pad(countdown.h)}<span className="cd-unit">h</span></span>
-              <span className="cd-sep" aria-hidden="true">:</span>
-              <span className="cd-num">{pad(countdown.m)}<span className="cd-unit">m</span></span>
-            </>
-          )}
-        </div>
-        <p className="mt-2 text-center text-[13px] text-muted" aria-hidden="true">
-          {countdown.done ? 'Lights out — good luck!' : `+ ${pad(countdown.s)}s · live countdown`}
-        </p>
+        {upcoming ? (
+          <>
+            <div
+              className="countdown-hero countdown-hero-sm mt-4 flex flex-wrap items-baseline justify-center gap-x-1"
+              role="timer"
+              aria-label={countdown.done ? 'Race day' : `Next race in ${countdown.d} days, ${countdown.h} hours and ${countdown.m} minutes`}
+            >
+              {countdown.done ? (
+                <span className="cd-num">RACE DAY</span>
+              ) : (
+                <>
+                  <span className="cd-num">{pad(countdown.d)}<span className="cd-unit">d</span></span>
+                  <span className="cd-sep" aria-hidden="true">:</span>
+                  <span className="cd-num">{pad(countdown.h)}<span className="cd-unit">h</span></span>
+                  <span className="cd-sep" aria-hidden="true">:</span>
+                  <span className="cd-num">{pad(countdown.m)}<span className="cd-unit">m</span></span>
+                </>
+              )}
+            </div>
+            <p className="mt-2 text-center text-[13px] text-muted" aria-hidden="true">
+              {countdown.done ? 'Lights out — good luck!' : `+ ${pad(countdown.s)}s · live countdown`}
+            </p>
+          </>
+        ) : (
+          <p className="mt-4 text-center text-[13px] text-muted">The 2027 season is complete — see you in 2028.</p>
+        )}
         <div className="mt-4 flex gap-2">
           <button onClick={() => goPredict('race')} className="press tap-target btn-primary flex-1 px-4">Predict Top 10</button>
           {upcoming?.sprint && <button onClick={() => goPredict('sprint')} className="press tap-target btn-ghost-gold flex-1 px-4">Sprint Top 8</button>}
@@ -331,6 +466,7 @@ function HomeTab({ upcoming, countdown, goPredict }: {
               session={s}
               status={nextIdx === -1 ? 'done' : i === nextIdx ? 'next' : i < nextIdx ? 'done' : 'open'}
               onPick={goPredict}
+              now={countdown.now}
             />
           ))}
         </ol>
@@ -381,8 +517,7 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
   })
   const [top8, setTop8] = useState<string[]>(() => store.sprintPick(spRound)?.top8 ?? [])
   const [sprintPole, setSprintPole] = useState<string | null>(() => store.sprintPick(spRound)?.pole ?? null)
-  const [savedModes, setSavedModes] = useState<Set<PredictMode>>(() => {
-    const s = new Set<PredictMode>()
+  const [savedModes, setSavedModes] = useState<Set<PredictMode>>(() => {    const s = new Set<PredictMode>()
     const gp = store.gpPick(gpRound)
     const sp = store.sprintPick(spRound)
     if (gp && gp.top10.length === 10) s.add('race')
@@ -392,6 +527,7 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
     return s
   })
   const [savedFlash, setSavedFlash] = useState<PredictMode | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const remainingTop10 = DRIVERS_2027.filter((d) => !top10.includes(d.id))
   const remainingTop8 = DRIVERS_2027.filter((d) => !top8.includes(d.id))
@@ -414,28 +550,37 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
 
   function save() {
     const nowIso = new Date().toISOString()
+    let ok = true
     if (mode === 'sprintPole') {
       const prev = store.sprintPick(spRound)
       const pick: SprintPick = { top8: prev?.top8 ?? [], pole: sprintPole, savedAt: nowIso }
-      store.saveSprintPick(spRound, pick)
+      ok = store.saveSprintPick(spRound, pick)
     } else if (mode === 'sprint') {
       const prev = store.sprintPick(spRound)
       const pick: SprintPick = { top8, pole: prev?.pole ?? null, savedAt: nowIso }
-      store.saveSprintPick(spRound, pick)
+      ok = store.saveSprintPick(spRound, pick)
     } else if (mode === 'pole') {
       const prev = store.gpPick(gpRound)
       const pick: GpPick = { top10: prev?.top10 ?? [], pole, fastestLap: prev?.fastestLap ?? null, dnf: prev?.dnf ?? null, savedAt: nowIso }
-      store.saveGpPick(gpRound, pick)
+      ok = store.saveGpPick(gpRound, pick)
     } else {
       const pick: GpPick = { top10, pole, fastestLap: fl, dnf, savedAt: nowIso }
-      store.saveGpPick(gpRound, pick)
+      ok = store.saveGpPick(gpRound, pick)
     }
+    if (!ok) {
+      // Storage can fail (full / private mode) — say so instead of
+      // flashing "Saved locally" for a pick that never persisted.
+      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
+      return
+    }
+    setSaveError(null)
     setSavedModes((prev) => new Set(prev).add(mode))
     setSavedFlash(mode)
   }
 
   function changeMode(m: PredictMode) {
     setSavedFlash(null)
+    setSaveError(null)
     onModeChange(m)
   }
 
@@ -463,6 +608,11 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
           <IconCheck /> Saved locally — this is a demo save, not a server submission.
         </p>
       )}
+      {saveError && (
+        <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger" role="alert">
+          {saveError}
+        </p>
+      )}
 
       {mode === 'sprintPole' && (
         <section aria-label="Sprint pole pick">
@@ -483,7 +633,10 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
             {top8.length === 0 && <p className="text-sm text-muted">No drivers yet — pick from the list below.</p>}
             <ol className="divide-y divide-line">
               {top8.map((id, i) => {
-                const d = driverById(id)!
+                // A stored id that no longer exists in the data must not
+                // crash the render (corrupt/hand-edited storage) — skip it.
+                const d = driverById(id)
+                if (!d) return null
                 return (
                   <OrderedPickRow
                     key={id}
@@ -524,7 +677,10 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
             {top10.length === 0 && <p className="text-sm text-muted">No drivers yet — pick from the list below.</p>}
             <ol className="divide-y divide-line">
               {top10.map((id, i) => {
-                const d = driverById(id)!
+                // See the Top 8 list above — never crash on a stored id
+                // that no longer exists in the data.
+                const d = driverById(id)
+                if (!d) return null
                 return (
                   <OrderedPickRow
                     key={id}
@@ -660,7 +816,9 @@ function StandingsScreen({ displayName }: { displayName: string }) {
         onChange={setView}
         ariaLabel="Standings view"
       />
-      {view === 'league' && (
+      {/* Sub-views stay mounted like the top-level tabs, so the H2H duel
+          (and the Drivers scroll position) survives switching views. */}
+      <div className={view === 'league' ? undefined : 'hidden'}>
         <>
           <Notice>DEMO DATA — sample players only.</Notice>
           <LeaderCard player={{ ...leader, name: shownName(leader.name) }} gapToSecond={gapToSecond} isYou={leader.name === DEMO_USER_NAME} />
@@ -670,8 +828,8 @@ function StandingsScreen({ displayName }: { displayName: string }) {
             ))}
           </ol>
         </>
-      )}
-      {view === 'drivers' && (
+      </div>
+      <div className={view === 'drivers' ? undefined : 'hidden'}>
         <>
           <Notice>TBD — the 2027 season has not started. No official results exist yet, so no standings are shown. Do not treat the driver list below as a ranking.</Notice>
           <section className="panel-at rounded-2xl border border-line p-5">
@@ -688,8 +846,8 @@ function StandingsScreen({ displayName }: { displayName: string }) {
             </div>
           </section>
         </>
-      )}
-      {view === 'h2h' && <H2HTab displayName={displayName} />}
+      </div>
+      <div className={view === 'h2h' ? undefined : 'hidden'}><H2HTab displayName={displayName} /></div>
     </div>
   )
 }
@@ -702,6 +860,19 @@ function H2HTab({ displayName }: { displayName: string }) {
   const names = Object.keys(DEMO_H2H)
   const [a, setA] = useState(names[0]!)
   const [b, setB] = useState(names[1]!)
+  /* A player can never face themselves: each picker lists every player
+     except the one on the other side, and the setters swap instead of
+     duplicating — if a pick would collide with the other side, the other
+     side takes the displaced player. Both sides stay populated and the
+     duel always compares two different players. */
+  function pickA(v: string) {
+    if (v === b) setB(a)
+    setA(v)
+  }
+  function pickB(v: string) {
+    if (v === a) setA(b)
+    setB(v)
+  }
   const shownName = (name: string) => (name === DEMO_USER_NAME ? displayName : name)
   const pa = DEMO_H2H[a]!
   const pb = DEMO_H2H[b]!
@@ -718,8 +889,8 @@ function H2HTab({ displayName }: { displayName: string }) {
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <Notice>DEMO DATA — sample players only.</Notice>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <PlayerPicker label="Player A" value={a} options={names} displayName={shownName} onChange={setA} />
-          <PlayerPicker label="Player B" value={b} options={names} displayName={shownName} onChange={setB} />
+          <PlayerPicker label="Player A" value={a} options={names.filter((n) => n !== b)} displayName={shownName} onChange={pickA} />
+          <PlayerPicker label="Player B" value={b} options={names.filter((n) => n !== a)} displayName={shownName} onChange={pickB} />
         </div>
       </section>
       <section className="panel-at rounded-2xl border border-line p-5">
@@ -743,8 +914,9 @@ function H2HTab({ displayName }: { displayName: string }) {
   )
 }
 
-function ProfileTab({ session, displayName, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, onCheckForUpdates, onDownloadUpdate }: {
+function ProfileTab({ session, sessionLoading, displayName, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
   session: Session | null
+  sessionLoading: boolean
   displayName: string
   customName: string | null
   onSaveDisplayName: (name: string) => Promise<{ savedToAccount: boolean }>
@@ -756,6 +928,7 @@ function ProfileTab({ session, displayName, customName, onSaveDisplayName, signi
   updateInfo: UpdateInfo | null
   checkingUpdate: boolean
   manualUpdateCheckDone: boolean
+  downloadingUpdate: boolean
   onCheckForUpdates: () => void
   onDownloadUpdate: () => void
 }) {
@@ -823,6 +996,10 @@ function ProfileTab({ session, displayName, customName, onSaveDisplayName, signi
             <p className="mt-3 text-base font-semibold text-ink">{email}</p>
             <p className="mt-0.5 text-sm text-muted">Signed in with Google</p>
             <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-5 w-full px-4">Sign out</button>
+          </>
+        ) : sessionLoading ? (
+          <>
+            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">Checking sign-in…</button>
           </>
         ) : (
           <>
@@ -914,7 +1091,7 @@ function ProfileTab({ session, displayName, customName, onSaveDisplayName, signi
         {updateInfo?.available ? (
           <>
             <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>
-            <button type="button" onClick={onDownloadUpdate} className="press tap-target btn-primary mt-3 w-full px-4">Download update</button>
+            <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
           </>
         ) : (
           manualUpdateCheckDone && <p className="mt-3 text-sm text-muted" role="status">You&apos;re up to date.</p>
