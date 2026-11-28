@@ -17,6 +17,17 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Android 12+ system splash: dark background + Downforce icon, so
+             launch never shows the default white screen. The icon is the
+             adaptive launcher icon (masked into a circle by the system). -->
+        <item name="windowSplashScreenBackground">#0a0b10</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenIconBackgroundColor">#0a0b10</item>
+        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <!-- Window background behind the WebView while it loads: the same
+             dark branded splash image, never white. -->
+        <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:background">@drawable/splash</item>
     </style>
 </resources>

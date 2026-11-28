@@ -2,6 +2,7 @@
 	"appId": "com.downforce.fantasy",
 	"appName": "Downforce F1 Fantasy",
 	"webDir": "dist",
+	"backgroundColor": "#0a0b10",
 	"server": {
 		"androidScheme": "https"
 	}
