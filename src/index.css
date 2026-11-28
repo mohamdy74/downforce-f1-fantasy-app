@@ -3,14 +3,22 @@
 /* Downforce — Carbon Night (default theme, built in the app).
    See docs/THEMES.md for the Light / Prism Light and Paddock Gold variants. */
 @theme {
+  /* Semantic tokens — components use these, never ad-hoc hex. */
   --color-carbon: #10121a;
   --color-carbon-panel: #1e212e;
   --color-carbon-pop: #1a1d28;
+  --color-surface: #171a24;
+  --color-surface-raised: #222636;
+  --color-line: rgba(255, 255, 255, 0.09);
   --color-f1red: #e10600;
   --color-f1red-deep: #b30500;
   --color-gold: #e8b64c;
+  --color-gold-ink: #1a1405;
   --color-ink: #f5f6f8;
-  --color-muted: #9aa0b4;
+  --color-muted: #b9becf;
+  --color-success: #34d399;
+  --color-danger: #ff6b6b;
+  --color-on-accent: #ffffff;
   --font-display: "Archivo", "Arial Black", Arial, sans-serif;
   --font-sans: "Barlow", Arial, sans-serif;
   --font-numbers: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
@@ -21,6 +29,9 @@ body {
   font-family: var(--font-sans);
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
+  /* Safe-area clearance for the app shell. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 h1, h2, h3, .display {
   font-family: var(--font-display);
@@ -46,6 +57,28 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 }
 .start-light { width: 14px; height: 14px; border-radius: 9999px; background: #e10600; box-shadow: 0 0 10px rgba(225,6,0,.8); }
 .start-light.off { background: #3a3d4d; box-shadow: none; }
+
+/* 48dp minimum touch target (Android) — visual size may be smaller, the
+   hit area is not. */
+.tap-target { min-height: 48px; min-width: 48px; }
+
+/* Pressed feedback without layout shift: opacity/background only, never
+   a transform or size change that moves surrounding content. */
+.press { transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease; }
+.press:active { opacity: 0.72; }
+.press:disabled { opacity: 0.4; }
+
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 4px; }
+
+/* GRID PULSE / APEX TELEMETRY countdown hero: one huge tabular line. */
+.countdown-hero { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
+.countdown-hero .cd-num { font-size: clamp(2.5rem, 13vw, 3.75rem); font-weight: 800; color: var(--color-ink); }
+.countdown-hero .cd-unit { font-size: 0.875rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase; letter-spacing: 0.08em; }
+.countdown-hero .cd-sep { font-size: clamp(2rem, 10vw, 3rem); font-weight: 800; color: var(--color-f1red); padding: 0 0.125rem; }
+
+/* Gold highlight for the P1 / leader row. */
+.row-gold { background: linear-gradient(90deg, rgba(232,182,76,.22), rgba(232,182,76,.06)); border-left: 4px solid var(--color-gold); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

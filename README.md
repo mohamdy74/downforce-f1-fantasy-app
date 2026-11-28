@@ -22,8 +22,14 @@ values were verified by reading the website's scoring files read-only.
 - **Leaderboard** — demo data, clearly labelled DEMO, until Supabase is wired.
 - **Head-to-Head** — pick two demo players, compare accuracy.
 - **Calendar** — all 24 confirmed 2027 rounds + local reminders.
-- **Profile / Auth** — Google sign-in button is **disabled** until Supabase
-  is configured. No login is faked.
+- **Profile / Auth** — Google sign-in works via the system browser +
+  Android deep link (`com.downforce.fantasy://login-callback`):
+  tap "Continue with Google", sign in, and the app returns with your
+  session. **One manual step is still required:** add
+  `com.downforce.fantasy://login-callback` in Supabase Dashboard →
+  Authentication → URL Configuration → Redirect URLs, or the browser
+  will not return to the app. The button is disabled (never faked)
+  until Supabase is configured.
 
 ## 2027 data status (research: 28 Nov 2026)
 
@@ -59,6 +65,18 @@ weight-800 headings, tabular numerals. Icon: user-provided black/carbon
 image with red speed lines and letter D (`public/icon.png`).
 See `docs/THEMES.md` for the documented (not built) Light / Prism Light
 and Paddock Gold variants.
+
+**Redesign (28 Nov 2026, GRID PULSE / APEX TELEMETRY mockups):** Home has
+a huge one-line countdown hero (`04d : 20h : 56m`); Calendar rows have
+round chips (R21…) with gold SPRINT badges and an SVG-bell reminder
+toggle (no emoji); Standings/Leaderboard use ranked rows with
+right-aligned points and a gold P1 highlight; Predict rows carry
+team-colour bars with 48dp SVG reorder controls and a red save button.
+Shared tokens live in `src/index.css` (`--color-surface`, `--color-line`,
+`--color-gold`, …) per the ui-ux-pro-max pro-rules: 48dp touch targets,
+8dp spacing rhythm, pressed feedback without layout shift, safe-area
+clearance, focus-visible rings, reduced-motion support. All data and
+logic are unchanged — only the visual language.
 
 ## Setup
 
@@ -108,7 +126,10 @@ Full steps: `docs/SUPABASE.md`. Short version:
    `downforce-2027`), run `supabase/schema.sql` in its SQL Editor, seed
    24 races + 22 drivers.
 2. Enable **Google Auth** provider; add the callback URL in Google Cloud
-   Console.
+   Console. **Then add the app's deep-link redirect URL**
+   `com.downforce.fantasy://login-callback` in Supabase Dashboard →
+   Authentication → URL Configuration → Redirect URLs — without it,
+   Google sign-in opens but never returns to the app.
 3. Copy URL + anon key into a local `.env` (see `.env.example`) — never
    commit them. The app reads `VITE_SUPABASE_URL` /
    `VITE_SUPABASE_ANON_KEY`; until set, auth stays disabled and picks
@@ -130,6 +151,7 @@ src/
   App.tsx                 # all screens (Home, Predict, Sprint, Standings, League, H2H, Calendar, Profile)
   data/season2027.ts      # 24 races, 22 drivers, demo leaderboard/H2H
   lib/supabase.ts         # Supabase client (null until configured)
+  lib/auth.ts             # Google sign-in: Browser OAuth + deep-link callback
   lib/store.ts            # localStorage picks/reminders (demo mode)
   index.css               # Carbon Night theme (Tailwind v4)
 docs/  SUPABASE.md  SCORING.md  THEMES.md

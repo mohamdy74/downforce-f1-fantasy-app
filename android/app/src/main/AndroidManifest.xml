@@ -22,6 +22,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Google sign-in return: Supabase redirects here after OAuth.
+                 Scheme/host must match AUTH_REDIRECT_URL in src/lib/auth.ts
+                 AND the Redirect URL listed in Supabase Dashboard. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.downforce.fantasy" android:host="login-callback" />
+            </intent-filter>
+
         </activity>
 
         <provider
