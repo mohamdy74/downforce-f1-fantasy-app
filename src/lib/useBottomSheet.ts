@@ -9,6 +9,20 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+/* Open-sheet registry for the Android system back button (see App): the
+   back handler closes the most recently opened sheet first. Sheets never
+   stack in the UI, so in practice this holds at most one entry. */
+const openSheets = new Set<() => void>()
+
+/** Close the most recently opened bottom sheet, if any. */
+export function closeTopSheet(): boolean {
+  const closers = [...openSheets]
+  const last = closers[closers.length - 1]
+  if (!last) return false
+  last()
+  return true
+}
+
 export function useBottomSheet() {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -19,6 +33,7 @@ export function useBottomSheet() {
 
   useEffect(() => {
     if (!open) return
+    openSheets.add(closeSheet)
     sheetRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
@@ -27,11 +42,12 @@ export function useBottomSheet() {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
+      openSheets.delete(closeSheet)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
       triggerRef.current?.focus()
     }
-  }, [open])
+  }, [open, closeSheet])
 
   return { open, openSheet, closeSheet, sheetRef, triggerRef }
 }
