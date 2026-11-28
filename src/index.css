@@ -8,9 +8,6 @@
      Base: near-black, layered surfaces, hairline borders,
      F1 red for primary CTAs/active states, gold for P1/premium only. */
   --color-carbon: #0a0b10;
-  --color-carbon-panel: #12141d;
-  --color-carbon-pop: #1a1d29;
-  --color-surface: #12141d;
   --color-surface-raised: #1a1d29;
   --color-surface-elevated: #232739;
   /* GRID PULSE card surface (sampled from the mockup, ±~10%). */
@@ -52,16 +49,12 @@
   /* Shadow scale. */
   --shadow-card: 0 12px 32px -18px rgba(0, 0, 0, 0.85);
   --shadow-elevated: 0 18px 44px -16px rgba(0, 0, 0, 0.9);
-  --shadow-glow-red: 0 0 0 1px rgba(225, 6, 0, 0.35), 0 6px 20px -6px rgba(225, 6, 0, 0.55);
-  --shadow-glow-gold: 0 0 0 1px rgba(232, 182, 76, 0.3), 0 6px 20px -8px rgba(232, 182, 76, 0.45);
 
-  /* Spacing scale (4 / 8 / 12 / 16 / 24 / 32). */
+  /* Spacing scale (4 / 8 / 12 / 16). Larger steps use Tailwind defaults. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
 }
 
 html, body { background: #0a0b10; color: #f5f6f8; }
@@ -84,7 +77,7 @@ h1, h2, h3, .display {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.num, .tabular { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
+.num { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
 input, select, button { font-size: 16px; } /* no iOS zoom */
 
 /* --- Surfaces --------------------------------------------------------- */
@@ -97,25 +90,6 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
-.panel-raised {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
-    #1a1d29;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-/* Kerb strip — 2px, used once per header and once in the hero only. */
-.kerb {
-  height: 2px;
-  background: linear-gradient(90deg, #e10600 0%, #e10600 35%, #e8b64c 50%, #e10600 65%, #e10600 100%);
-  border-radius: 9999px;
-}
-/* Start lights — subtler than before: smaller lamps, softer glow. */
-.start-light { width: 10px; height: 10px; border-radius: 9999px; background: #e10600; box-shadow: 0 0 8px rgba(225, 6, 0, 0.55); }
-.start-light.off { background: #33364a; box-shadow: none; }
-
 /* Eyebrow: small caps label above a screen/section title. */
 .eyebrow {
   font-family: var(--font-sans);
@@ -196,23 +170,7 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   text-transform: uppercase;
   color: var(--color-muted);
 }
-.field-select {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 40px 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-raised);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b9becf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  color: var(--color-ink);
-}
-.field-select:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-
-/* Text input — same sizing/surface as .field-select, no chevron. */
+/* Text input — same sizing/surface as the picker triggers, no chevron. */
 .field-input {
   width: 100%;
   min-height: 48px;
@@ -224,26 +182,6 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   font-size: 16px;
 }
 .field-input:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-
-/* --- Hero ------------------------------------------------------------- */
-.hero-panel {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(120% 90% at 50% -10%, rgba(225, 6, 0, 0.3), rgba(225, 6, 0, 0) 55%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
-    linear-gradient(180deg, #171a26, #101218 70%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-elevated);
-}
-.hero-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, #e10600 20%, #e10600 80%, transparent);
-}
 
 /* 48dp minimum touch target (Android) — visual size may be smaller, the
    hit area is not. */
@@ -304,9 +242,6 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .countdown-hero .cd-num { font-size: clamp(3rem, 15vw, 3.5rem); font-weight: 800; color: var(--color-ink); }
 .countdown-hero .cd-unit { font-size: 0.8125rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }
 .countdown-hero .cd-sep { font-size: clamp(2.25rem, 11vw, 2.75rem); font-weight: 800; color: var(--color-f1red); padding: 0 0.125rem; }
-
-/* Gold highlight for the P1 / leader row. */
-.row-gold { background: linear-gradient(90deg, rgba(232,182,76,.22), rgba(232,182,76,.06)); border-left: 4px solid var(--color-gold); }
 
 /* --- Gemini direction surfaces --------------------------------------- */
 /* GRID PULSE card: flat slate-navy surface (no top-light gradient). */
