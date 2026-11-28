@@ -14,13 +14,9 @@
 // (the points line is 68px) so a long name can never push the row over.
 
 import type { Session } from '@supabase/supabase-js'
-import { DEMO_LEADERBOARD } from '../data/season2027'
+import { DEMO_USER_POINTS } from '../data/season2027'
 import { IconUserCircle } from './icons'
 import { HeaderMenu } from './HeaderMenu'
-
-/** The signed-in user's demo points (demo leaderboard persona "Momo"). */
-export const DEMO_USER_NAME = 'Momo'
-export const DEMO_USER_POINTS = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.points ?? 0
 
 export function UserChip({ displayName, onClick }: { displayName: string | null; onClick: () => void }) {
   // No name to show (signed out, no custom name yet) — the chip is the
