@@ -31,7 +31,6 @@ export function RoundCard({ race, isNext, reminderOn, onToggleReminder }: {
           <span className="text-[13px] text-muted">{fmtDay(race.date)}</span>
           {race.sprint && <StatusPill tone="gold">SPRINT</StatusPill>}
           {isNext && <StatusPill tone="red-outline">NEXT</StatusPill>}
-          {race.note && <span className="text-xs font-medium text-gold">{race.note}</span>}
         </div>
       </div>
       <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-surface-at" aria-hidden="true">
