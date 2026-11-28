@@ -15,6 +15,7 @@ import {
 import { store, type GpPick, type SprintPick } from './lib/store'
 import { supabase, supabaseConfigured } from './lib/supabase'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
+import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
 
 type Tab = 'home' | 'predict' | 'sprint' | 'standings' | 'leaderboard' | 'h2h' | 'calendar' | 'profile'
 
@@ -229,6 +230,40 @@ export default function App() {
     setSigningIn(false)
   }
 
+  /* --- In-app updates: checked once per launch (throttled to one check
+     per day inside lib/updates.ts). The banner is dismissible and the
+     check never blocks the UI or shows an error. --- */
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
+  const [updateDismissed, setUpdateDismissed] = useState(false)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [manualUpdateCheckDone, setManualUpdateCheckDone] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    void checkForUpdate().then((r) => {
+      if (mounted && r.available) setUpdateInfo(r)
+    })
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  async function handleCheckForUpdates() {
+    setCheckingUpdate(true)
+    setManualUpdateCheckDone(false)
+    const r = await checkForUpdate(true)
+    setCheckingUpdate(false)
+    setManualUpdateCheckDone(true)
+    if (r.available) {
+      setUpdateInfo(r)
+      setUpdateDismissed(false)
+    }
+  }
+
+  async function handleDownloadUpdate() {
+    if (updateInfo?.url) await downloadUpdate(updateInfo.url)
+  }
+
   async function handleSignOut() {
     if (!supabase) return
     await supabase.auth.signOut()
@@ -259,6 +294,17 @@ export default function App() {
         </nav>
       </header>
 
+      {updateInfo?.available && !updateDismissed && (
+        <div className="mx-4 mt-4 flex items-center gap-3 rounded-md border border-gold bg-gold/10 px-3 py-3" role="status" aria-live="polite">
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-ink">Update available — {updateInfo.version}</p>
+            <p className="text-sm text-muted">A newer build is ready to download.</p>
+          </div>
+          <button type="button" onClick={() => void handleDownloadUpdate()} className="press tap-target shrink-0 rounded-md bg-f1red px-4 font-bold text-on-accent">Download update</button>
+          <button type="button" onClick={() => setUpdateDismissed(true)} aria-label="Dismiss update notice" className="press tap-target flex shrink-0 items-center justify-center rounded-md bg-white/5 text-muted"><IconX /></button>
+        </div>
+      )}
+
       <main className="px-4 pt-4">
         {tab === 'home' && <HomeTab upcoming={upcoming} countdown={countdown} go={setTab} />}
         {tab === 'predict' && <PredictTab race={upcoming} />}
@@ -275,6 +321,11 @@ export default function App() {
             onSignIn={() => void handleGoogleSignIn()}
             onSignOut={() => void handleSignOut()}
             onCancelSignIn={() => void handleCancelSignIn()}
+            updateInfo={updateInfo}
+            checkingUpdate={checkingUpdate}
+            manualUpdateCheckDone={manualUpdateCheckDone}
+            onCheckForUpdates={() => void handleCheckForUpdates()}
+            onDownloadUpdate={() => void handleDownloadUpdate()}
           />
         )}
       </main>
@@ -628,13 +679,18 @@ function CalendarTab({ goPredict }: { goPredict: () => void }) {
   )
 }
 
-function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCancelSignIn }: {
+function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, onCheckForUpdates, onDownloadUpdate }: {
   session: Session | null
   signingIn: boolean
   authError: string | null
   onSignIn: () => void
   onSignOut: () => void
   onCancelSignIn: () => void
+  updateInfo: UpdateInfo | null
+  checkingUpdate: boolean
+  manualUpdateCheckDone: boolean
+  onCheckForUpdates: () => void
+  onDownloadUpdate: () => void
 }) {
   const email = session?.user?.email ?? null
   return (
@@ -689,6 +745,21 @@ function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCanc
           <li>· Picks stored: on this device only (localStorage)</li>
           <li>· Season: 2027 · 24 rounds · 11 teams · 22 drivers</li>
         </ul>
+      </section>
+      <section className="carbon-panel p-4" aria-labelledby="updates-heading">
+        <h3 id="updates-heading" className="text-base">App updates</h3>
+        <p className="mt-1 text-sm text-muted">The app checks for new builds once a day. You can also check right now — nothing downloads without your tap.</p>
+        {updateInfo?.available ? (
+          <>
+            <p className="mt-3 rounded-md bg-gold/10 px-3 py-2 text-sm text-gold">Update available — {updateInfo.version}</p>
+            <button type="button" onClick={onDownloadUpdate} className="press tap-target mt-3 w-full rounded-md bg-f1red px-4 font-bold text-on-accent">Download update</button>
+          </>
+        ) : (
+          manualUpdateCheckDone && <p className="mt-3 text-sm text-muted" role="status">You're up to date.</p>
+        )}
+        <button type="button" onClick={onCheckForUpdates} disabled={checkingUpdate} className="press tap-target mt-3 w-full rounded-md bg-white/5 px-4 font-semibold text-ink disabled:opacity-60">
+          {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
+        </button>
       </section>
     </div>
   )

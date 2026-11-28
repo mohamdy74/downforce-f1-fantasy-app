@@ -137,7 +137,31 @@ Full steps: `docs/SUPABASE.md`. Short version:
 4. Scoring is server-side only (`docs/SCORING.md`); lock deadlines are
    enforced by a DB trigger, not just the UI.
 
-## Scoring (verified from the website's scoring files, read-only)
+## In-app updates
+
+Every push to `main` builds a new debug APK and publishes it as a
+GitHub Release tagged `v<VERSION_NAME>-<VERSION_CODE>` (e.g. `v0.2.0-7`),
+with the APK attached — see `.github/workflows/build-apk.yml`.
+`VERSION_CODE` is the workflow run number (increases every build);
+`VERSION_NAME` comes from `package.json`.
+
+The installed app checks `releases/latest` on launch (at most once a
+day, never blocking, never showing an error for a failed check). If the
+release build is newer than the installed build (`App.getInfo().build`),
+a dismissible gold banner offers a red **Download update** button,
+which opens the APK in the browser — Android downloads it and the user
+taps it to install over the old version (same sideload permission as
+the first install). Profile also has a **Check for updates** button
+that forces a check and reports "You're up to date". Nothing is ever
+downloaded without a tap. Implementation: `src/lib/updates.ts`.
+
+> **One-time manual install:** the APK currently installed on the phone
+> was built *before* this feature existed, so it has no update checker.
+> Install the new APK once manually (Actions artifact, as before);
+> from that version on, every later push creates a new Release and the
+> app will offer it in-app. Note the check only finds updates from the
+> second Release onward — the first Release created by this push is the
+> one being installed manually.
 
 Top 10: exact +3, 1 off +2, 2 off +1, 3 off −1, 4 off −2, 5+ off −3.
 Pole +3 · Fastest lap +3 · DNF +1 · Perfect Top 10 +10 · Perfect
@@ -152,6 +176,7 @@ src/
   data/season2027.ts      # 24 races, 22 drivers, demo leaderboard/H2H
   lib/supabase.ts         # Supabase client (null until configured)
   lib/auth.ts             # Google sign-in: Browser OAuth + deep-link callback
+  lib/updates.ts          # in-app update check (GitHub Releases, daily throttle)
   lib/store.ts            # localStorage picks/reminders (demo mode)
   index.css               # Carbon Night theme (Tailwind v4)
 docs/  SUPABASE.md  SCORING.md  THEMES.md
