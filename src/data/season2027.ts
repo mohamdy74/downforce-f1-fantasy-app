@@ -87,7 +87,7 @@ export const DRIVERS_2027: Driver2027[] = [
   { id: 'verstappen', name: 'Max Verstappen', team: 'Red Bull', powerUnit: 'Red Bull Ford', number: 3, status: 'confirmed' },
   { id: 'hadjar', name: 'Isack Hadjar', team: 'Red Bull', powerUnit: 'Red Bull Ford', number: 6, status: 'confirmed' },
   { id: 'russell', name: 'George Russell', team: 'Mercedes', powerUnit: 'Mercedes', number: 63, status: 'confirmed' },
-  { id: 'antonelli', name: 'Kimi Antonelli', team: 'Mercedes', powerUnit: 'Mercedes', number: 12, status: 'confirmed', numberNote: '#12 vs #1 TBD — pending 2026 title outcome' },
+  { id: 'antonelli', name: 'Kimi Antonelli', team: 'Mercedes', powerUnit: 'Mercedes', number: 12, status: 'confirmed', numberNote: '#12 vs #1 TBD' },
   { id: 'alonso', name: 'Fernando Alonso', team: 'Aston Martin', powerUnit: 'Honda', number: 14, status: 'confirmed' },
   { id: 'stroll', name: 'Lance Stroll', team: 'Aston Martin', powerUnit: 'Honda', number: 18, status: 'confirmed' },
   { id: 'gasly', name: 'Pierre Gasly', team: 'Alpine', powerUnit: 'Mercedes', number: 10, status: 'confirmed' },

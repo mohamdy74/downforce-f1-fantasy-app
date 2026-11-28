@@ -186,11 +186,6 @@ export default function App() {
         )}
       </main>
 
-      <footer className="px-4 pt-6 text-center text-xs leading-relaxed text-muted">
-        <p>2027 season data confirmed 28 Nov 2026 · 24 rounds · 10 sprints · 22 drivers.</p>
-        <p className="mt-1">Demo / local mode until Supabase is wired — see README &amp; docs/SUPABASE.md.</p>
-      </footer>
-
       <BottomNav tab={tab} onNavigate={(t) => setTab(t)} />
     </div>
   )
@@ -247,7 +242,6 @@ function HomeTab({ upcoming, countdown, go, goPredict }: {
           {upcoming ? `${upcoming.circuit.toUpperCase()} · ${fmtDate(upcoming.date).toUpperCase()}` : ''}
         </p>
         {upcoming?.note && <p className="mt-1.5 text-sm font-semibold text-gold">{upcoming.note}</p>}
-        {upcoming?.middleEastContingency && <p className="mt-1 text-xs text-muted">Contingency flag: see research notes for Middle East rounds.</p>}
         <div
           className="countdown-hero countdown-hero-sm mt-4 flex flex-wrap items-baseline justify-center gap-x-1"
           role="timer"
@@ -268,7 +262,6 @@ function HomeTab({ upcoming, countdown, go, goPredict }: {
         <p className="mt-2 text-center text-[13px] text-muted" aria-hidden="true">
           {countdown.done ? 'Lights out — good luck!' : `+ ${pad(countdown.s)}s · live countdown`}
         </p>
-        <p className="mt-4 text-[13px] leading-relaxed text-muted">Lock deadline is enforced server-side once Supabase is wired. Until then, picks save on this device only.</p>
         <div className="mt-4 flex gap-2">
           <button onClick={() => goPredict('race')} className="press tap-target btn-primary flex-1 px-4">Predict Top 10</button>
           {upcoming?.sprint && <button onClick={() => goPredict('sprint')} className="press tap-target btn-ghost-gold flex-1 px-4">Sprint Top 8</button>}
@@ -288,7 +281,7 @@ function HomeTab({ upcoming, countdown, go, goPredict }: {
             />
           ))}
         </ol>
-        <p className="mt-2 text-xs leading-relaxed text-muted">Session days only — start times are added once the official 2027 schedule publishes them. Tap a session to make its pick.</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted">Tap a session to make its pick.</p>
       </section>
 
       <section className="panel-at rounded-2xl border border-line p-5">
@@ -311,7 +304,7 @@ function HomeTab({ upcoming, countdown, go, goPredict }: {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-muted">Sprint: +1 per exact Top 8 place, sprint pole +1 (max 9). Full rules in docs/SCORING.md.</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-muted">Sprint: +1 per exact Top 8 place, sprint pole +1 (max 9).</p>
       </section>
     </div>
   )
@@ -515,7 +508,6 @@ function PredictScreen({ race, sprintRace, mode, onModeChange }: {
         <button onClick={save} disabled={!complete} className="press tap-target btn-primary w-full px-4">
           {saveLabel}
         </button>
-        <p className="mt-2 text-center text-xs text-muted">Server lock deadlines &amp; scoring apply once Supabase is wired (docs/SCORING.md).</p>
       </div>
     </div>
   )
@@ -547,7 +539,7 @@ function ScheduleScreen({ goPredict }: { goPredict: () => void }) {
         ariaLabel="Schedule filter"
       />
       <p className="text-[11px] font-semibold tracking-[0.14em] text-muted">SCHEDULE · 2027</p>
-      <p className="text-sm leading-relaxed text-muted">All dates confirmed (F1/FIA, 16 Sep 2026). Tap the bell to set a local reminder on this device. Türkiye: subject to FIA homologation. Las Vegas is a Saturday race.</p>
+      <p className="text-sm leading-relaxed text-muted">Tap the bell to set a local reminder on this device.</p>
       {rounds.length === 0 ? (
         <Notice>No completed rounds yet — the 2027 season starts {fmtDate(RACES_2027[0]!.date)}. Results will appear here once racing starts.</Notice>
       ) : (
@@ -583,7 +575,7 @@ function ResultsScreen() {
         <ul className="space-y-3 text-[15px] leading-relaxed text-ink">
           <li className="flex gap-2.5"><SquareBullet /><span>Top 3 finishers for every Grand Prix, with pole and fastest lap.</span></li>
           <li className="flex gap-2.5"><SquareBullet /><span>Your fantasy points earned for that round.</span></li>
-          <li className="flex gap-2.5"><SquareBullet /><span>Results come from the official F1 feed via Supabase once racing starts.</span></li>
+          <li className="flex gap-2.5"><SquareBullet /><span>Results come from the official F1 feed once racing starts.</span></li>
         </ul>
       </section>
     </div>
@@ -616,7 +608,7 @@ function StandingsScreen() {
       />
       {view === 'league' && (
         <>
-          <Notice>DEMO DATA — sample players only. The real leaderboard appears once Supabase is wired.</Notice>
+          <Notice>DEMO DATA — sample players only.</Notice>
           <LeaderCard player={leader} gapToSecond={gapToSecond} isYou={leader.name === DEMO_USER_NAME} />
           <ol className="space-y-2">
             {rest.map((p) => (
@@ -628,7 +620,7 @@ function StandingsScreen() {
       {view === 'drivers' && (
         <>
           <Notice>TBD — the 2027 season has not started. No official results exist yet, so no standings are shown. Do not treat the driver list below as a ranking.</Notice>
-          <p className="text-sm leading-relaxed text-muted">Once racing starts, official driver &amp; constructor standings will come from the F1 results feed (via Supabase sync — see docs/SUPABASE.md). GP points: 25-18-15-12-10-8-6-4-2-1. Sprint points: 8-7-6-5-4-3-2-1.</p>
+          <p className="text-sm leading-relaxed text-muted">GP points: 25-18-15-12-10-8-6-4-2-1. Sprint points: 8-7-6-5-4-3-2-1.</p>
           <section className="panel-at rounded-2xl border border-line p-5">
             <h3 className="text-base tracking-[0.08em]">2027 grid (alphabetical by team — not a ranking)</h3>
             <div className="my-3 border-t border-line" aria-hidden="true" />
@@ -716,7 +708,7 @@ function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCanc
   const statusRows: [string, string][] = [
     ['Signed in', session ? `Yes — ${email}` : 'No'],
     ['Supabase', supabaseConfigured ? 'Configured' : 'Not configured'],
-    ['Picks stored', 'On this device only (localStorage)'],
+    ['Picks stored', 'On this device only'],
     ['Season', '2027 · 24 rounds · 11 teams · 22 drivers'],
   ]
   return (
@@ -729,7 +721,6 @@ function ProfileTab({ session, signingIn, authError, onSignIn, onSignOut, onCanc
         {!supabaseConfigured ? (
           <>
             <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">Continue with Google — disabled</button>
-            <p className="mt-3 text-xs leading-relaxed text-gold">Auth is not wired yet. No login is faked. Follow docs/SUPABASE.md to create the Supabase project and enable Google Auth, then set VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.</p>
           </>
         ) : session ? (
           <>
