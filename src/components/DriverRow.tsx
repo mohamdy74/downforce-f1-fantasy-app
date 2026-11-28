@@ -107,7 +107,11 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
         {selected ? (
           <>
             <span aria-hidden="true" className="h-9 w-[3px] shrink-0 rounded-full" style={{ background: TEAM_COLORS[selected.team] ?? '#888' }} />
-            <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">#{selected.number} {selected.name} — {selected.team}</span>
+            {/* The name truncates; the team is a separate non-shrinking
+                span so it is never clipped off the edge (it used to be
+                part of the same truncated string). */}
+            <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">#{selected.number} {selected.name}</span>
+            <span className="shrink-0 text-[13px] font-semibold text-muted">{selected.team}</span>
           </>
         ) : (
           <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
@@ -170,7 +174,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
 /** Compact divider-separated "Add drivers" list (not big separate buttons).
     Team filter (Top 10 / Top 8 add lists only): a horizontal chip row —
     "All" first, then one chip per team with its colour dot — above the
-    list, FilterChips pattern/style (40dp chips, horizontal scroll).
+    list, FilterChips pattern/style (48 dp chips, horizontal scroll).
     Selected = gold border + gold tint, keeping the colour dot. Filtering
     only: pick/reorder/save/localStorage untouched. The single-pick lists
     and the bonus-picker sheet do NOT get this filter. */
@@ -188,7 +192,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
           type="button"
           onClick={() => setTeamFilter(null)}
           aria-pressed={teamFilter === null}
-          className={`press flex min-h-10 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-bold ${teamFilter === null ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
+          className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-bold ${teamFilter === null ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
         >
           All
         </button>
@@ -200,7 +204,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
               type="button"
               onClick={() => setTeamFilter(t)}
               aria-pressed={active}
-              className={`press flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold ${active ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
+              className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold ${active ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? '#888' }} aria-hidden="true" />
               {t}
