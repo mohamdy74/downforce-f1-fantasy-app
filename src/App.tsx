@@ -852,10 +852,16 @@ function StandingsScreen({ displayName }: { displayName: string }) {
   )
 }
 
-/* The demo leaderboard's "Momo" row IS the user — the H2H "Momo" option
-   is too. Both map through the same resolved display name (custom →
-   Google → Momo); the raw key stays 'Momo' so DEMO_H2H lookups keep
-   working and a Profile name edit updates H2H live. */
+/* H2H duel, styled like the 2026 website's H2H (user's screenshot):
+   two big italic name cards with a red VS between them, a WINS /
+   POINTS / BEST card under each player, then one card per round —
+   most recent first — "R6 · MIAMI GP" with each player's round
+   score. The round winner's score is gold, the other side white;
+   a tied round is white on both sides. Stats are computed live
+   from the per-round demo scores: WINS is the rounds this player
+   outscored the other side, POINTS the sum, BEST the best single
+   round. A duel is still never against yourself (same swap logic
+   as before), and the display-name mapping is untouched. */
 function H2HTab({ displayName }: { displayName: string }) {
   const names = Object.keys(DEMO_H2H)
   const [a, setA] = useState(names[0]!)
@@ -874,42 +880,52 @@ function H2HTab({ displayName }: { displayName: string }) {
     setB(v)
   }
   const shownName = (name: string) => (name === DEMO_USER_NAME ? displayName : name)
-  const pa = DEMO_H2H[a]!
-  const pb = DEMO_H2H[b]!
-  const rows: [string, number, number][] = [
-    ['Points', pa.points, pb.points],
-    ['Round wins', pa.wins, pb.wins],
-    ['Exact Top 10s', pa.exact, pb.exact],
-    ['Poles called', pa.poles, pb.poles],
-  ]
+  const ra = DEMO_H2H[a]!.rounds
+  const rb = DEMO_H2H[b]!.rounds
+  const n = Math.min(ra.length, rb.length)
+  const sum = (xs: number[]) => xs.reduce((t, x) => t + x, 0)
+  const pointsA = sum(ra)
+  const pointsB = sum(rb)
+  const winsA = ra.slice(0, n).filter((x, i) => x > rb[i]!).length
+  const winsB = rb.slice(0, n).filter((x, i) => x > ra[i]!).length
+  const bestA = Math.max(...ra)
+  const bestB = Math.max(...rb)
+  const statsA = [ ['WINS', winsA], ['POINTS', pointsA], ['BEST', bestA] ] as const
+  const statsB = [ ['WINS', winsB], ['POINTS', pointsB], ['BEST', bestB] ] as const
+  /* Most recent round first, like the website: R6 at the top. */
+  const rounds = RACES_2027.slice(0, n).map((r, i) => ({ race: r, sa: ra[i]!, sb: rb[i]! })).reverse()
   return (
-    <div className="space-y-4">
-      <section className="panel-at rounded-2xl border border-line p-5">
-        <p className="eyebrow">HEAD-TO-HEAD</p>
-        <div className="my-3 border-t border-line" aria-hidden="true" />
-        <Notice>DEMO DATA — sample players only.</Notice>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <PlayerPicker label="Player A" value={a} options={names.filter((n) => n !== b)} displayName={shownName} onChange={pickA} />
-          <PlayerPicker label="Player B" value={b} options={names.filter((n) => n !== a)} displayName={shownName} onChange={pickB} />
-        </div>
-      </section>
-      <section className="panel-at rounded-2xl border border-line p-5">
-        <div className="flex items-center gap-3">
-          <span className="display min-w-0 flex-1 truncate text-center text-base normal-case text-ink">{shownName(a)}</span>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-gold/10 text-sm font-bold tracking-wider text-gold">VS</span>
-          <span className="display min-w-0 flex-1 truncate text-center text-base normal-case text-ink">{shownName(b)}</span>
-        </div>
-        <div className="mt-4 divide-y divide-line">
-          {rows.map(([label, va, vb]) => (
-            <div key={label} className="grid grid-cols-3 items-center gap-2 py-3 text-center">
-              <span className={`num text-xl font-bold ${va > vb ? 'text-gold' : 'text-ink'}`}>{va}</span>
-              <span className="text-sm text-muted">{label}</span>
-              <span className={`num text-xl font-bold ${vb > va ? 'text-gold' : 'text-ink'}`}>{vb}</span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-center text-sm text-muted">{shownName(a)} leads {pa.points - pb.points >= 0 ? `by ${pa.points - pb.points}` : `— ${shownName(b)} leads by ${pb.points - pa.points}`} points (demo).</p>
-      </section>
+    <div className="space-y-3">
+      <Notice>DEMO DATA — sample players only.</Notice>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <PlayerPicker label="Player A" value={a} options={names.filter((x) => x !== b)} displayName={shownName} onChange={pickA} variant="hero" />
+        <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
+        <PlayerPicker label="Player B" value={b} options={names.filter((x) => x !== a)} displayName={shownName} onChange={pickB} variant="hero" />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {([statsA, statsB] as const).map((stats, side) => (
+          <div key={side} className="panel-at grid grid-cols-3 rounded-xl border border-line px-1 py-3 text-center">
+            {stats.map(([label, v], j) => {
+              const other = (side === 0 ? statsB : statsA)[j]![1]
+              return (
+                <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-muted">{label}</p>
+                  <p className={`num mt-1 text-2xl font-bold ${v > other ? 'text-gold' : 'text-ink'}`}>{v}</p>
+                </div>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+      <ol className="space-y-2">
+        {rounds.map(({ race, sa, sb }) => (
+          <li key={race.round} className="panel-at grid grid-cols-[auto_1fr_auto] items-center rounded-xl border border-line px-4 py-3">
+            <span className={`num text-left text-2xl font-bold ${sa > sb ? 'text-gold' : 'text-ink'}`}>{sa}</span>
+            <span className="text-center text-[13px] font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
+            <span className={`num text-right text-2xl font-bold ${sb > sa ? 'text-gold' : 'text-ink'}`}>{sb}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
