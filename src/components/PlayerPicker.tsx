@@ -12,17 +12,25 @@
 // prop, so a Profile name edit re-renders the options and the duel
 // immediately — nothing is hard-coded here.
 
+// `variant="hero"` is the big name card the H2H duel uses at the top
+// (like the 2026 website's H2H): the name itself is the trigger —
+// display font, italic, uppercase, black weight — with no visible
+// label above it (the label stays sr-only for the button's
+// aria-labelledby). Default variant keeps the field label + smaller
+// trigger used elsewhere.
+
 import { useId } from 'react'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { OptionCheck } from './OptionCheck'
 import { IconChevronDown, IconX } from './icons'
 
-export function PlayerPicker({ label, value, options, displayName, onChange }: {
+export function PlayerPicker({ label, value, options, displayName, onChange, variant = 'default' }: {
   label: string
   value: string
   options: string[]
   displayName: (raw: string) => string
   onChange: (raw: string) => void
+  variant?: 'default' | 'hero'
 }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const labelId = useId()
@@ -34,7 +42,7 @@ export function PlayerPicker({ label, value, options, displayName, onChange }: {
 
   return (
     <div>
-      <span className="field-label" id={labelId}>{label}</span>
+      <span className={variant === 'hero' ? 'sr-only' : 'field-label'} id={labelId}>{label}</span>
       <button
         ref={triggerRef}
         type="button"
@@ -42,9 +50,15 @@ export function PlayerPicker({ label, value, options, displayName, onChange }: {
         aria-expanded={open}
         aria-labelledby={labelId}
         onClick={openSheet}
-        className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 text-left"
+        className={
+          variant === 'hero'
+            ? 'press flex min-h-16 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-4 text-left'
+            : 'press mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 text-left'
+        }
       >
-        <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{displayName(value)}</span>
+        <span className={variant === 'hero'
+          ? 'display min-w-0 flex-1 truncate text-lg font-black uppercase tracking-wide text-ink'
+          : 'min-w-0 flex-1 truncate text-base font-semibold text-ink'}>{displayName(value)}</span>
         <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronDown /></span>
       </button>
       {open && (
