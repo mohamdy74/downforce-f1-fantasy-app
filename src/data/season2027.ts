@@ -159,9 +159,16 @@ export const DEMO_LEADERBOARD: DemoPlayer[] = [
 export const DEMO_USER_NAME = 'Momo'
 export const DEMO_USER_POINTS = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.points ?? 0
 
-export const DEMO_H2H: Record<string, { rounds: number; wins: number; exact: number; poles: number; points: number }> = {
-  Momo: { rounds: 6, wins: 4, exact: 18, poles: 4, points: 142 },
-  Sara: { rounds: 6, wins: 2, exact: 16, poles: 5, points: 138 },
-  Omar: { rounds: 6, wins: 3, exact: 15, poles: 3, points: 131 },
-  Layla: { rounds: 6, wins: 1, exact: 14, poles: 2, points: 124 },
+/* Per-round demo scores for the H2H duel. `rounds[i]` is the player's
+   score in RACES_2027[i] (round i+1) — demo only, 6 rounds played so
+   far. Each array sums to the same player's DEMO_LEADERBOARD points
+   (Momo 142, Sara 138, Omar 131, Layla 124); WINS / POINTS / BEST
+   are computed live from these rounds in H2HTab, so a duel's wins
+   are the rounds that player outscored the other side — same
+   semantics as the 2026 website's H2H. */
+export const DEMO_H2H: Record<string, { rounds: number[] }> = {
+  Momo: { rounds: [24, -10, 31, 28, 27, 42] },
+  Sara: { rounds: [21, 25, 19, 28, 24, 21] },
+  Omar: { rounds: [19, 22, 26, 17, 23, 24] },
+  Layla: { rounds: [20, -15, 28, 24, 31, 36] },
 }
