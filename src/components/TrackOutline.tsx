@@ -769,6 +769,7 @@ function rectsOverlap(a: Rect, b: Rect, m = 0.5): boolean {
   return a[0] - m < b[2] && b[0] - m < a[2] && a[1] - m < b[3] && b[1] - m < a[3]
 }
 
+
 /** Place one turn label next to its anchor — exactly beside its own
     corner. Candidates are generated along the corner's outward
     bisector at small near-edge gaps first (the label's near edge
@@ -792,7 +793,7 @@ function placeTurnLabel(
   placed: Rect[],
   bounds: { minX: number; maxX: number; minY: number; maxY: number },
   fs: number,
-  radii: number[] = [2.4, 3.6, 5.4, 8],
+  radii: number[] = [2.6, 3.2, 4, 5, 6.2, 8],
   cap: number = LABEL_EXPANSION_CAP,
   /** Weight of the label-centre-to-path distance in the score (0 =
       off). Only the post-START repair uses it: when a label must
@@ -835,11 +836,13 @@ function placeTurnLabel(
     const D = halfExtent(anchor.out.x, anchor.out.y) + gap
     candidates.push({ x: anchor.p.x + anchor.out.x * D, y: anchor.p.y + anchor.out.y * D })
   }
-  // 24 directions (15° steps): dense corners need the slots between
-  // the 12 cardinal directions (Bahrain T2/T9, Suzuka S-curves).
+  // 48 directions (7.5° steps): dense corners need the slots between
+  // the 24 old slots (Bahrain T2/T9, Suzuka S-curves, Jeddah's west
+  // cluster), and finer radii let a label land just outside the line
+  // instead of being flung to the 8-unit ring.
   for (const D of radii) {
-    for (let k = 0; k < 24; k++) {
-      const a = (k * Math.PI) / 12
+    for (let k = 0; k < 48; k++) {
+      const a = (k * Math.PI) / 24
       candidates.push({ x: anchor.p.x + Math.cos(a) * D, y: anchor.p.y + Math.sin(a) * D })
     }
   }
@@ -869,7 +872,7 @@ function placeTurnLabel(
     // one; the hairpin arms leave no outside room at all).
     const side = (vdx * anchor.out.x + vdy * anchor.out.y) / (cd || 1) < -0.1 ? 1 : 0
     const pathDist = pathWeight > 0 ? distToPath({ x: cx, y: cy }, drawn) : 0
-    const score = hits * 100 + overlap * 50 + expansion * expansionWeight + rd * 3 + cd * 2 + side * sideWeight + pathDist * pathWeight
+    const score = hits * 100 + overlap * 50 + expansion * expansionWeight + rd * 3 + cd * 3.5 + side * sideWeight + pathDist * pathWeight
     const spot = { x: cx, y: cy, rect, score }
     if (!fallback || score < fallback.score) fallback = spot
     if (hits === 0 && overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = spot
@@ -1062,7 +1065,7 @@ function pointsToD(pts: Pt[]): string {
     also prefers the direction that tucks the label's near edge
     closest to the dot (the wide label's long side toward the dot
     reads as attached). */
-const START_FS = 4.5
+const START_FS = 4.0
 function startLabelBox(cx: number, cy: number): Rect {
   // Calibrated like turnLabelBox: "START" renders ~14.2×5.5 at fs 4.5.
   const w = 5 * (START_FS * 0.62 + 0.25) + 1.2
@@ -1075,7 +1078,11 @@ function placeStartLabel(
   placed: Rect[],
   bounds: { minX: number; maxX: number; minY: number; maxY: number },
   dotR = 2,
-  radii: number[] = [5.5, 7.5, 10, 13],
+  /** Near-edge gaps from the dot's circle, as for the turn labels:
+      the box's support extent plus the gap is the centre distance,
+      so a wide label drops below/above the dot instead of straddling
+      it. */
+  gaps: number[] = [0.6, 1.4, 2.6, 4],
 ): { x: number; y: number; rect: Rect } {
   // 24 directions: the clear side is often between the 12 cardinal
   // ones (Monaco's is due east into the infield, ~13 units out).
@@ -1084,36 +1091,38 @@ function placeStartLabel(
     const a = (k * Math.PI) / 12
     dirs.push([Math.cos(a), Math.sin(a)])
   }
+  const box = startLabelBox(0, 0)
+  const hw = (box[2] - box[0]) / 2
+  const hh = (box[3] - box[1]) / 2
   let fallback: { x: number; y: number; rect: Rect; score: number } | null = null
-  for (const D of radii) {
-    let bestClean: { x: number; y: number; rect: Rect; score: number } | null = null
+  let bestClean: { x: number; y: number; rect: Rect; score: number } | null = null
+  for (const gap of gaps) {
     for (const [dx, dy] of dirs) {
+      const D = hw * Math.abs(dx) + hh * Math.abs(dy) + dotR + gap
       const cx = dot.x + dx * D
       const cy = dot.y + dy * D
       const rect = startLabelBox(cx, cy)
       const expansion = Math.max(0, bounds.minX - rect[0], rect[2] - bounds.maxX, bounds.minY - rect[1], rect[3] - bounds.maxY)
-      if (expansion > 12) continue
+      if (expansion > 8) continue
       let hits = 0
       for (let i = 0; i < drawn.length; i++) {
         const a = drawn[i]!
         const b = drawn[(i + 1) % drawn.length]!
         if (segHitsRect(a, b, rect[0] - 1, rect[1] - 1, rect[2] + 1, rect[3] + 1)) hits++
       }
-      // Placed after the turn labels: never cover one (or the dot).
+      // Placed after the turn labels: never cover one. The dot is
+      // cleared by construction (support extent + dotR).
       const overlap = placed.some((r) => rectsOverlap(rect, r)) ? 1 : 0
-      // Edge gap: dot edge to label near edge along the radial line.
-      // The label is wide, so its long side toward the dot closes
-      // the visible gap; prefer the direction that tucks it closest.
-      const hw = (rect[2] - rect[0]) / 2
-      const hh = (rect[3] - rect[1]) / 2
-      const edgeGap = Math.max(0, D - (hw * Math.abs(dx) + hh * Math.abs(dy)) - dotR)
-      const score = hits * 100 + overlap * 50 + expansion * 10 + D * 0.5 + edgeGap * 2
+      // Closeness beats the line: START sits right at the dot even
+      // when it grazes the track (it has a halo). Covering a badge
+      // is the only real failure — 200 — and the repair pass moves
+      // the badge if it still happens.
+      const score = hits * 4 + overlap * 200 + expansion * 10 + D * 2
       if (!fallback || score < fallback.score) fallback = { x: cx, y: cy, rect, score }
-      if (hits === 0 && overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = { x: cx, y: cy, rect, score }
+      if (overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = { x: cx, y: cy, rect, score }
     }
-    if (bestClean) return bestClean
   }
-  return fallback ?? { x: dot.x, y: dot.y - 8, rect: startLabelBox(dot.x, dot.y - 8) }
+  return bestClean ?? fallback ?? { x: dot.x, y: dot.y - 8, rect: startLabelBox(dot.x, dot.y - 8) }
 }
 
 function segmentsIntersect(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
@@ -1163,10 +1172,10 @@ function placeSectorLabel(
   bounds: { minX: number; maxX: number; minY: number; maxY: number },
 ): { x: number; y: number; rect: Rect } {
   const cands: { x: number; y: number }[] = []
-  for (const D of [6, 9, 12]) cands.push({ x: mid.x + out.x * D, y: mid.y + out.y * D })
-  for (const D of [8, 11]) {
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4
+  for (const D of [6, 9, 12, 15, 18]) cands.push({ x: mid.x + out.x * D, y: mid.y + out.y * D })
+  for (const D of [8, 11, 14]) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k * Math.PI) / 12
       cands.push({ x: mid.x + Math.cos(a) * D, y: mid.y + Math.sin(a) * D })
     }
   }
@@ -1354,7 +1363,10 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       // side (clean-first search; never across the line, never over a
       // turn label). Placed last so it can dodge the turn labels.
       // The old big white label below the dot is gone.
-      const spot = placeStartLabel(start, drawn, placed, { minX, maxX, minY, maxY }, dotR)
+      // placed[0] is the dot's own reservation; the label is meant to
+      // sit beside the dot, so it is not an obstacle here (edgeGap
+      // keeps the text off the circle).
+      const spot = placeStartLabel(start, drawn, placed.slice(1), { minX, maxX, minY, maxY }, dotR)
       label = { x: spot.x, y: spot.y }
       startRect = spot.rect
       const [lx0, ly0, lx1, ly1] = spot.rect
