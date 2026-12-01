@@ -101,12 +101,15 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
     <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
       <div className="flex items-center gap-2 px-3 pb-3 pt-3">
         <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-md border border-line bg-surface-raised object-cover" />
-        <h1 className="wordmark min-w-0 flex-1 text-[19px] leading-none">
+        {/* Re-audit: the wordmark was an <h1> on every screen while
+            Predict/Weekend render their own <h1> — one <h1> per
+            screen, so the brand mark is a <p> with the same style. */}
+        <p className="wordmark min-w-0 flex-1 text-[19px] leading-none">
           <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
-        </h1>
+        </p>
         <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-        <HeaderMenu session={session} onRules={onRules} />
+        <HeaderMenu session={session} onRules={onRules} onProfile={onProfile} />
       </div>
       <div className="kerb-strip" aria-hidden="true" />
     </header>

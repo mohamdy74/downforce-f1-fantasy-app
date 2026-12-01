@@ -26,7 +26,12 @@ export const SCORING_BONUSES: ScoringRow[] = [
   { home: 'DNF pick', rules: 'DNF pick', pts: '+1' },
   { home: 'Perfect Top 10', rules: 'Perfect top 10', pts: '+10' },
   { home: 'Perfect weekend', rules: 'Perfect weekend (total bonus)', pts: '+15' },
-  { home: 'No submission', rules: 'No predictions submitted', pts: '−15' },
+  /* The −15 is tied ONLY to the Top 10 (user decision 2026-12-01):
+     it applies whenever the Top 10 is not submitted by lock — even if
+     the pole and/or bonuses were saved. A partial save earns its own
+     points if correct, but does NOT avoid the −15. Only a submitted
+     Top 10 avoids it. (docs/SCORING.md states the same rule.) */
+  { home: 'Top 10 not submitted', rules: 'Top 10 not submitted by lock', pts: '−15' },
 ]
 
 /** All 12 scoring rows, Top 10 first, in Home grid order. */

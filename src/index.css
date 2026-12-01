@@ -100,7 +100,10 @@ html.light {
   --color-bronze: #c67f4d;
   --color-ink: #211d18;
   --color-muted: #615b4e;
-  --color-success: #207a37;
+  /* Re-audit P1: #207a37 on its 15% tint was 4.38:1 (fails AA);
+     #1d6e32 is 5.05:1 on the tint, 6.31:1 on white (computed
+     2026-12-01). Dark mode keeps #3fc168 (6.34:1). */
+  --color-success: #1d6e32;
   --color-danger: #b3122e;
   --color-destructive: #b3122e;
   --color-fl: #7e22ce;
@@ -295,18 +298,9 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   text-transform: uppercase;
   color: var(--color-f1red-text);
 }
-/* Fahl badge (website styles.css:419-424, kept exactly): gold gradient,
-   dark text, glow, 11px black, Arabic "👑 فحل الجولة". */
-.fahl-badge {
-  background: linear-gradient(135deg, #ffec99, var(--color-gold) 45%, #e8b64c);
-  color: var(--color-gold-ink);
-  box-shadow: 0 0 14px rgba(255, 210, 48, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  border-radius: 9999px;
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 900;
-  font-family: "Cairo", system-ui, sans-serif;
-}
+/* Fahl badge REMOVED 2026-12-01 (re-audit): the .fahl-badge class was
+   dead — no component rendered it and the Cairo font was never loaded
+   (the website's "👑 فحل الجولة" has no round-top-scorer UI in the app). */
 
 /* Neutral notice / empty state panel — the website's gold-tinted
    notices are NOT copied (gold is P1/winner only). */

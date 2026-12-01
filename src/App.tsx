@@ -418,7 +418,7 @@ export default function App() {
           ticks while Home is active. */}
       <main id="main" className="space-y-4 px-4 pt-4">
         <div className={tab === 'home' ? undefined : 'hidden'}>
-          <HomeTab upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} />
+          <HomeTab upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} />
         </div>
         {visited.has('predict') && (
           <div className={tab === 'predict' ? undefined : 'hidden'}>
@@ -507,11 +507,12 @@ export default function App() {
    upcoming dim), the weekend sessions (day/date only — session start
    times do not exist in the 2027 data), and the scoring grid. The
    countdown turns red and pulses under 2h (website Countdown). */
-function HomeTab({ upcoming, active, goPredict, onResults }: {
+function HomeTab({ upcoming, active, goPredict, onResults, onRules }: {
   upcoming: Race2027 | null
   active: boolean
   goPredict: (mode: PredictMode) => void
   onResults: () => void
+  onRules: () => void
 }) {
   // The countdown lives here, not in the App root: it used to re-render
   // the whole tree every second on every tab. It only ticks while Home
@@ -623,6 +624,11 @@ function HomeTab({ upcoming, active, goPredict, onResults }: {
           ))}
         </div>
         <p className="mt-3 text-[13px] leading-relaxed text-muted">Sprint: +1 per exact Top 8 place, sprint pole +1 (max 9).</p>
+        {/* Re-audit P1: Rules lived only in the ⋮ menu — a named link
+            on the scoring card makes it discoverable. */}
+        <button type="button" onClick={onRules} className="press tap-target mt-1 w-full text-left text-sm font-semibold text-f1red-text">
+          See the full rules →
+        </button>
       </section>
     </div>
   )

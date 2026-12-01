@@ -78,8 +78,8 @@ export const IconChevronRight = () => (
   </Svg>
 )
 /** Shield (matches the website header's shield next to RULES). */
-export const IconShield = () => (
-  <Svg>
+export const IconShield = ({ filled = false }: { filled?: boolean } = {}) => (
+  <Svg filled={filled}>
     <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
   </Svg>
 )
@@ -100,20 +100,20 @@ export const IconInfo = () => (
 /* Nav icons (20px, same 2px-stroke outline family, aria-hidden — the
    text label is present). Size matches the website's bottom bar
    (h-5 w-5); the other 16px icons below are not nav icons. */
-export const IconHome = () => (
-  <Svg size={20}>
+export const IconHome = ({ filled = false }: { filled?: boolean } = {}) => (
+  <Svg size={20} filled={filled}>
     <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     <path d="M9 22V12h6v10" />
   </Svg>
 )
-export const IconFlag = ({ size = 20 }: { size?: number } = {}) => (
-  <Svg size={size}>
+export const IconFlag = ({ size = 20, filled = false }: { size?: number; filled?: boolean } = {}) => (
+  <Svg size={size} filled={filled}>
     <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
     <path d="M4 22v-7" />
   </Svg>
 )
-export const IconTrophy = () => (
-  <Svg size={20}>
+export const IconTrophy = ({ filled = false }: { filled?: boolean } = {}) => (
+  <Svg size={20} filled={filled}>
     <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
     <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
     <path d="M4 22h16" />
@@ -129,8 +129,8 @@ export const IconMedal = () => (
     <path d="m9 15 2 2 4-4" />
   </Svg>
 )
-export const IconCalendar = () => (
-  <Svg size={20}>
+export const IconCalendar = ({ filled = false }: { filled?: boolean } = {}) => (
+  <Svg size={20} filled={filled}>
     <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
     <path d="M16 2v4" />
     <path d="M8 2v4" />
