@@ -44,7 +44,7 @@ export function RoundCard({ race, isNext, isCompleted, reminderOn, onToggleRemin
           </div>
         </div>
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-surface-raised" aria-hidden="true">
-          <TrackOutline circuit={race.circuit} isNext={isNext} />
+          <TrackOutline circuit={race.circuit} />
         </span>
       </button>
       <button
