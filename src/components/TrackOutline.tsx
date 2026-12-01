@@ -21,20 +21,21 @@
 // tightest tracks (Monaco, Jeddah…) get a thin line so adjacent
 // parallel sections stay distinct — widths come from the measured
 // minimum distance between non-adjacent segments of each trace.
-// TURN LABELS: T1..Tn sit on the track from curvature anchors
-// (see turnAnchors): vertices with a real direction change,
-// proximity-merged to the official turn count, split-filled on the
-// longest gaps where the trace is too coarse (Jeddah/Baku/Vegas).
-// Placement is outward-bisector-first: each label's near edge tucks
-// right against the line at its own apex, on the outside of the
-// corner — never floating above the track, never across the line from
-// its turn. Candidates are scored globally (rect-to-path distance +
-// distance to the anchor + a heavy inside-of-corner penalty), so the
-// tightest clean spot wins; the viewBox never balloons for a label.
-// Font size scales with density (27 turns → 3.0). START label: small
-// red text right next to the dot (same clean-first search), placed
-// AFTER the turn labels so it can dodge the adjacent turn (Jeddah
-// T27, Monaco T19) — never across the line, never over a turn label.
+// TURN LABELS (official-style pass, 2026-12-01): every badge sits
+// where the official formula1.com map puts it. LABEL_DIR records,
+// per circuit per turn, the compass direction from the apex to the
+// badge centre plus the official edge gap — transcribed from the
+// official maps, not tuned. The placer still avoids track hits and
+// overlaps, but deviation from the official direction costs 14 per
+// radian, so the official side wins whenever it is clean. Badge
+// style is the official one too: white circle, thin dark ring, dark
+// bold number (Jeddah's official map is the exception: dark badges,
+// white zero-padded numbers, on the line). One font size (2.2) for
+// all circuits — the true official ratio would be unreadable on a
+// phone-width render. START label: small red text right next to the
+// dot (same clean-first search), placed AFTER the turn labels so it
+// can dodge the adjacent turn (Jeddah T27, Monaco T19) — never
+// across the line, never over a turn label.
 // Sakhir data
 // verified 2026-12-01 against the corner-by-corner layout (F1 Fandom
 // / formula1.com): T1 west end of the main straight, T4 top-left
@@ -389,111 +390,75 @@ function pointsToOpenD(pts: Pt[]): string {
   return `M ${r(pts[0]!.x)} ${r(pts[0]!.y)}` + pts.slice(1).map((p) => ` L ${r(p.x)} ${r(p.y)}`).join('')
 }
 
-/** Per-turn outward-vector overrides (v3.1, Las Vegas only).
-    The nearest-vertex bisector is wrong for kinks that sit on a
-    long straight: at R8 (the exit of the T2–T4 zigzag onto Koval)
-    it points south-east, into the loop's infield, so T3/T4 landed
-    in the mid-right void instead of above the Koval straight where
-    the official map puts them. The override is the outside of the
-    loop at that anchor (north, above Koval). Anchors themselves
-    are NOT moved — only the direction the label is placed in. */
-const LABEL_OUT_OVERRIDE: Record<string, Partial<Record<number, Pt>>> = {
-  'Las Vegas': {
-    3: { x: 0, y: -1 },
-    4: { x: 0, y: -1 },
-  },
+/** Official F1 map label directions — copied from the official
+    formula1.com circuit maps (2027 pages where they exist),
+    one entry per turn, per circuit. `dir` is the compass
+    direction from the turn's apex to the badge centre as
+    printed on the official map (0=N, 90=E, 180=S, 270=W,
+    clockwise, screen coordinates, y down). `gap` is the
+    official edge gap: touching = edge on the line,
+    tight = under half a badge diameter, near = about one
+    badge diameter, far = more than one (only where the
+    official map genuinely displaces the badge).
+    Source JSONs: ~/workspace/.critique/official-maps/*.json.
+    Nothing here is tuned or probed — it is a transcription.
+    Correction 2026-12-01 (verified against the official Jeddah
+    map at 3x zoom): Jeddah T14/T16 were transcribed N (0) but
+    both badges sit BELOW the lower leg on the official map,
+    so both are S (180) — same as their neighbours T15/T17/T18. */
+type OfficialLabel = { dir: number; gap: 'touching' | 'tight' | 'near' | 'far' }
+const LABEL_DIR: Record<string, Partial<Record<number, OfficialLabel>>> = {
+  'Sakhir': { 1: { dir: 250, gap: 'near' }, 2: { dir: 270, gap: 'near' }, 3: { dir: 270, gap: 'near' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 315, gap: 'near' }, 6: { dir: 45, gap: 'near' }, 7: { dir: 270, gap: 'near' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 0, gap: 'near' }, 10: { dir: 270, gap: 'near' }, 11: { dir: 90, gap: 'near' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 90, gap: 'tight' }, 15: { dir: 180, gap: 'tight' } },
+  'Jeddah': { 1: { dir: 315, gap: 'tight' }, 2: { dir: 0, gap: 'touching' }, 3: { dir: 315, gap: 'touching' }, 4: { dir: 315, gap: 'touching' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 45, gap: 'tight' }, 8: { dir: 225, gap: 'tight' }, 9: { dir: 180, gap: 'tight' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 45, gap: 'touching' }, 14: { dir: 180, gap: 'touching' }, 15: { dir: 180, gap: 'touching' }, 16: { dir: 180, gap: 'touching' }, 17: { dir: 180, gap: 'touching' }, 18: { dir: 180, gap: 'touching' }, 19: { dir: 180, gap: 'touching' }, 20: { dir: 135, gap: 'touching' }, 21: { dir: 0, gap: 'touching' }, 22: { dir: 180, gap: 'tight' }, 23: { dir: 225, gap: 'tight' }, 24: { dir: 0, gap: 'touching' }, 25: { dir: 0, gap: 'touching' }, 26: { dir: 270, gap: 'tight' }, 27: { dir: 225, gap: 'touching' } },
+  'Melbourne': { 1: { dir: 180, gap: 'near' }, 2: { dir: 45, gap: 'near' }, 3: { dir: 225, gap: 'near' }, 4: { dir: 90, gap: 'near' }, 5: { dir: 270, gap: 'tight' }, 6: { dir: 315, gap: 'tight' }, 7: { dir: 90, gap: 'near' }, 8: { dir: 0, gap: 'tight' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 90, gap: 'near' }, 12: { dir: 90, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 180, gap: 'near' } },
+  'Suzuka': { 1: { dir: 90, gap: 'near' }, 2: { dir: 180, gap: 'tight' }, 3: { dir: 225, gap: 'near' }, 4: { dir: 270, gap: 'near' }, 5: { dir: 90, gap: 'near' }, 6: { dir: 270, gap: 'near' }, 7: { dir: 0, gap: 'near' }, 8: { dir: 180, gap: 'near' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 90, gap: 'near' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 270, gap: 'tight' }, 15: { dir: 270, gap: 'near' }, 16: { dir: 0, gap: 'tight' }, 17: { dir: 0, gap: 'tight' }, 18: { dir: 0, gap: 'tight' } },
+  'Shanghai': { 1: { dir: 0, gap: 'tight' }, 2: { dir: 90, gap: 'near' }, 3: { dir: 270, gap: 'near' }, 4: { dir: 180, gap: 'near' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 90, gap: 'near' }, 7: { dir: 90, gap: 'near' }, 8: { dir: 90, gap: 'near' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 180, gap: 'near' }, 11: { dir: 180, gap: 'near' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 225, gap: 'near' }, 15: { dir: 0, gap: 'tight' }, 16: { dir: 0, gap: 'near' } },
+  'Miami': { 1: { dir: 90, gap: 'near' }, 2: { dir: 270, gap: 'near' }, 3: { dir: 90, gap: 'near' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 270, gap: 'tight' }, 8: { dir: 180, gap: 'tight' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 180, gap: 'near' }, 11: { dir: 90, gap: 'tight' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 90, gap: 'tight' }, 15: { dir: 270, gap: 'near' }, 16: { dir: 0, gap: 'tight' }, 17: { dir: 270, gap: 'tight' }, 18: { dir: 180, gap: 'near' }, 19: { dir: 0, gap: 'near' } },
+  'Montréal': { 1: { dir: 270, gap: 'near' }, 2: { dir: 90, gap: 'tight' }, 3: { dir: 180, gap: 'near' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 180, gap: 'near' }, 8: { dir: 270, gap: 'near' }, 9: { dir: 90, gap: 'near' }, 10: { dir: 270, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 180, gap: 'near' }, 13: { dir: 45, gap: 'tight' }, 14: { dir: 225, gap: 'near' } },
+  'Monaco': { 1: { dir: 0, gap: 'tight' }, 2: { dir: 180, gap: 'near' }, 3: { dir: 180, gap: 'near' }, 4: { dir: 270, gap: 'near' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 270, gap: 'near' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 180, gap: 'tight' }, 11: { dir: 315, gap: 'near' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 90, gap: 'near' }, 15: { dir: 270, gap: 'near' }, 16: { dir: 270, gap: 'near' }, 17: { dir: 90, gap: 'near' }, 18: { dir: 135, gap: 'near' }, 19: { dir: 270, gap: 'tight' } },
+  'Portimão': { 1: { dir: 225, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 180, gap: 'near' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 0, gap: 'near' }, 8: { dir: 315, gap: 'tight' }, 9: { dir: 0, gap: 'near' }, 10: { dir: 315, gap: 'tight' }, 11: { dir: 45, gap: 'tight' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 135, gap: 'near' }, 14: { dir: 0, gap: 'tight' }, 15: { dir: 90, gap: 'tight' } },
+  'Silverstone': { 1: { dir: 90, gap: 'tight' }, 2: { dir: 270, gap: 'near' }, 3: { dir: 90, gap: 'near' }, 4: { dir: 270, gap: 'near' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 270, gap: 'near' }, 8: { dir: 90, gap: 'near' }, 9: { dir: 90, gap: 'tight' }, 10: { dir: 45, gap: 'near' }, 11: { dir: 180, gap: 'near' }, 12: { dir: 0, gap: 'near' }, 13: { dir: 180, gap: 'near' }, 14: { dir: 315, gap: 'near' }, 15: { dir: 270, gap: 'tight' }, 16: { dir: 90, gap: 'near' }, 17: { dir: 270, gap: 'near' }, 18: { dir: 0, gap: 'tight' } },
+  'Spielberg': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 45, gap: 'near' }, 3: { dir: 270, gap: 'tight' }, 4: { dir: 45, gap: 'tight' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 270, gap: 'near' }, 7: { dir: 180, gap: 'near' }, 8: { dir: 315, gap: 'near' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 90, gap: 'near' } },
+  'Spa-Francorchamps': { 1: { dir: 225, gap: 'tight' }, 2: { dir: 90, gap: 'near' }, 3: { dir: 270, gap: 'near' }, 4: { dir: 180, gap: 'near' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 135, gap: 'near' }, 9: { dir: 270, gap: 'near' }, 10: { dir: 270, gap: 'near' }, 11: { dir: 90, gap: 'near' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 90, gap: 'near' }, 15: { dir: 180, gap: 'near' }, 16: { dir: 45, gap: 'near' }, 17: { dir: 0, gap: 'tight' }, 18: { dir: 180, gap: 'near' }, 19: { dir: 0, gap: 'tight' } },
+  'Budapest': { 1: { dir: 350, gap: 'tight' }, 2: { dir: 110, gap: 'tight' }, 3: { dir: 315, gap: 'tight' }, 4: { dir: 45, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 90, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 90, gap: 'tight' }, 10: { dir: 135, gap: 'tight' }, 11: { dir: 180, gap: 'tight' }, 12: { dir: 190, gap: 'tight' }, 13: { dir: 350, gap: 'tight' }, 14: { dir: 225, gap: 'tight' } },
+  'Monza': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 0, gap: 'tight' }, 3: { dir: 270, gap: 'tight' }, 4: { dir: 90, gap: 'tight' }, 5: { dir: 270, gap: 'tight' }, 6: { dir: 270, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 225, gap: 'tight' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 90, gap: 'tight' } },
+  'Madrid': { 1: { dir: 270, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 315, gap: 'tight' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 180, gap: 'tight' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 180, gap: 'near' }, 12: { dir: 90, gap: 'tight' }, 13: { dir: 330, gap: 'tight' }, 14: { dir: 180, gap: 'tight' }, 15: { dir: 270, gap: 'tight' }, 16: { dir: 270, gap: 'tight' }, 17: { dir: 90, gap: 'tight' }, 18: { dir: 270, gap: 'tight' }, 19: { dir: 90, gap: 'tight' }, 20: { dir: 0, gap: 'tight' }, 21: { dir: 135, gap: 'tight' }, 22: { dir: 180, gap: 'tight' } },
+  'Baku': { 1: { dir: 135, gap: 'tight' }, 2: { dir: 90, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 135, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 225, gap: 'tight' }, 7: { dir: 225, gap: 'tight' }, 8: { dir: 90, gap: 'near' }, 9: { dir: 90, gap: 'near' }, 10: { dir: 90, gap: 'near' }, 11: { dir: 90, gap: 'far' }, 12: { dir: 45, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 315, gap: 'tight' }, 15: { dir: 270, gap: 'tight' }, 16: { dir: 225, gap: 'tight' }, 17: { dir: 0, gap: 'tight' }, 18: { dir: 180, gap: 'tight' }, 19: { dir: 180, gap: 'near' }, 20: { dir: 200, gap: 'near' } },
+  'Istanbul': { 1: { dir: 135, gap: 'tight' }, 2: { dir: 315, gap: 'tight' }, 3: { dir: 135, gap: 'tight' }, 4: { dir: 45, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 90, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 330, gap: 'tight' }, 10: { dir: 270, gap: 'tight' }, 11: { dir: 315, gap: 'tight' }, 12: { dir: 270, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 225, gap: 'tight' } },
+  'Singapore': { 1: { dir: 90, gap: 'tight' }, 2: { dir: 135, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 270, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 135, gap: 'tight' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 270, gap: 'tight' }, 11: { dir: 90, gap: 'tight' }, 12: { dir: 225, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 315, gap: 'tight' }, 15: { dir: 0, gap: 'tight' }, 16: { dir: 45, gap: 'tight' }, 17: { dir: 225, gap: 'tight' }, 18: { dir: 180, gap: 'tight' }, 19: { dir: 90, gap: 'tight' } },
+  'Austin': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 90, gap: 'tight' }, 3: { dir: 135, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 135, gap: 'tight' }, 6: { dir: 45, gap: 'tight' }, 7: { dir: 180, gap: 'tight' }, 8: { dir: 0, gap: 'tight' }, 9: { dir: 180, gap: 'tight' }, 10: { dir: 135, gap: 'tight' }, 11: { dir: 45, gap: 'tight' }, 12: { dir: 315, gap: 'tight' }, 13: { dir: 135, gap: 'near' }, 14: { dir: 135, gap: 'near' }, 15: { dir: 315, gap: 'tight' }, 16: { dir: 270, gap: 'tight' }, 17: { dir: 270, gap: 'tight' }, 18: { dir: 225, gap: 'tight' }, 19: { dir: 0, gap: 'tight' }, 20: { dir: 270, gap: 'tight' } },
+  'Mexico City': { 1: { dir: 45, gap: 'tight' }, 2: { dir: 135, gap: 'tight' }, 3: { dir: 90, gap: 'tight' }, 4: { dir: 90, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 135, gap: 'tight' }, 8: { dir: 225, gap: 'tight' }, 9: { dir: 45, gap: 'tight' }, 10: { dir: 225, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 180, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 315, gap: 'tight' }, 15: { dir: 225, gap: 'tight' }, 16: { dir: 270, gap: 'tight' }, 17: { dir: 0, gap: 'tight' } },
+  'São Paulo': { 1: { dir: 270, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 270, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 270, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 0, gap: 'tight' }, 9: { dir: 135, gap: 'tight' }, 10: { dir: 45, gap: 'tight' }, 11: { dir: 270, gap: 'tight' }, 12: { dir: 135, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 45, gap: 'tight' }, 15: { dir: 0, gap: 'tight' } },
+  'Las Vegas': { 1: { dir: 0, gap: 'tight' }, 2: { dir: 315, gap: 'tight' }, 3: { dir: 135, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 180, gap: 'tight' }, 6: { dir: 45, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 180, gap: 'tight' }, 9: { dir: 315, gap: 'tight' }, 10: { dir: 90, gap: 'tight' }, 11: { dir: 270, gap: 'tight' }, 12: { dir: 270, gap: 'tight' }, 13: { dir: 180, gap: 'tight' }, 14: { dir: 135, gap: 'tight' }, 15: { dir: 315, gap: 'tight' }, 16: { dir: 90, gap: 'tight' }, 17: { dir: 90, gap: 'tight' } },
+  'Lusail': { 1: { dir: 225, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 315, gap: 'tight' }, 4: { dir: 315, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 90, gap: 'tight' }, 10: { dir: 135, gap: 'tight' }, 11: { dir: 225, gap: 'tight' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 45, gap: 'tight' }, 14: { dir: 90, gap: 'tight' }, 15: { dir: 90, gap: 'tight' }, 16: { dir: 0, gap: 'tight' } },
+  'Yas Marina': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 180, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 315, gap: 'tight' }, 9: { dir: 225, gap: 'tight' }, 10: { dir: 315, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 180, gap: 'tight' }, 14: { dir: 180, gap: 'tight' }, 15: { dir: 315, gap: 'tight' }, 16: { dir: 45, gap: 'tight' } },
 }
 
-/** Per-circuit placer scoring tuning (v3.1, Las Vegas only).
-    Defaults (every other circuit): sideWeight 10, expansionWeight 8.
-    Vegas is a rounded rectangle, so the correct spot for most
-    labels lies OUTSIDE the track's bounding box (T1 north of the
-    hairpin, T12 west of Sands, T17 east of Harmon, T13–T15 south
-    of the Strip) — the default expansion penalty (+8/unit) made
-    those spots lose to infield spots, and the +10 inside-side
-    penalty was too weak to stop it. For Vegas the viewBox cap
-    (10) still bounds expansion; correctness (staying on the
-    outward side, tight to the line) dominates the score. */
-const LABEL_TUNING: Record<string, { sideWeight: number; expansionWeight: number }> = {
-  'Las Vegas': { sideWeight: 30, expansionWeight: 0 },
+/** Official sub-turn directions (Madrid 5A/20A only). */
+const SUB_TURN_DIR: Record<string, Partial<Record<string, OfficialLabel>>> = {
+  'Madrid': { '20A': { dir: 270, gap: 'tight' }, '5A': { dir: 0, gap: 'tight' } },
 }
-const DEFAULT_LABEL_TUNING = { sideWeight: 10, expansionWeight: 8 }
+/** Edge gap (viewBox units) for each official gap class: the
+    distance from the track line to the badge's near edge. */
+const GAP_EDGE: Record<OfficialLabel['gap'], number> = { touching: 0.2, tight: 0.7, near: 2.4, far: 4.5 }
 
-/** Explicit label positions (v3.1, Las Vegas only). Two pairs of
-    labels share one ideal spot and the greedy placer can only
-    satisfy one of them — the other gets flung into the void:
-    - T1/T2: both want the patch above the hairpin/zigzag. T1's
-      best spot (81.5,20.3) blocks T2's west spots, so the repair
-      flings T2 14 units away (rd 4.2). Pin T1 NE of the hairpin
-      (88.5,20.0) and T2 lands at (78.4,24.7), tight to its kink.
-    - T15/T16: T16's east label (98.8,74.0) blocks every SE spot
-      for T15 (gap-4 exceeds the expansion cap), so T15 lands
-      inside the loop at (86.3,69.8). Pin T15 SE of its corner
-      (93.3,81.9) and T16 routes to its gap-0.6 spot (99.1,72.4).
-    Anchors are NOT moved — only the label centre. Positions were
-    verified against the real placer (probes in /tmp/vegas-probe2.mjs):
-    both are clean (no track hit), rd <= 1.6, and clear of every
-    neighbour's rect. Overrides are pre-placed before the greedy
-    loop so neighbours route around them, and are never moved by
-    the repair/tightening passes. */
-/** Pinned label positions, verified against the live-DOM badge
-    rects. Pins exist only where the greedy placer provably cannot
-    put the badge tight to its corner (dense clusters, hairpin arms).
-    Pinned labels are never moved by the repair/tightening passes,
-    so a pin must be re-tuned when the badge size changes: the
-    2026-12-01 resize (~20% smaller badges) left the old Vegas T1
-    and Madrid T5 pins floating (rd 3.3 / 4.2), and the new pins
-    below were probed live (probe-pin.mjs) for the smaller badges. */
-const LABEL_POS_OVERRIDE: Record<string, Partial<Record<number, Pt>>> = {
-  // Las Vegas: T1 re-tuned for the smaller badge — (88.5,20.0) left
-  // rd 3.3; (85.5,21.2) is rd 0.9, cd 3.5, outward side, clear of
-  // START and T2 (probe-pin.mjs, 2026-12-01).
-  'Las Vegas': {
-    1: { x: 85.5, y: 21.2 },
-    15: { x: 93.3, y: 81.9 },
-  },
-  // Jeddah: T1 (60.2,44.9) rd 1.0, cd 3.0, outward side — the old
-  // spot was rd 3.5. T22 (61,55.1) rd 0.7, cd 4.5, outward side —
-  // the T1 pin pushed T22 out to rd 5.3, so T22 is pinned back to
-  // its tight spot. T10/T11/T17 have no tight outward spot (the
-  // west cluster is walled in); they stay greedy-placed, still far
-  // — the known Jeddah packing limit.
-  Jeddah: {
-    1: { x: 60.2, y: 44.9 },
-    22: { x: 61, y: 55.1 },
-  },
-  // Shanghai: T1 (46,21.3) rd 0.9, cd 5.5, outward side — the old
-  // spot was rd 4.6 at the spiral entry.
-  Shanghai: {
-    1: { x: 46, y: 21.3 },
-  },
-  // Silverstone: T8 (80.2,73.6) rd 0.7, cd 7.6, outward (east)
-  // side — the old spot was rd 3.8. The north-west candidates are
-  // inside-side and were rejected.
-  Silverstone: {
-    8: { x: 80.2, y: 73.6 },
-  },
-  // Mexico City: T15 (7,32.1) rd 0.7, cd 5.2, outward side — the
-  // old spot was rd 3.4.
-  'Mexico City': {
-    15: { x: 7, y: 32.1 },
-  },
-  // Madrid (sub-turns, 2026-12-01): the official map's 5A marker
-  // needs the south side of the top straight freed — T6 (currently
-  // north, inside-side) and T15 (currently at (49.2,35.5)) both
-  // wall it in. Pin T6 south of its dip (47.5,32) — rd 2.4, now
-  // on its outward side, which also clears T6's inside-side
-  // residual — and T15 1.5 south (49.2,37.0), rd 1.3, still clear
-  // of T16 by 0.6. T5 is pinned at (43.7,29.9) — re-tuned for the
-  // smaller badge (the old (42.7,32.9) left rd 4.2); it stays
-  // SOUTH of the straight so 5A keeps the north side — the S-N-S
-  // stagger around the straight. All verified against the live-DOM
-  // badge rects (probe /tmp/madrid-probe.mjs, probe-pin.mjs).
-  Madrid: {
-    5: { x: 43.7, y: 29.9 },
-    6: { x: 47.5, y: 32.0 },
-    15: { x: 49.2, y: 37.0 },
-  },
+/** Official direction + gap for one turn, as a unit vector and a
+    target edge gap. Compass degrees -> vector: 0=N is (0,-1), 90=E
+    is (1,0) in y-down screen coordinates. Undefined when the
+    circuit has no LABEL_DIR entry (none of the 24). */
+function officialFor(circuit: string | undefined, turn: number): { dx: number; dy: number; gap: number } | undefined {
+  const e = circuit ? LABEL_DIR[circuit]?.[turn] : undefined
+  if (!e) return undefined
+  const r = (e.dir * Math.PI) / 180
+  return { dx: Math.sin(r), dy: -Math.cos(r), gap: GAP_EDGE[e.gap] }
+}
+
+/** Official direction + gap for a sub-turn marker (Madrid 5A/20A). */
+function officialSubFor(circuit: string | undefined, text: string): { dx: number; dy: number; gap: number } | undefined {
+  const e = circuit ? SUB_TURN_DIR[circuit]?.[text] : undefined
+  if (!e) return undefined
+  const r = (e.dir * Math.PI) / 180
+  return { dx: Math.sin(r), dy: -Math.cos(r), gap: GAP_EDGE[e.gap] }
 }
 
 /** Sub-turn markers (Madrid only). The official F1 map prints 24
@@ -513,38 +478,18 @@ const SUB_TURNS: Record<string, { frac: number; text: string }[]> = {
   ],
 }
 
-/** Explicit sub-turn positions (Madrid only). The greedy placer
-    cannot fit 5A at full size: the south side of the top straight
-    is walled in by T5's badge (west), T15's badge (south-east)
-    and the line itself — the free window is empty — and the north
-    side is blocked by T6/T7. With T6 pinned south and T15 pinned
-    1.5 south (see LABEL_POS_OVERRIDE), 5A pins north of its dip
-    (48.5,23.0), on the official map's side (just east of T5,
-    above the straight), rd 1.3, clear of T7 by 1.0. 20A pins
-    below the final U-turn (26.0,80.0), at the official marker
-    position (bottom of the U-turn), rd 1.8, clear of T22 by 2.8
-    and of T21 by 1.6. Both verified against the live-DOM badge
-    rects (probe /tmp/madrid-probe.mjs). */
-const SUB_TURN_POS_OVERRIDE: Record<string, Partial<Record<string, Pt>>> = {
-  Madrid: {
-    '5A': { x: 48.5, y: 23.0 },
-    '20A': { x: 26.0, y: 80.0 },
-  },
-}
-
 /** Turn anchors from the explicit v3 fractions (TURN_FRACS): the
     point on the trace at each turn's arc fraction, in lap order,
     with the outward vector from the nearest trace vertex (falling
     back to the perpendicular away from the centroid where the
     nearest vertex is nearly straight). Replaces the curvature
     heuristic, which misnumbered turns. */
-function explicitAnchors(pts: Pt[], fracs: number[], circuit?: string): Anchor[] {
+function explicitAnchors(pts: Pt[], fracs: number[]): Anchor[] {
   const n = pts.length
   if (fracs.length === 0 || n < 3) return []
   const { cum, total } = arcTable(pts)
   const centroid = { x: pts.reduce((s, p) => s + p.x, 0) / n, y: pts.reduce((s, p) => s + p.y, 0) / n }
-  const outOverride = circuit ? LABEL_OUT_OVERRIDE[circuit] : undefined
-  return fracs.map((f, k) => {
+  return fracs.map((f) => {
     const s = f * total
     const { p, u } = pointAtArc(pts, cum, total, s)
     let bi = 0, bd = Infinity
@@ -562,10 +507,6 @@ function explicitAnchors(pts: Pt[], fracs: number[], circuit?: string): Anchor[]
       const dx = p.x - centroid.x, dy = p.y - centroid.y
       out = perp.x * dx + perp.y * dy >= 0 ? perp : { x: -perp.x, y: -perp.y }
     }
-    // Per-turn outward override (Las Vegas T3/T4): the computed
-    // bisector points infield at that kink — see LABEL_OUT_OVERRIDE.
-    const over = outOverride?.[k + 1]
-    if (over) out = over
     return { p, out }
   })
 }
@@ -731,19 +672,15 @@ type Rect = [number, number, number, number]
     request, 2026-12-01: smaller number + circle, still readable at
     390px phone width) — the dense tiers shrink least, because
     Jeddah's digits are already at the readability floor. */
-function turnLabelFontSize(turns: number): number {
-  if (turns >= 24) return 2.2
-  if (turns >= 20) return 2.5
-  if (turns >= 18) return 2.8
-  return 3.4
-}
-/** Per-circuit font-size override: Yas Marina has only 16 turns,
-    but T6/T7 sit 0.005 of the lap apart and T12–T15 pack four
-    turns into 0.10 of the lap — it needs the 18-turn size or the
-    badges overlap. */
-const TURN_FS_OVERRIDE: Record<string, number> = {
-  'Yas Marina': 2.8,
-}
+/** Turn-number font size (official-style pass): one size for every
+    circuit. The official maps print all badges at the same size;
+    the old density scaling (2.2-3.4) made sparse-circuit badges
+    ~40% larger than the official proportion. 2.2 is the legibility
+    floor on a phone-width render (the size Jeddah's 27 badges
+    already used) - the true official ratio (~0.85x the track band)
+    would need ~1.3 and is unreadable at this size. Badge diameter
+    is 1.25x/1.65x this + BADGE_HALO. */
+const TURN_FS = 2.2
 /** Halo margin around the drawn circle, in viewBox units: the
     collision box is the circle's bounding square plus this halo, so
     the check matches the drawn badge. Kept in one place — the render
@@ -771,16 +708,19 @@ function rectsOverlap(a: Rect, b: Rect, m = 0.5): boolean {
 
 
 /** Place one turn label next to its anchor — exactly beside its own
-    corner. Candidates are generated along the corner's outward
-    bisector at small near-edge gaps first (the label's near edge
-    tucks right against the line at the apex), then the 24 directions
-    at fixed radii as fallback. Every candidate is scored globally
-    (not radius-ordered first-clean-wins): a clean spot touches
-    neither the track nor a placed label; the score pulls the label
-    tight to the line (rect-to-path distance) and to the anchor, and
-    penalises the inside of the corner so a label never lands across
-    the line from its turn. Spots that would expand the viewBox more
-    than LABEL_EXPANSION_CAP past the track bounds are rejected
+    corner, on the side the official F1 map puts it (LABEL_DIR).
+    Candidates are generated along the corner's outward bisector at
+    small near-edge gaps first (the label's near edge tucks right
+    against the line at the apex), then the 48 directions at fixed
+    radii as fallback. Every candidate is scored globally (not
+    radius-ordered first-clean-wins): a clean spot touches neither
+    the track nor a placed label; the score pulls the label tight to
+    the line (rect-to-path distance) and to the anchor, penalises the
+    inside of the corner so a label never lands across the line from
+    its turn, and — when `official` is given — penalises deviation
+    from the official direction (14 per radian), so the official side
+    wins whenever it is clean. Spots that would expand the viewBox
+    more than LABEL_EXPANSION_CAP past the track bounds are rejected
     outright. Always returns a spot (worst case the least-bad one, or
     centered on the anchor) — a missing label would break the
     T1..Tn sequence. */
@@ -801,15 +741,18 @@ function placeTurnLabel(
       to the line (e.g. along the straight) over one floating in the
       infield. */
   pathWeight = 0,
-  /** Per-circuit score weights (defaults keep every other circuit
-      byte-identical). sideWeight prices landing across the line
-      from the anchor's outward side; expansionWeight prices
-      growing the viewBox past the track bounds. Las Vegas sets
-      sideWeight 30 / expansionWeight 0 (see LABEL_TUNING): on a
-      rounded-rectangle street circuit the correct spots sit
-      outside the bounds, so expansion must not outvote side. */
+  /** Score weights. sideWeight prices landing across the line from
+      the anchor's outward side; expansionWeight prices growing the
+      viewBox past the track bounds. */
   sideWeight = 10,
   expansionWeight = 8,
+  /** Official-map direction for this turn (LABEL_DIR via
+      officialFor): a unit vector + target edge gap. Candidates off
+      that direction pay 14 per radian of deviation, so the official
+      side wins whenever it is clean; a track hit (100) or an
+      overlap (50) still outvotes it. Candidates near the official
+      direction also pay for missing the official gap. */
+  official?: { dx: number; dy: number; gap: number },
 ): { x: number; y: number; rect: Rect } {
   // Label box dims: the v3 number circle's bounding square.
   const d = turnCircleD(text, fs)
@@ -863,6 +806,15 @@ function placeTurnLabel(
     }
     const overlap = placed.some((r) => rectsOverlap(rect, r)) ? 1 : 0
     const rd = rectDist(rect)
+    // Official "touching"/"tight" badges (Jeddah's dark badges, and a
+    // few others) sit ON or just off the line on the official map — a
+    // badge that touches the track is correct there, not a collision.
+    // When the official gap is ≤0.75, track hits do not count against
+    // the spot; without this the placer flees the line and the numbers
+    // float 4–6 units from their own corners (Jeddah T01/T06/T09/T11/
+    // T18/T22 before this fix). Overlaps with other labels still count.
+    const allowTouch = official !== undefined && official.gap <= 0.75
+    const effHits = allowTouch ? 0 : hits
     const vdx = cx - anchor.p.x
     const vdy = cy - anchor.p.y
     const cd = Math.hypot(vdx, vdy)
@@ -872,10 +824,23 @@ function placeTurnLabel(
     // one; the hairpin arms leave no outside room at all).
     const side = (vdx * anchor.out.x + vdy * anchor.out.y) / (cd || 1) < -0.1 ? 1 : 0
     const pathDist = pathWeight > 0 ? distToPath({ x: cx, y: cy }, drawn) : 0
-    const score = hits * 100 + overlap * 50 + expansion * expansionWeight + rd * 3 + cd * 3.5 + side * sideWeight + pathDist * pathWeight
+    // Official direction (LABEL_DIR): deviation costs 14 per radian.
+    // Near the official direction the official gap also matters —
+    // a "near" badge must not collapse onto the line just because
+    // the tighter spot scores a little better on distance.
+    let dirPenalty = 0
+    if (official) {
+      const ang = Math.abs(Math.atan2(vdy * official.dx - vdx * official.dy, vdx * official.dx + vdy * official.dy))
+      dirPenalty = ang * 14
+      if (ang < 0.5) {
+        const targetCd = halfExtent(official.dx, official.dy) + official.gap
+        dirPenalty += Math.abs(cd - targetCd) * 1.5
+      }
+    }
+    const score = effHits * 100 + overlap * 50 + expansion * expansionWeight + rd * 3 + cd * 3.5 + side * sideWeight + pathDist * pathWeight + dirPenalty
     const spot = { x: cx, y: cy, rect, score }
     if (!fallback || score < fallback.score) fallback = spot
-    if (hits === 0 && overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = spot
+    if (effHits === 0 && overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = spot
   }
   return bestClean ?? fallback ?? { x: anchor.p.x, y: anchor.p.y, rect: [anchor.p.x - hw, anchor.p.y - hh, anchor.p.x + hw, anchor.p.y + hh] }
 }
@@ -956,26 +921,15 @@ function placeAllTurns(
   sideWeight = 10,
   expansionWeight = 8,
   circuit?: string,
+  /** Jeddah's official map prints zero-padded numbers ("01"–"27");
+      the label text (and its box) must match the drawn badge. */
+  zeroPad = false,
 ): { spots: Spot[]; score: number } {
   const placed: Rect[] = [...basePlaced]
   const spots: Spot[] = new Array(anchors.length)
-  // Explicit positions (LABEL_POS_OVERRIDE) are pinned first so
-  // the greedy loop routes the neighbours around them; pinned
-  // labels are never moved by the repair/tightening passes.
-  const posOverride = circuit ? LABEL_POS_OVERRIDE[circuit] : undefined
-  const isPinned = (k: number) => posOverride !== undefined && posOverride[k + 1] !== undefined
-  if (posOverride) {
-    for (const [turn, p] of Object.entries(posOverride)) {
-      const k = Number(turn) - 1
-      if (k < 0 || k >= anchors.length || p === undefined) continue
-      const rect = turnLabelBox(p.x, p.y, turn, turnFs)
-      spots[k] = { x: p.x, y: p.y, rect }
-      placed.push(rect)
-    }
-  }
+  const labelText = (k: number) => (zeroPad ? `${k + 1}`.padStart(2, '0') : `${k + 1}`)
   for (const k of order) {
-    if (isPinned(k)) continue
-    const spot = placeTurnLabel(anchors[k]!, `${k + 1}`, drawn, samples, placed, bounds, turnFs, undefined, undefined, 0, sideWeight, expansionWeight)
+    const spot = placeTurnLabel(anchors[k]!, labelText(k), drawn, samples, placed, bounds, turnFs, undefined, undefined, 0, sideWeight, expansionWeight, officialFor(circuit, k + 1))
     spots[k] = spot
     placed.push(spot.rect)
   }
@@ -984,12 +938,11 @@ function placeAllTurns(
   for (let pass = 0; pass < 6; pass++) {
     let moved = false
     for (let k = 0; k < spots.length; k++) {
-      if (isPinned(k)) continue
       const spot = spots[k]!
       const others = placed.filter((r) => r !== spot.rect)
       const overlapNow = others.filter((r) => rectsOverlap(spot.rect, r)).length
       if (overlapNow === 0) continue
-      const next = placeTurnLabel(anchors[k]!, `${k + 1}`, drawn, samples, others, bounds, turnFs, [3, 4.5, 6, 8, 11, 14], 14, 0, sideWeight, expansionWeight)
+      const next = placeTurnLabel(anchors[k]!, labelText(k), drawn, samples, others, bounds, turnFs, [3, 4.5, 6, 8, 11, 14], 14, 0, sideWeight, expansionWeight, officialFor(circuit, k + 1))
       const overlapNext = others.filter((r) => rectsOverlap(next.rect, r)).length
       if (overlapNext < overlapNow) {
         placed[placed.indexOf(spot.rect)] = next.rect
@@ -1019,11 +972,10 @@ function placeAllTurns(
       return db - da
     })
     for (const k of tightOrder) {
-      if (isPinned(k)) continue
       const spot = spots[k]!
       const others = placed.filter((r) => r !== spot.rect)
       const cdNow = Math.hypot(spot.x - anchors[k]!.p.x, spot.y - anchors[k]!.p.y)
-      const next = placeTurnLabel(anchors[k]!, `${k + 1}`, drawn, samples, others, bounds, turnFs, undefined, undefined, 0, sideWeight, expansionWeight)
+      const next = placeTurnLabel(anchors[k]!, labelText(k), drawn, samples, others, bounds, turnFs, undefined, undefined, 0, sideWeight, expansionWeight, officialFor(circuit, k + 1))
       const cdNext = Math.hypot(next.x - anchors[k]!.p.x, next.y - anchors[k]!.p.y)
       const overlapNext = others.filter((r) => rectsOverlap(next.rect, r)).length
       if (rectHits(next.rect) === 0 && overlapNext === 0 && cdNext < cdNow - 0.5) {
@@ -1229,9 +1181,7 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
   // trace origin — the origin is mid-straight on some circuits and
   // nowhere near the line on others (Melbourne, Singapore, Vegas).
   const start = showStart && pts && startFrac !== undefined ? pointAtFrac(pts, startFrac) : null
-  const turnFs = TURN_FS_OVERRIDE[circuit] ?? turnLabelFontSize(turnCount)
-  // Per-circuit placer tuning (Las Vegas only — see LABEL_TUNING).
-  const labelTuning = LABEL_TUNING[circuit] ?? DEFAULT_LABEL_TUNING
+  const turnFs = TURN_FS
   // Sector segments (detail + thumbnails): S1 [S/F, b1], S2 [b1, b2],
   // S3 [b2, S/F]. A circuit with no sector data keeps the single
   // white outline (never faked thirds).
@@ -1281,7 +1231,7 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       placed.push([start.x - dotR - 1, start.y - dotR - 1, start.x + dotR + 1, start.y + dotR + 1])
     }
     if (showTurns && turnCount > 0) {
-      const anchors = fracs ? explicitAnchors(pts, fracs, circuit) : curvatureAnchors(pts, turns)
+      const anchors = fracs ? explicitAnchors(pts, fracs) : curvatureAnchors(pts, turns)
       const bounds = { minX, maxX, minY, maxY }
       // Try several placement orders and keep the best-scoring
       // layout (see placeAllTurns) — greedy packing strands a
@@ -1290,14 +1240,14 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       // Single order: most-constrained first. A multi-order search
       // was tried (lap / reverse-lap as well) and did not beat it —
       // it traded fewer far labels for more marginal ones.
-      const spots = placeAllTurns(anchors, drawn, samples, placed, bounds, turnFs, constrainedOrder, labelTuning.sideWeight, labelTuning.expansionWeight, circuit).spots
+      const spots = placeAllTurns(anchors, drawn, samples, placed, bounds, turnFs, constrainedOrder, 10, 8, circuit, circuit === 'Jeddah').spots
       for (const spot of spots) placed.push(spot.rect)
       for (let k = 0; k < spots.length; k++) {
         const spot = spots[k]!
         const a = anchors[k]!
         // Anchor + outward vector ride along as data attributes so
         // the verify script can check side + adjacency per label.
-        turnLabels.push({ x: spot.x, y: spot.y, text: `${k + 1}`, ax: a.p.x, ay: a.p.y, ox: a.out.x, oy: a.out.y, rect: spot.rect })
+        turnLabels.push({ x: spot.x, y: spot.y, text: circuit === 'Jeddah' ? `${k + 1}`.padStart(2, '0') : `${k + 1}`, ax: a.p.x, ay: a.p.y, ox: a.out.x, oy: a.out.y, rect: spot.rect })
         const [x0, y0, x1, y1] = spot.rect
         if (x0 < minX) minX = x0
         if (x1 > maxX) maxX = x1
@@ -1310,16 +1260,12 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       // badge style — only the text ("5A"/"20A") differs.
       const subTurns = SUB_TURNS[circuit]
       if (subTurns && subTurns.length > 0) {
-        const subAnchors = explicitAnchors(pts, subTurns.map((s) => s.frac), circuit)
-        const subPosOverride = SUB_TURN_POS_OVERRIDE[circuit]
+        const subAnchors = explicitAnchors(pts, subTurns.map((s) => s.frac))
         for (let j = 0; j < subTurns.length; j++) {
           const st = subTurns[j]!
-          // Pinned sub-turns (Madrid 5A/20A) use their hand-verified
-          // spot; anything else goes through the greedy placer.
-          const pin = subPosOverride?.[st.text]
-          const spot = pin
-            ? { x: pin.x, y: pin.y, rect: turnLabelBox(pin.x, pin.y, st.text, turnFs) }
-            : placeTurnLabel(subAnchors[j]!, st.text, drawn, samples, placed, bounds, turnFs, undefined, undefined, 0, labelTuning.sideWeight, labelTuning.expansionWeight)
+          // Official direction (SUB_TURN_DIR), same placer as the
+          // main labels — no pins.
+          const spot = placeTurnLabel(subAnchors[j]!, st.text, drawn, samples, placed, bounds, turnFs, undefined, undefined, 0, 10, 8, officialSubFor(circuit, st.text))
           placed.push(spot.rect)
           const a = subAnchors[j]!
           subTurnLabels.push({ x: spot.x, y: spot.y, text: st.text, ax: a.p.x, ay: a.p.y, ox: a.out.x, oy: a.out.y, rect: spot.rect })
@@ -1382,7 +1328,7 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
     // are recomputed (explicitAnchors is pure/deterministic); placed[0]
     // is the dot rect, so turn k's rect is at placed[1 + k].
     if (start && startRect && showTurns && turnCount > 0) {
-      const anchors = fracs ? explicitAnchors(pts, fracs, circuit) : curvatureAnchors(pts, turns)
+      const anchors = fracs ? explicitAnchors(pts, fracs) : curvatureAnchors(pts, turns)
       for (let pass = 0; pass < 3; pass++) {
         let moved = false
         for (let k = 0; k < turnLabels.length; k++) {
@@ -1396,7 +1342,7 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
           // passes through every candidate — so it must escape
           // further out, along the straight rather than into the
           // infield.
-          const next = placeTurnLabel(anchors[k]!, cur.text, drawn, samples, others, { minX, maxX, minY, maxY }, turnFs, [3, 4.5, 6, 8, 11, 14, 18, 22], 22, 3, labelTuning.sideWeight, labelTuning.expansionWeight)
+          const next = placeTurnLabel(anchors[k]!, cur.text, drawn, samples, others, { minX, maxX, minY, maxY }, turnFs, [3, 4.5, 6, 8, 11, 14, 18, 22], 22, 3, 10, 8, officialFor(circuit, k + 1))
           if (rectsOverlap(next.rect, startRect)) continue
           turnLabels[k] = { ...cur, x: next.x, y: next.y, rect: next.rect }
           placed[placed.indexOf(cur.rect)] = next.rect
@@ -1455,13 +1401,15 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
         </g>
       )}
       {[...turnLabels, ...subTurnLabels].map((l) => {
-        // v3: the number sits in a small dark circle with a thin
-        // white ring (like the official F1 map's numbered circles,
-        // inverted for the dark track bg).
+        // Official F1 map style, in both themes: white circle, thin
+        // dark ring, dark bold number. Jeddah's official map is the
+        // one exception: dark-navy badges with white zero-padded
+        // numbers, sitting on the line.
+        const jeddah = circuit === 'Jeddah'
         const cr = (turnCircleD(l.text, turnFs) - BADGE_HALO) / 2
         return (
           <g key={l.text}>
-            <circle cx={l.x} cy={l.y} r={cr} fill="var(--color-carbon)" stroke="var(--color-ink)" strokeWidth="0.9" />
+            <circle cx={l.x} cy={l.y} r={cr} fill={jeddah ? '#1a1d27' : '#ffffff'} stroke={jeddah ? '#1a1d27' : '#14161f'} strokeWidth={jeddah ? 0 : 0.3} />
             <text
               x={l.x}
               y={l.y}
@@ -1474,7 +1422,7 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
               fontFamily="var(--font-numbers)"
               fontSize={turnFs}
               fontWeight="700"
-              fill="var(--color-ink)"
+              fill={jeddah ? '#ffffff' : '#14161f'}
               stroke="none"
             >
               {l.text}
