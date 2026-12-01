@@ -1,5 +1,13 @@
 # Downforce — Design System MASTER
 
+> **SUPERSEDED 2026-12-01 (re-skin):** the "Broadcast Premium / Paddock Noir"
+> identity below is RETIRED. The app is now a copy of the 2026 website's
+> design system — see `~/workspace/downforce-website-design-system.md`
+> (incl. the "Corrections from Assessment B" section) and the current
+> tokens in `tokens.json` (rewritten 2026-12-01) + `src/index.css`. The
+> rest of this file is kept as history; do not use its token values.
+> Logo + splash are frozen and untouched by the re-skin.
+
 **Project:** Downforce F1 Fantasy 2027 (Android app, Capacitor + React 19 + Tailwind v4)
 **Style direction:** Broadcast Premium / Paddock Noir
 **Status:** Implemented in `src/index.css` + `src/App.tsx`; tokens machine-readable in `tokens.json`

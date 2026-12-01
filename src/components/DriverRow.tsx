@@ -1,25 +1,28 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
 import { useId, useState } from 'react'
-import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, driverById, type Driver2027 } from '../data/season2027'
+import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, TEAM_RAIL_COLORS, TEAM_TEXT_COLORS, driverById, type Driver2027 } from '../data/season2027'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { OptionCheck } from './OptionCheck'
 import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
 
-/** Driver row with a 3px team-colour bar. Team stays on one line (truncated,
-    never wrapped) and a number note renders as a compact inline pill, so
-    every row is exactly two text lines tall. */
+/** Driver row with a 4px team-colour rail (website: 4px left border).
+    The driver number is in the team's TEXT colour (website: driver code
+    in team colour — the lightened token, never a failing raw colour).
+    Team stays on one line (truncated, never wrapped) and a number note
+    renders as a compact inline pill, so every row is exactly two text
+    lines tall. */
 export function DriverRow({ driver, right }: { driver: Driver2027; right?: React.ReactNode }) {
   return (
     <div className="relative flex min-h-12 items-center gap-3 py-2 pl-3">
-      <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full" style={{ background: TEAM_COLORS[driver.team] ?? '#888' }} />
-      <span className="num w-9 shrink-0 text-lg font-bold text-gold">#{driver.number}</span>
+      <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
+      <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: TEAM_TEXT_COLORS[driver.team] ?? 'var(--color-muted)' }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink" title={driver.name + (driver.rookie ? ' · Rookie' : '')}>{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate whitespace-nowrap text-[13px] text-muted">{driver.team}</span>
           {driver.numberNote && (
-            <span title={driver.numberNote} className="max-w-[120px] shrink-0 truncate rounded-full border border-gold/40 px-1.5 py-px text-[10px] font-semibold leading-4 text-gold">{driver.numberNote}</span>
+            <span title={driver.numberNote} className="max-w-[120px] shrink-0 truncate rounded-full border border-line px-1.5 py-px text-[11px] font-semibold leading-4 text-muted">{driver.numberNote}</span>
           )}
         </div>
       </div>
@@ -30,11 +33,13 @@ export function DriverRow({ driver, right }: { driver: Driver2027; right?: React
 
 /** One row of an ordered Top 10 / Top 8 list. Flat layout (no nested
     DriverRow — the nesting duplicated the #number column and squeezed the
-    name to ~55px): position numeral + team-colour bar + last name + one
+    name to ~55px): position numeral + team-colour rail + last name + one
     team line, then three compact 36px action buttons whose hit area is
-    expanded to the full 48dp via .hit-48. Fixed h-14 so every row is the
-    same height and buttons stay vertically centred. P1 keeps the gold
-    numeral + subtle gold tint. */
+    expanded to the full 48dp via .hit-48. The buttons sit 12px apart
+    (gap-3) so the 6px-per-side hit expansions exactly touch and never
+    overlap. Fixed h-14 so every row is the same height and buttons stay
+    vertically centred. P1 keeps the gold numeral + subtle gold tint —
+    gold is P1/winner only, and this is P1. */
 export function OrderedPickRow({ driver, position, onMove, onRemove }: {
   driver: Driver2027
   position: number
@@ -46,17 +51,17 @@ export function OrderedPickRow({ driver, position, onMove, onRemove }: {
   return (
     <li className={`flex h-14 items-center gap-2 rounded-lg px-1 ${isP1 ? 'bg-gold/[0.07]' : ''}`}>
       <span className={`num w-6 shrink-0 text-center text-xl font-bold ${isP1 ? 'text-gold' : 'text-ink'}`}>{position}</span>
-      <span aria-hidden="true" className="h-9 w-[3px] shrink-0 rounded-full" style={{ background: TEAM_COLORS[driver.team] ?? '#888' }} />
+      <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink" title={driver.name}>{lastName}</div>
         <div className="flex min-w-0 items-center gap-1">
           <span className="truncate whitespace-nowrap text-[11px] text-muted">{driver.team} · #{driver.number}</span>
           {driver.numberNote && (
-            <span title={driver.numberNote} className="shrink-0 rounded-full border border-gold/40 px-1 py-px text-[10px] font-semibold leading-4 text-gold">TBD</span>
+            <span title={driver.numberNote} className="shrink-0 rounded-full border border-line px-1 py-px text-[11px] font-semibold leading-4 text-muted">TBD</span>
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-3">
         <button type="button" aria-label={`Move ${driver.name} up`} onClick={() => onMove(-1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
           <IconChevronUp />
         </button>
@@ -75,8 +80,8 @@ export function OrderedPickRow({ driver, position, onMove, onRemove }: {
     The native <select> opened the OS-white sheet with no team colours,
     so this is a custom in-app bottom sheet with the same props, values
     and save rules — only the presentation changed. The closed field
-    shows the team-colour bar + "#N Name — Team"; the sheet lists all
-    22 drivers with team-colour bars and a gold selected state. Focus
+    shows the team-colour rail + "#N Name — Team"; the sheet lists all
+    22 drivers with team-colour rails and a red selected state. Focus
     moves into the sheet on open and back to the trigger on close;
     Escape and the backdrop close it. */
 export function PickSelect({ label, value, onChange, exclude = [] }: {
@@ -102,11 +107,11 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
         aria-expanded={open}
         aria-labelledby={labelId}
         onClick={openSheet}
-        className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 text-left"
+        className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-left"
       >
         {selected ? (
           <>
-            <span aria-hidden="true" className="h-9 w-[3px] shrink-0 rounded-full" style={{ background: TEAM_COLORS[selected.team] ?? '#888' }} />
+            <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[selected.team] ?? 'var(--color-muted)' }} />
             {/* The name truncates; the team is a separate non-shrinking
                 span so it is never clipped off the edge (it used to be
                 part of the same truncated string). */}
@@ -127,11 +132,11 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
             aria-modal="true"
             aria-label={label}
             tabIndex={-1}
-            className="relative w-full max-w-xl rounded-t-2xl border border-line bg-surface-elevated shadow-elevated"
+            className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
-            <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-white/25" />
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-white/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
-              <h3 className="text-base font-bold tracking-[0.08em]">{label}</h3>
+              <h3 className="text-base">{label}</h3>
               <button type="button" onClick={closeSheet} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
                 <IconX />
               </button>
@@ -143,7 +148,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                   role="option"
                   aria-selected={value === null}
                   onClick={() => pick(null)}
-                  className={`press flex min-h-12 w-full items-center gap-3 rounded-xl border px-2 text-left ${value === null ? 'row-selected border-gold' : 'border-transparent'}`}
+                  className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-2 text-left ${value === null ? 'row-selected border-f1red' : 'border-transparent'}`}
                 >
                   <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
                   <OptionCheck selected={value === null} />
@@ -156,7 +161,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                     role="option"
                     aria-selected={value === d.id}
                     onClick={() => pick(d.id)}
-                    className={`press flex w-full items-center gap-3 rounded-xl border px-2 py-1 text-left ${value === d.id ? 'row-selected border-gold' : 'border-transparent'}`}
+                    className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${value === d.id ? 'row-selected border-f1red' : 'border-transparent'}`}
                   >
                     <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
                     <OptionCheck selected={value === d.id} />
@@ -175,9 +180,9 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
     Team filter (Top 10 / Top 8 add lists only): a horizontal chip row —
     "All" first, then one chip per team with its colour dot — above the
     list, FilterChips pattern/style (48 dp chips, horizontal scroll).
-    Selected = gold border + gold tint, keeping the colour dot. Filtering
-    only: pick/reorder/save/localStorage untouched. The single-pick lists
-    and the bonus-picker sheet do NOT get this filter. */
+    Selected = red fill, the one active-state language everywhere.
+    Filtering only: pick/reorder/save/localStorage untouched. The
+    single-pick lists and the bonus-picker sheet do NOT get this filter. */
 export function AddDriversList({ remaining, full, onAdd }: {
   remaining: Driver2027[]
   full: boolean
@@ -192,7 +197,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
           type="button"
           onClick={() => setTeamFilter(null)}
           aria-pressed={teamFilter === null}
-          className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-bold ${teamFilter === null ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
+          className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3 font-numbers text-[11px] font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
         >
           All
         </button>
@@ -204,9 +209,9 @@ export function AddDriversList({ remaining, full, onAdd }: {
               type="button"
               onClick={() => setTeamFilter(t)}
               aria-pressed={active}
-              className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-bold ${active ? 'row-selected border-gold text-ink' : 'border-line bg-surface-raised text-muted'}`}
+              className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3 font-numbers text-[11px] font-bold uppercase tracking-wider ${active ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
             >
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? '#888' }} aria-hidden="true" />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
               {t}
             </button>
           )
@@ -217,7 +222,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
           <button key={d.id} type="button" disabled={full} onClick={() => onAdd(d.id)}
             className="press tap-target flex w-full items-center gap-2 py-1 text-left disabled:opacity-40">
             <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
-            <span className="flex shrink-0 items-center gap-1 pr-1 text-sm font-semibold text-gold"><IconPlus /> Add</span>
+            <span className="flex shrink-0 items-center gap-1 pr-1 text-sm font-semibold text-f1red-text"><IconPlus /> Add</span>
           </button>
         ))}
         {remaining.length > 0 && visible.length === 0 && (
@@ -229,7 +234,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
 }
 
 /** Single-pick driver row (GP Predict modes): tap to select; the selected
-    row gets a gold border + gold-brown tint + gold check. */
+    row gets a red border + red tint + red check. */
 export function DriverSelectRow({ driver, selected, onSelect }: {
   driver: Driver2027
   selected: boolean
@@ -242,7 +247,7 @@ export function DriverSelectRow({ driver, selected, onSelect }: {
         onClick={onSelect}
         aria-pressed={selected}
         aria-label={`Select ${driver.name} for this pick`}
-        className={`press flex w-full items-center gap-3 rounded-xl border px-2 py-1 text-left ${selected ? 'row-selected border-gold' : 'panel-gp border-line'}`}
+        className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${selected ? 'row-selected border-f1red' : 'carbon-panel'}`}
       >
         <div className="min-w-0 flex-1"><DriverRow driver={driver} /></div>
         <OptionCheck selected={selected} />

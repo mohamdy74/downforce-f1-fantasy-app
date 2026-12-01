@@ -1,8 +1,8 @@
-// Screen titles: GP screens use Title Case (roman), AT screens use
-// ALL CAPS (italic) — per direction, spec §4.3.
+// Screen titles — ONE treatment (website page h1: Archivo italic 800
+// uppercase). The old GP/AT split is deleted.
 
 import type { ReactNode } from 'react'
 
-export function ScreenTitle({ children, direction }: { children: ReactNode; direction: 'gp' | 'at' }) {
-  return <h2 className={direction === 'gp' ? 'title-gp' : 'title-at'}>{children}</h2>
+export function ScreenTitle({ children }: { children: ReactNode }) {
+  return <h2 className="title">{children}</h2>
 }

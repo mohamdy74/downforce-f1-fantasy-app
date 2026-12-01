@@ -1,10 +1,9 @@
-// Pill chip rows: Schedule filters (Upcoming / All Rounds / Completed),
-// Predict mode chips (Sprint Pole / Sprint / Pole / Race) and the
-// Standings sub-tabs (League / Drivers / Head-to-Head).
-// Selected = white fill + dark text (GP Schedule, spec §4.3 S1).
-// Two-line chips show a status line (Open / Done ✓).
-// Chip height is 48 dp — the app's touch minimum (raised from 40 dp in
-// the 2026-11-28 perf pass; the old 40 dp was a documented deviation).
+// Pill chip rows: Weekend filters (Upcoming / All Rounds / Completed),
+// Predict mode chips and the Standings sub-tabs (League / Drivers).
+// ONE active-state language (website override): selected = red fill +
+// white text. Two-line chips show a status line (Open / Done ✓).
+// Chip height is 48 dp — the app's touch minimum. Labels are the
+// website's mono 11px bold uppercase.
 
 export interface ChipOption<T extends string> {
   id: T
@@ -26,9 +25,7 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
         const active = opt.id === value
         const subClass = opt.sub
           ? active
-            ? opt.done
-              ? 'text-green-800'
-              : 'text-neutral-600'
+            ? 'text-white/70'
             : opt.done
               ? 'text-success'
               : 'text-muted'
@@ -39,9 +36,9 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
             type="button"
             onClick={() => onChange(opt.id)}
             aria-pressed={active}
-            className={`press flex min-h-12 shrink-0 flex-col items-center justify-center rounded-full px-4 ${opt.sub ? 'py-1' : ''} ${active ? 'bg-white text-black' : 'border border-line bg-surface-raised text-muted'}`}
+            className={`press flex min-h-12 shrink-0 flex-col items-center justify-center rounded-full px-4 ${opt.sub ? 'py-1' : ''} ${active ? 'bg-f1red text-on-accent' : 'border border-line bg-surface-raised text-muted'}`}
           >
-            <span className="text-[13px] font-bold leading-tight">{opt.label}</span>
+            <span className="font-numbers text-[11px] font-bold uppercase leading-tight tracking-wider">{opt.label}</span>
             {opt.sub && (
               <span className={`text-[11px] font-semibold leading-tight ${subClass}`}>
                 {opt.done ? '✓ ' : ''}{opt.sub}

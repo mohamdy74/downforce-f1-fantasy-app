@@ -52,11 +52,11 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
             aria-modal="true"
             aria-label="Menu"
             tabIndex={-1}
-            className="relative w-full max-w-xl rounded-t-2xl border border-line bg-surface-elevated shadow-elevated"
+            className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
-            <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-white/25" />
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-white/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
-              <h3 className="text-base font-bold tracking-[0.08em]">Menu</h3>
+              <h3 className="text-base">Menu</h3>
               <button type="button" onClick={close} aria-label="Close menu" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
                 <IconX />
               </button>
@@ -67,9 +67,9 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
                   <button
                     type="button"
                     onClick={() => { close(); onRules() }}
-                    className="press flex min-h-12 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-left"
+                    className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
                   >
-                    <span className="shrink-0 text-gold" aria-hidden="true"><IconShield /></span>
+                    <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconShield /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold text-ink">Rules</span>
                       <span className="block text-[13px] text-muted">How scoring, bonuses and locks work</span>
@@ -82,9 +82,9 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
                     <button
                       type="button"
                       onClick={() => setView('admin')}
-                      className="press flex min-h-12 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-left"
+                      className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
                     >
-                      <span className="shrink-0 text-gold" aria-hidden="true"><IconSettings /></span>
+                      <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconSettings /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold text-ink">Admin</span>
                         <span className="block text-[13px] text-muted">League controls</span>
