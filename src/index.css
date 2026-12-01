@@ -67,7 +67,12 @@ html, body { background: #10121a; color: #fafafa; }
 /* Prism backdrop (website styles.css:493+): four layered gradients over
    the smoked-slate base. Cards on mobile are SOLID (the website's own
    767px switch — translucency reads washed-out on small screens), so
-   the aura shows only through the gutters between panels. */
+   the aura shows only through the gutters between panels.
+   LAUNCH FLASH: the prism is gated on `html.app-ready` — main.tsx adds
+   the class after the first real paint. Before mount the page is flat
+   #10121a (the splash image's own background), so the gradient can
+   never flash over an empty #root while the JS chunk parses. */
+html:not(.app-ready) body::before { display: none; }
 body::before {
   content: "";
   position: fixed;
@@ -344,6 +349,29 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 /* Screen titles — ONE treatment (website page h1: Archivo italic 800
    uppercase; 24px is the phone-size equivalent of the site's 30px). */
 .title { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.02em; font-size: 24px; line-height: 1.2; }
+
+/* --- Skeletons -------------------------------------------------------- */
+/* Designed loading states in the website's language (solid panels,
+   hairline borders, 11px micro-labels) — never a bare "Loading…"
+   line. The shimmer is a slow light sweep over the raised surface;
+   under prefers-reduced-motion the animation is killed by the block
+   below and the skeleton is a static block. */
+@keyframes skel-sweep {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skel {
+  background-color: var(--color-surface-raised);
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.07) 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: skel-sweep 1.8s linear infinite;
+  border-radius: var(--radius-sm);
+}
+.skel-panel {
+  background: linear-gradient(145deg, #1f2231, #191b27);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: var(--radius-md);
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

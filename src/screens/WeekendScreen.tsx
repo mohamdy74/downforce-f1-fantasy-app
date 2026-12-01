@@ -1,13 +1,13 @@
 // Weekend — the website's Weekend tab slot, with the agreed spec (NOT
 // the website's Weekend page layout): track-outline cards; tapping a
-// race opens the race detail with the large track outline + turn count
-// + turn names + the start point marked, and the session times below
-// (date + Egypt time, TBD until confirmed from formula1.com — never
-// invented). Completed rounds are marked above like the website: the
-// RoundChips bar (completed rounds + the next race, last 6, most recent
-// first) at the top of the detail, plus a green COMPLETED pill. Turn
-// data: src/data/tracks2027.ts (verified against Wikipedia /
-// formula1.com; a turn with no proper name is numbered only).
+// race opens the race detail with the large white track outline,
+// T1..Tn labels on the track, the turn count + the start point marked,
+// and the session times below (date + Egypt time, TBD until confirmed
+// from formula1.com — never invented). Completed rounds are marked
+// above like the website: the RoundChips bar (completed rounds + the
+// next race, last 6, most recent first) at the top of the detail, plus
+// a green COMPLETED pill. Turn data: src/data/tracks2027.ts (verified
+// against Wikipedia / formula1.com).
 
 import { useState } from 'react'
 import { RACES_2027, type Race2027 } from '../data/season2027'
@@ -19,7 +19,7 @@ import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { RoundCard } from '../components/RoundCard'
 import { StatusPill } from '../components/StatusPill'
-import { TrackOutline } from '../components/TrackOutline'
+import { TrackOutline, DETAIL_STROKE } from '../components/TrackOutline'
 import { TrackStatus } from '../components/TrackStatus'
 import { IconChevronLeft } from '../components/icons'
 
@@ -28,8 +28,10 @@ type WeekendFilter = 'upcoming' | 'all' | 'completed'
 /* Session days follow the F1 weekend format (FP1+FP2 Friday, FP3+Quali
    Saturday, race Sunday; sprint weekends: SQ Friday, sprint Saturday).
    Only the DAY is shown, taken from the confirmed weekend dates — the
-   TIME is always TBD until formula1.com publishes it. */
-function sessionsForDetail(race: Race2027): { name: string; date: string }[] {
+   TIME is always TBD until formula1.com publishes it. `time` is the
+   confirmed start time (Egypt time) once published; until then it stays
+   unset and the row shows the TBD pill. */
+function sessionsForDetail(race: Race2027): { name: string; date: string; time?: string }[] {
   const fri = race.weekendStart
   const sat = addDaysIso(race.weekendStart, 1)
   if (race.sprint) {
@@ -136,9 +138,6 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   // last 6, most recent first.
   const chips = RACES_2027.filter((r) => isPast(r) || r.round === nextRound).slice(-6).reverse()
   const data = trackData(race.circuit)
-  const namedTurns = data
-    ? data.turnNames.map((name, i) => (name ? { num: i + 1, name } : null)).filter((t): t is { num: number; name: string } => t !== null)
-    : []
   const sessions = sessionsForDetail(race)
 
   return (
@@ -189,24 +188,12 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         </div>
       </div>
 
-      <section className="carbon-panel p-4" aria-label="Track">
-        <TrackOutline circuit={race.circuit} isNext={isNext} showStart className="mx-auto h-56 w-full" />
+      <section className="carbon-panel px-3 pb-4 pt-3" aria-label="Track">
+        <TrackOutline circuit={race.circuit} showStart showTurns turns={data?.turns} strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
         {data ? (
           <>
             <p className="micro-label mt-3">{data.turns} turns</p>
             <p className="mt-1 text-[13px] text-muted">Start/finish: {data.startStraight}</p>
-            {namedTurns.length > 0 ? (
-              <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1">
-                {namedTurns.map((t) => (
-                  <p key={t.num} className="truncate text-[13px] leading-relaxed">
-                    <span className="num font-bold text-muted">T{t.num}</span>{' '}
-                    <span className="text-ink">{t.name}</span>
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-1 text-[13px] text-muted">No official corner names — turns are numbered T1–T{data.turns}.</p>
-            )}
             {race.circuit === 'Madrid' && (
               <p className="mt-2 text-[13px] text-muted">Track outline approximate — re-check against the official map before launch.</p>
             )}
@@ -223,9 +210,16 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         </p>
         <div className="mt-3 divide-y divide-line">
           {sessions.map((s) => (
-            <div key={s.name} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-              <span className="text-[15px] font-semibold text-ink">{s.name}</span>
-              <span className="text-[13px] text-muted">{fmtDay(s.date)}</span>
+            <div key={s.name} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+              <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">{s.name}</span>
+              {/* Fixed-width right-aligned date/time column: every row's
+                  date (and, once confirmed, the time directly under it)
+                  lines up in the same column whatever the session
+                  name's length. */}
+              <span className="w-24 shrink-0 text-right">
+                <span className="block text-[13px] leading-snug text-muted">{fmtDay(s.date)}</span>
+                {s.time && <span className="block text-[13px] font-semibold leading-snug text-ink">{s.time}</span>}
+              </span>
               <StatusPill tone="muted-outline">TBD</StatusPill>
             </div>
           ))}

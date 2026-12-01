@@ -38,6 +38,7 @@ import { sessionsFor, type PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { SectionHead } from './components/ui'
+import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
 import { ScreenTitle } from './components/ScreenTitle'
 import { SessionRow } from './components/SessionRow'
 import { IconX } from './components/icons'
@@ -54,9 +55,9 @@ const ResultsScreen = lazy(() => import('./screens/ResultsScreen').then((m) => (
 const ProfileTab = lazy(() => import('./screens/ProfileTab').then((m) => ({ default: m.ProfileTab })))
 const RulesScreen = lazy(() => import('./components/RulesScreen').then((m) => ({ default: m.RulesScreen })))
 
-function ScreenLoading() {
-  return <p className="py-8 text-center text-sm text-muted" role="status">Loading…</p>
-}
+/* Each lazy screen has its own designed skeleton (components/Skeleton)
+   as the Suspense fallback — a tab never shows a blank page or a bare
+   "Loading…" line while its chunk loads. */
 
 /* 'rules', 'results' and 'profile' are sub-screens, not bottom-nav
    items. The bottom bar maps them to 'profile' so no nav item shows
@@ -398,14 +399,14 @@ export default function App() {
         </div>
         {visited.has('predict') && (
           <div className={tab === 'predict' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<PredictSkeleton />}>
               <PredictScreen key={gpRound} race={upcoming} target={predictTarget} onTargetHandled={() => setPredictTarget(null)} />
             </Suspense>
           </div>
         )}
         {visited.has('weekend') && (
           <div className={tab === 'weekend' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<WeekendSkeleton />}>
               <WeekendScreen
                 goPredict={() => goPredict('race')}
                 weekendRace={weekendRace}
@@ -418,35 +419,35 @@ export default function App() {
         )}
         {visited.has('standings') && (
           <div className={tab === 'standings' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<StandingsSkeleton />}>
               <StandingsScreen displayName={displayName} />
             </Suspense>
           </div>
         )}
         {visited.has('h2h') && (
           <div className={tab === 'h2h' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<H2HSkeleton />}>
               <H2HScreen displayName={displayName} />
             </Suspense>
           </div>
         )}
         {visited.has('results') && (
           <div className={tab === 'results' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<ResultsSkeleton />}>
               <ResultsScreen />
             </Suspense>
           </div>
         )}
         {visited.has('rules') && (
           <div className={tab === 'rules' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<RulesSkeleton />}>
               <RulesScreen onBack={() => setTab(rulesFrom)} />
             </Suspense>
           </div>
         )}
         {visited.has('profile') && (
           <div className={tab === 'profile' ? undefined : 'hidden'}>
-            <Suspense fallback={<ScreenLoading />}>
+            <Suspense fallback={<ProfileSkeleton />}>
               <ProfileTab
                 session={session}
                 sessionLoading={sessionLoading}
