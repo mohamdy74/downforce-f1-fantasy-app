@@ -9,6 +9,7 @@
 // data has no rank-change or fastest-lap values to drive them.
 
 import { DEMO_H2H, type DemoPlayer } from '../data/season2027'
+import { AvatarCircle } from './AvatarCircle'
 import { StatusPill } from './StatusPill'
 import { IconChevronDown, IconChevronUp } from './icons'
 
@@ -42,8 +43,10 @@ function ExpandToggle({ expanded, label }: { expanded: boolean; label: string })
   )
 }
 
-export function PodiumBlock({ player, gapToSecond, isYou, expanded, onToggle }: {
+export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded, onToggle }: {
   player: DemoPlayer
+  /** Stable identity key for the avatar colour (user key for YOU, raw name otherwise). */
+  identityKey: string
   gapToSecond: number
   isYou: boolean
   expanded: boolean
@@ -59,6 +62,7 @@ export function PodiumBlock({ player, gapToSecond, isYou, expanded, onToggle }: 
         className="press tap-target flex w-full items-center gap-3 px-3 py-2 text-left"
       >
         <span className="num flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-black/15 text-xl font-bold">P{player.rank}</span>
+        <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-base font-bold uppercase">{player.name}</span>
@@ -79,8 +83,10 @@ export function PodiumBlock({ player, gapToSecond, isYou, expanded, onToggle }: 
   )
 }
 
-export function PlayerRow({ player, leaderPoints, isYou, expanded, onToggle }: {
+export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, onToggle }: {
   player: DemoPlayer
+  /** Stable identity key for the avatar colour (user key for YOU, raw name otherwise). */
+  identityKey: string
   leaderPoints: number
   isYou: boolean
   expanded: boolean
@@ -97,6 +103,7 @@ export function PlayerRow({ player, leaderPoints, isYou, expanded, onToggle }: {
         className="press tap-target flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left"
       >
         <span className="num w-8 shrink-0 text-center text-base font-bold text-muted">P{player.rank}</span>
+        <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-[15px] font-semibold text-ink">

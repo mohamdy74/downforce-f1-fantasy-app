@@ -1,5 +1,6 @@
-// Screen titles — ONE treatment (website page h1: Archivo italic 800
-// uppercase). The old GP/AT split is deleted.
+// Screen titles — ONE treatment (website page h1: Titillium Web
+// Black italic 700 uppercase — no 900 italic face exists).
+// The old GP/AT split is deleted.
 
 import type { ReactNode } from 'react'
 

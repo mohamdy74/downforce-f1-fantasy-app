@@ -3,10 +3,12 @@
 // corner-name articles (see `source` per circuit). A turn with no
 // proper name is `null` (numbered only) — never invented. Madrid
 // (Madring) is new for 2027: 22 turns per Wikipedia, only T12
-// "La Monumental" has a verified name; its outline is approximate.
+// "La Monumental" has a verified name. Its outline was verified
+// 2026-12-01 against the official F1 map (formula1.com 2026 Spain
+// page): 22 turns + sub-turns 5A and 20A (24 markers).
 // The start/finish marker on the outline sits at the traced path
 // origin — the source track-map SVGs draw the circuit from the
-// start/finish line. Madrid re-check vs the official map at launch.
+// start/finish line.
 
 export type TrackData = {
   /** Number of turns (corners) on the circuit. */
@@ -107,7 +109,7 @@ export const TRACK_DATA: Record<string, TrackData> = {
   "Madrid": {
     turns: 22,
     turnNames: [null, null, null, null, null, null, null, null, null, null, null, "La Monumental", null, null, null, null, null, null, null, null, null, null],
-    startStraight: "pit straight on the south-west side of the map, running into Turn 1 (orientation from the Wikipedia track map — re-check against the official map before use)",
+    startStraight: "pit straight on the west side of the map, running north into Turn 1 (verified against the official F1 map)",
     source: "https://en.wikipedia.org/wiki/Madring",
   },
   "Baku": {

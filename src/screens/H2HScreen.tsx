@@ -16,7 +16,7 @@ import { ScreenTitle } from '../components/ScreenTitle'
 import { Notice } from '../components/ui'
 import { PlayerPicker } from '../components/PlayerPicker'
 
-export function H2HScreen({ displayName }: { displayName: string }) {
+export function H2HScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
   const names = Object.keys(DEMO_H2H)
   const [a, setA] = useState(names[0]!)
   const [b, setB] = useState(names[1]!)
@@ -54,9 +54,9 @@ export function H2HScreen({ displayName }: { displayName: string }) {
       <div className="space-y-3">
         <Notice>DEMO DATA — sample players only.</Notice>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <PlayerPicker label="Player A" value={a} options={names.filter((x) => x !== b)} displayName={shownName} onChange={pickA} variant="hero" />
+          <PlayerPicker label="Player A" value={a} options={names.filter((x) => x !== b)} displayName={shownName} avatarKey={(raw) => (raw === DEMO_USER_NAME ? userKey : raw)} onChange={pickA} variant="hero" />
           <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
-          <PlayerPicker label="Player B" value={b} options={names.filter((x) => x !== a)} displayName={shownName} onChange={pickB} variant="hero" />
+          <PlayerPicker label="Player B" value={b} options={names.filter((x) => x !== a)} displayName={shownName} avatarKey={(raw) => (raw === DEMO_USER_NAME ? userKey : raw)} onChange={pickB} variant="hero" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           {([statsA, statsB] as const).map((stats, side) => (
@@ -66,7 +66,7 @@ export function H2HScreen({ displayName }: { displayName: string }) {
                 return (
                   <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
                     <p className="text-[11px] font-bold tracking-[0.12em] text-muted">{label}</p>
-                    <p className={`num mt-1 text-2xl font-bold ${v > other ? 'text-gold' : 'text-ink'}`}>{v}</p>
+                    <p className={`num mt-1 text-2xl font-bold ${v > other ? 'text-gold-text' : 'text-ink'}`}>{v}</p>
                   </div>
                 )
               })}
@@ -76,9 +76,9 @@ export function H2HScreen({ displayName }: { displayName: string }) {
         <ol className="space-y-2">
           {rounds.map(({ race, sa, sb }) => (
             <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">
-              <span className={`num text-left text-2xl font-bold ${sa > sb ? 'text-gold' : 'text-ink'}`}>{sa}</span>
+              <span className={`num text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : 'text-ink'}`}>{sa}</span>
               <span className="text-center text-[13px] font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
-              <span className={`num text-right text-2xl font-bold ${sb > sa ? 'text-gold' : 'text-ink'}`}>{sb}</span>
+              <span className={`num text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : 'text-ink'}`}>{sb}</span>
             </li>
           ))}
         </ol>

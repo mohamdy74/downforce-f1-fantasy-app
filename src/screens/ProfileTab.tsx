@@ -1,25 +1,32 @@
 // Profile — kept exactly as it is (user decision 2026-12-01, after
 // screenshots of the current Home + Profile): the YOUR PROFILE card
-// (sign-in copy, M avatar circle, email, "Signed in with Google",
-// Sign out) + the DISPLAY NAME card (current name + Edit). The M
-// avatar circle STAYS — the no-avatar-circle rule applies only to the
-// header chip. Only the website TOKENS are applied (backgrounds,
-// borders, buttons, accent colours); the layout and structure are
-// unchanged. Reached from the header user chip at the top — never from
-// the bottom nav.
+// (sign-in copy, avatar circle, email, "Signed in with Google",
+// Sign out) + the DISPLAY NAME card (current name + Edit). Layout
+// and structure are unchanged. Two small updates from the 2026-12-01
+// header decision: the avatar circle is now the user's own colour
+// (was fixed red — same colour as the header circle), and the points
+// line ("142 pts · DEMO") moved here from the header pill, which the
+// avatar circle replaced. Only the website TOKENS are applied
+// (backgrounds, borders, buttons, accent colours). Reached from the
+// header user chip at the top — never from the bottom nav.
 
 import { useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { DISPLAY_NAME_MAX } from '../lib/displayName'
+import { DEMO_USER_POINTS } from '../data/season2027'
+import { avatarColorFor } from '../lib/avatar'
+import { AvatarCircle } from '../components/AvatarCircle'
 import { supabaseConfigured } from '../lib/supabase'
 import type { UpdateInfo } from '../lib/updates'
 import { Notice } from '../components/ui'
 import { IconGoogleG } from '../components/icons'
 
-export function ProfileTab({ session, sessionLoading, displayName, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
+export function ProfileTab({ session, sessionLoading, displayName, identityKey, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
   session: Session | null
   sessionLoading: boolean
   displayName: string
+  /** Stable identity key for the avatar colour (same key as the header circle). */
+  identityKey: string
   customName: string | null
   onSaveDisplayName: (name: string) => Promise<{ savedToAccount: boolean }>
   signingIn: boolean
@@ -90,13 +97,14 @@ export function ProfileTab({ session, sessionLoading, displayName, customName, o
           </>
         ) : session ? (
           <>
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-f1red bg-surface-raised" aria-hidden="true">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-f1red text-2xl font-bold text-on-accent">
-                {(email ?? 'D').charAt(0).toUpperCase()}
-              </span>
+            {/* Avatar circle in the user's own colour (was fixed red):
+                same colour as the header circle. The ring matches it. */}
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 bg-surface-raised" style={{ borderColor: avatarColorFor(identityKey) }} aria-hidden="true">
+              <AvatarCircle name={email ?? displayName} identityKey={identityKey} size="lg" />
             </div>
             <p className="mt-3 text-base font-semibold text-ink">{email}</p>
             <p className="mt-0.5 text-sm text-muted">Signed in with Google</p>
+            <p className="mt-0.5 text-sm font-semibold text-f1red-text">{DEMO_USER_POINTS} pts · DEMO</p>
             <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-5 w-full px-4">Sign out</button>
           </>
         ) : sessionLoading ? (

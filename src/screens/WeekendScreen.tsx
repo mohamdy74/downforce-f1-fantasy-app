@@ -194,9 +194,6 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
           <>
             <p className="micro-label mt-3">{data.turns} turns</p>
             <p className="mt-1 text-[13px] text-muted">Start/finish: {data.startStraight}</p>
-            {race.circuit === 'Madrid' && (
-              <p className="mt-2 text-[13px] text-muted">Track outline approximate — re-check against the official map before launch.</p>
-            )}
           </>
         ) : (
           <p className="mt-3 text-[13px] text-muted">Turn data TBD.</p>

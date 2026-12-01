@@ -157,6 +157,48 @@ export const TEAM_RAIL_COLORS: Record<string, string> = {
   Cadillac: '#8e8f90',
 }
 
+/** Team colour darkened until it passes 4.5:1 as text on LIGHT
+    surfaces (white card AND #efede7 raised). Mirrored as CSS vars
+    (--team-<slug>-text) in index.css so components flip with the
+    theme via teamTextVar() instead of branching. Ratios computed
+    2026-12-01 on white / #efede7. */
+export const TEAM_TEXT_COLORS_LIGHT: Record<string, string> = {
+  McLaren: '#9c5200', // 5.80 / 4.95
+  Ferrari: '#c81e28', // 5.72 / 4.88
+  'Red Bull': '#2f4fb0', // 7.33 / 6.26
+  Mercedes: '#0b6e5e', // 6.17 / 5.27
+  'Aston Martin': '#14684f', // 6.72 / 5.74
+  Alpine: '#00648f', // 6.52 / 5.57
+  Haas: '#4b5563', // 7.56 / 6.46 — white cannot be text on white
+  'Racing Bulls': '#3d56b8', // 6.52 / 5.57
+  Williams: '#1c5cb8', // 6.42 / 5.48
+  Audi: '#5f6063', // 6.29 / 5.37
+  Cadillac: '#55565a', // 7.33 / 6.26
+}
+
+const TEAM_SLUGS: Record<string, string> = {
+  McLaren: 'mclaren',
+  Ferrari: 'ferrari',
+  'Red Bull': 'red-bull',
+  Mercedes: 'mercedes',
+  'Aston Martin': 'aston-martin',
+  Alpine: 'alpine',
+  Haas: 'haas',
+  'Racing Bulls': 'racing-bulls',
+  Williams: 'williams',
+  Audi: 'audi',
+  Cadillac: 'cadillac',
+}
+
+/** Theme-aware team text colour: a CSS variable that resolves to
+    TEAM_TEXT_COLORS in dark mode and TEAM_TEXT_COLORS_LIGHT in light
+    mode (both values live in index.css). Use in style={{ color }} —
+    no theme prop drilling needed. */
+export function teamTextVar(team: string): string {
+  const slug = TEAM_SLUGS[team]
+  return slug ? `var(--team-${slug}-text)` : 'var(--color-muted)'
+}
+
 export function nextRace(from: Date = new Date()): Race2027 | null {
   const upcoming = RACES_2027.filter((r) => new Date(`${r.date}T23:59:59Z`) >= from)
   return upcoming[0] ?? null

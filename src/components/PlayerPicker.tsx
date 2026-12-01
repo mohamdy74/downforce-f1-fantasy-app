@@ -21,14 +21,18 @@
 
 import { useId } from 'react'
 import { useBottomSheet } from '../lib/useBottomSheet'
+import { AvatarCircle } from './AvatarCircle'
 import { OptionCheck } from './OptionCheck'
 import { IconChevronDown, IconX } from './icons'
 
-export function PlayerPicker({ label, value, options, displayName, onChange, variant = 'default' }: {
+export function PlayerPicker({ label, value, options, displayName, avatarKey, onChange, variant = 'default' }: {
   label: string
   value: string
   options: string[]
   displayName: (raw: string) => string
+  /** Stable identity key per raw name (user key for the demo persona,
+      raw name otherwise) — drives the avatar colour. */
+  avatarKey?: (raw: string) => string
   onChange: (raw: string) => void
   variant?: 'default' | 'hero'
 }) {
@@ -56,6 +60,7 @@ export function PlayerPicker({ label, value, options, displayName, onChange, var
             : 'press mt-2 flex min-h-12 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-left'
         }
       >
+        <AvatarCircle name={displayName(value)} identityKey={avatarKey ? avatarKey(value) : value} size="sm" />
         <span className={variant === 'hero'
           ? 'display min-w-0 flex-1 truncate text-lg font-black uppercase text-ink'
           : 'min-w-0 flex-1 truncate text-base font-semibold text-ink'}>{displayName(value)}</span>
@@ -72,7 +77,7 @@ export function PlayerPicker({ label, value, options, displayName, onChange, var
             tabIndex={-1}
             className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
-            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-white/25" />
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
               <h3 className="text-base">{label}</h3>
               <button type="button" onClick={closeSheet} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
@@ -89,6 +94,7 @@ export function PlayerPicker({ label, value, options, displayName, onChange, var
                     onClick={() => pick(n)}
                     className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-3 text-left ${value === n ? 'row-selected border-f1red' : 'border-transparent'}`}
                   >
+                    <AvatarCircle name={displayName(n)} identityKey={avatarKey ? avatarKey(n) : n} size="sm" />
                     <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{displayName(n)}</span>
                     <OptionCheck selected={value === n} />
                   </button>

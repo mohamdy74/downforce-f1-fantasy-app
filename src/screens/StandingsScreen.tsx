@@ -12,7 +12,7 @@ import { PlayerRow, PodiumBlock } from '../components/StandingsRows'
 
 type StandingsView = 'league' | 'drivers'
 
-export function StandingsScreen({ displayName }: { displayName: string }) {
+export function StandingsScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
   const [view, setView] = useState<StandingsView>('league')
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const leader = DEMO_LEADERBOARD[0]!
@@ -52,6 +52,7 @@ export function StandingsScreen({ displayName }: { displayName: string }) {
             <PodiumBlock
               key={p.rank}
               player={{ ...p, name: shownName(p.name) }}
+              identityKey={p.name === DEMO_USER_NAME ? userKey : p.name}
               gapToSecond={p.rank === 1 ? gapToSecond : leader.points - p.points}
               isYou={p.name === DEMO_USER_NAME}
               expanded={expanded.has(p.rank)}
@@ -63,6 +64,7 @@ export function StandingsScreen({ displayName }: { displayName: string }) {
               <PlayerRow
                 key={p.rank}
                 player={{ ...p, name: shownName(p.name) }}
+                identityKey={p.name === DEMO_USER_NAME ? userKey : p.name}
                 leaderPoints={leader.points}
                 isYou={p.name === DEMO_USER_NAME}
                 expanded={expanded.has(p.rank)}

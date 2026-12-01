@@ -144,6 +144,26 @@ export const IconUserCircle = () => (
     <path d="M18 20a6 6 0 0 0-12 0" />
   </Svg>
 )
+/** Sun (shown in dark mode — tap to go light). */
+export const IconSun = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2" />
+    <path d="M12 20v2" />
+    <path d="m4.93 4.93 1.41 1.41" />
+    <path d="m17.66 17.66 1.41 1.41" />
+    <path d="M2 12h2" />
+    <path d="M20 12h2" />
+    <path d="m6.34 17.66-1.41 1.41" />
+    <path d="m19.07 4.93-1.41 1.41" />
+  </Svg>
+)
+/** Moon (shown in light mode — tap to go dark). */
+export const IconMoon = () => (
+  <Svg>
+    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+  </Svg>
+)
 /** Google "G" mark (single-colour, official shape) for the sign-in button. */
 export const IconGoogleG = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="#4285f4" aria-hidden="true" focusable="false">

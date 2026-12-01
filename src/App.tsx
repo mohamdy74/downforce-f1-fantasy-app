@@ -1,7 +1,8 @@
 // Downforce — copy of the 2026 website's design (decided 2026-12-01):
 // smoked-slate #10121a + prism backdrop, F1 red #e30003, gold #ffd230
-// for P1/winner only, Archivo italic 800 uppercase headings, Barlow Semi
-// Condensed tabular data, carbon panels + tower rows, kerb strip under
+// for P1/winner only, Titillium Web Black 900 headings (italic
+// headings render 700 italic — no 900 italic face exists), Titillium
+// body + tabular data, carbon panels + tower rows, kerb strip under
 // the header, start lights on Home, season progress bar. Tabs (website
 // order): Paddock, Predict, Standings, 1v1, Weekend. Profile lives in
 // the header user chip (no avatar circle); Rules in the header menu;
@@ -13,6 +14,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { PluginListenerHandle } from '@capacitor/core'
 import {
+  DEMO_USER_NAME,
   RACES_2027,
   nextRace,
   type Race2027,
@@ -32,6 +34,7 @@ import { Capacitor } from '@capacitor/core'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
 import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
 import { fmtDate, useCountdown } from './lib/utils'
+import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
 import { SCORING_ROWS } from './lib/scoring'
 import { sessionsFor, type PredictMode } from './lib/predict'
@@ -123,6 +126,20 @@ export default function App() {
             : { tab: 'race', section: 'grid-section' }
     setPredictTarget(target)
     setTab('predict')
+  }
+
+  /* --- Theme: dark default, light via the header toggle, persisted
+     in localStorage. main.tsx applies the stored value before React
+     renders, so there is no flash; this state only drives the toggle
+     icon and re-applies on tap. */
+  const [theme, setTheme] = useState<Theme>(() => loadTheme())
+  function handleToggleTheme() {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark'
+      saveTheme(next)
+      applyTheme(next)
+      return next
+    })
   }
 
   /* --- Auth session: restored on start, kept live via onAuthStateChange,
@@ -327,6 +344,12 @@ export default function App() {
      stays the "Sign in" pill. */
   const headerName = customName ?? googleDisplayName(session)
 
+  /* Stable identity key for the avatar colour: the signed-in user's
+     id, else 'local:<custom name>', else the demo persona key. The
+     same key feeds the header circle, the Profile circle, and the
+     Standings/H2H rows, so the user is one colour everywhere. */
+  const userKey = session?.user.id ?? (customName ? `local:${customName}` : DEMO_USER_NAME)
+
   /* On sign-in, the profiles row wins if it has a name (roams across
      devices); otherwise the local name stays. Once per user id — a
      token refresh must not re-fetch or overwrite a just-saved name. */
@@ -374,7 +397,7 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl pb-24 text-ink">
       <a href="#main" className="skip-link">Skip to main content</a>
-      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} onProfile={() => setTab('profile')} onRules={openRules} />
+      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={() => setTab('profile')} onRules={openRules} />
 
       {updateInfo?.available && !updateDismissed && (
         <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-line border-l-4 border-l-f1red bg-surface-elevated px-3 py-3 shadow-elevated" role="status" aria-live="polite">
@@ -420,14 +443,14 @@ export default function App() {
         {visited.has('standings') && (
           <div className={tab === 'standings' ? undefined : 'hidden'}>
             <Suspense fallback={<StandingsSkeleton />}>
-              <StandingsScreen displayName={displayName} />
+              <StandingsScreen displayName={displayName} userKey={userKey} />
             </Suspense>
           </div>
         )}
         {visited.has('h2h') && (
           <div className={tab === 'h2h' ? undefined : 'hidden'}>
             <Suspense fallback={<H2HSkeleton />}>
-              <H2HScreen displayName={displayName} />
+              <H2HScreen displayName={displayName} userKey={userKey} />
             </Suspense>
           </div>
         )}
@@ -452,6 +475,7 @@ export default function App() {
                 session={session}
                 sessionLoading={sessionLoading}
                 displayName={displayName}
+                identityKey={userKey}
                 customName={customName}
                 onSaveDisplayName={(name) => handleSaveDisplayName(name)}
                 signingIn={signingIn}
