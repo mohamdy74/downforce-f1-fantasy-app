@@ -6,9 +6,21 @@
          stays as the in-app logo, untouched). -->
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Theme before first paint: the stored choice (dark default)
+         sets the `light` class and the page background here, so a
+         light-mode user never sees a dark flash (and vice versa).
+         main.tsx re-applies the same value after mount. -->
+    <script>
+      try {
+        if (localStorage.getItem('downforce:theme') === 'light') {
+          document.documentElement.classList.add('light');
+          document.documentElement.style.background = '#faf9f6';
+        }
+      } catch (e) {}
+    </script>
     <!-- First paint is dark even before the stylesheet loads, so cold
          launch never flashes white. -->
-    <style>html,body{background:#10121a}</style>
+    <style>html,body{background:#10121a}html.light,html.light body{background:#faf9f6}</style>
     <meta name="theme-color" content="#10121a" />
     <meta name="description" content="Downforce F1 Fantasy — 2027 Formula 1 Fantasy & Prediction League. Predict the Top 10, pole, fastest lap and DNFs." />
     <title>Downforce F1 Fantasy — 2027</title>

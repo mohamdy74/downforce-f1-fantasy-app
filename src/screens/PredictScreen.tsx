@@ -48,7 +48,7 @@ function ActionBanner({ picked, total, poleName, headline, sub, onJump }: {
   return (
     <div
       className="carbon-panel overflow-hidden p-3.5"
-      style={{ borderColor: 'color-mix(in srgb, var(--color-f1red) 45%, rgba(255, 255, 255, 0.14))' }}
+      style={{ borderColor: 'color-mix(in srgb, var(--color-f1red) 45%, var(--color-line))' }}
     >
       <div className="flex flex-col gap-3">
         <div className="min-w-0 flex-1">

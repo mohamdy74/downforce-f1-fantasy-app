@@ -95,13 +95,162 @@ const OUTLINES: Record<string, string> = {
 /** Generic loop used only if a circuit has no outline yet. */
 const FALLBACK = 'M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z'
 
-/** The start/finish point is the traced path's origin: the source
-    track-map SVGs draw the circuit from the start/finish line. */
-function startPoint(d: string): { x: number; y: number } | null {
-  const m = /^M\s*([0-9.]+)\s+([0-9.]+)/.exec(d)
-  if (!m) return null
-  return { x: Number(m[1]), y: Number(m[2]) }
+/** TRACK OUTLINE v3 (2026-12-01) — explicit turn + sector data.
+    The v2 curvature heuristic misnumbered turns (Bahrain T10/T13/T14
+    proven wrong vs the official F1 map; Las Vegas's trace ran the
+    wrong way round). Turn positions now come from the source
+    circuit-map SVGs themselves: each map's printed turn numbers were
+    mapped onto the trace (nearest-point arc fraction), so the
+    numbering follows the true lap direction from the start/finish
+    line. Sector boundaries come from the SVGs' sector colours where
+    the map prints them, else the midpoint in arc between the last
+    turn of one sector and the first turn of the next (turn ranges
+    from the FIA/official circuit maps). Never invented: Madrid's
+    sectors are from race-report section descriptions (medium
+    confidence, flagged in the report); Las Vegas sectors are
+    pickyourpacef1's reading of the official F1 map. */
+// Arc fraction of each turn apex, in TRUE LAP ORDER (f = 0 at the
+// trace origin; arrays wrap where the origin falls mid-lap, e.g.
+// Melbourne T1@0.974 then T2@0.013). Fixes applied on top of the
+// raw SVG extraction: Istanbul T7 = 0.43 (westernmost point — the
+// extracted 0.714 was a nearest-point artifact on a parallel
+// straight); Shanghai T3 = 0.13 (extracted 0.026 was the same
+// artifact); Spa drops the SVG's extra Raidillon/Kemmel numbers and
+// adds the 2nd Pouhon apex (official 19, not the SVG's 20);
+// Spielberg T1 = 0.151 (the SVG prints no T1 marker — the Niki
+// Lauda Kurve, sharpest vertex after the origin); Singapore T2/T3
+// swapped to monotonic; Las Vegas T3/T4, T7/T8 and T14/T15 swapped
+// to monotonic after reversal.
+const TURN_FRACS: Record<string, number[]> = {
+  Sakhir: [0.067, 0.098, 0.12, 0.221, 0.286, 0.308, 0.33, 0.388, 0.439, 0.474, 0.582, 0.647, 0.724, 0.847, 0.891],
+  Jeddah: [0.082, 0.101, 0.114, 0.166, 0.183, 0.21, 0.23, 0.243, 0.266, 0.283, 0.295, 0.309, 0.409, 0.455, 0.488, 0.503, 0.516, 0.535, 0.579, 0.612, 0.657, 0.697, 0.713, 0.735, 0.776, 0.844, 0.888],
+  Melbourne: [0.974, 0.013, 0.112, 0.15, 0.192, 0.256, 0.293, 0.33, 0.386, 0.444, 0.537, 0.595, 0.728, 0.766],
+  Suzuka: [0.109, 0.136, 0.183, 0.205, 0.233, 0.261, 0.302, 0.387, 0.414, 0.47, 0.494, 0.579, 0.648, 0.676, 0.855, 0.92, 0.923, 0.953],
+  Shanghai: [0.059, 0.102, 0.13, 0.158, 0.213, 0.255, 0.353, 0.41, 0.439, 0.478, 0.526, 0.561, 0.605, 0.866, 0.874, 0.912],
+  Miami: [0.081, 0.103, 0.117, 0.216, 0.271, 0.306, 0.313, 0.355, 0.418, 0.466, 0.587, 0.61, 0.63, 0.639, 0.647, 0.668, 0.917, 0.94, 0.978],
+  'Montréal': [0.166, 0.221, 0.254, 0.271, 0.326, 0.376, 0.401, 0.549, 0.566, 0.707, 0.739, 0.818, 0.983, 0.992],
+  Monaco: [0.118, 0.21, 0.281, 0.316, 0.42, 0.433, 0.48, 0.535, 0.579, 0.666, 0.699, 0.761, 0.821, 0.827, 0.864, 0.894, 0.931, 0.958, 0.974],
+  'Portimão': [0.0, 0.034, 0.065, 0.185, 0.239, 0.287, 0.323, 0.403, 0.445, 0.471, 0.515, 0.562, 0.618, 0.714, 0.967],
+  Silverstone: [0.038, 0.132, 0.147, 0.17, 0.198, 0.224, 0.386, 0.461, 0.476, 0.5, 0.587, 0.626, 0.661, 0.697, 0.735, 0.84, 0.888, 0.949],
+  Spielberg: [0.151, 0.296, 0.364, 0.557, 0.612, 0.677, 0.751, 0.793, 0.924, 0.976],
+  'Spa-Francorchamps': [0.016, 0.105, 0.152, 0.168, 0.344, 0.367, 0.38, 0.42, 0.492, 0.571, 0.59, 0.652, 0.673, 0.702, 0.758, 0.847, 0.897, 0.98, 0.997],
+  Budapest: [0.183, 0.301, 0.346, 0.455, 0.512, 0.584, 0.596, 0.633, 0.666, 0.712, 0.752, 0.863, 0.907, 0.975],
+  Monza: [0.157, 0.167, 0.247, 0.368, 0.378, 0.441, 0.496, 0.681, 0.698, 0.717, 0.889],
+  Madrid: [0.105, 0.116, 0.149, 0.266, 0.305, 0.323, 0.377, 0.392, 0.41, 0.44, 0.468, 0.535, 0.624, 0.67, 0.719, 0.748, 0.761, 0.804, 0.842, 0.906, 0.935, 0.986],
+  Baku: [0.188, 0.246, 0.39, 0.425, 0.482, 0.504, 0.563, 0.592, 0.601, 0.615, 0.619, 0.633, 0.688, 0.721, 0.761, 0.821, 0.857, 0.894, 0.918, 0.984],
+  Istanbul: [0.122, 0.162, 0.26, 0.29, 0.318, 0.335, 0.43, 0.541, 0.688, 0.717, 0.817, 0.948, 0.97, 0.99],
+  Singapore: [0.235, 0.262, 0.274, 0.288, 0.345, 0.433, 0.508, 0.547, 0.598, 0.687, 0.711, 0.712, 0.766, 0.861, 0.921, 0.026, 0.038, 0.085, 0.109],
+  'Mexico City': [0.289, 0.309, 0.323, 0.496, 0.504, 0.538, 0.613, 0.636, 0.66, 0.703, 0.726, 0.857, 0.899, 0.914, 0.922, 0.942, 0.97],
+  'São Paulo': [0.055, 0.083, 0.143, 0.325, 0.361, 0.465, 0.491, 0.521, 0.555, 0.61, 0.669, 0.751, 0.778, 0.828, 0.893],
+  // Post-reversal fractions (the trace is reversed at load, so these
+  // are f' = 1 - f of the extracted values). T14–T17 are the
+  // parallel-Strip/pit-straight chicane — order fixed by sorting.
+  // Las Vegas T7/T8 corrected 2026-12-01: the v3 extraction had T7
+  // at R12 (0.662) and T8 mid-segment (0.673) — proven wrong by turn
+  // handedness (T7 slow LEFT, T8 slow RIGHT, T9 slow LEFT — three
+  // independent guides agree) vs the trace's corner directions
+  // (R11 LEFT, R12 RIGHT, R13 LEFT). T7 = 0.647 (R11, the peak),
+  // T8 = 0.662 (R12, the dip). T9 = 0.679 (R13, the corner) was
+  // already right. This also fixes the reading order: the old
+  // anchors put the 9 badge north of the dip (reading before 8).
+  'Las Vegas': [0.362, 0.373, 0.422, 0.427, 0.576, 0.618, 0.647, 0.662, 0.679, 0.758, 0.808, 0.839, 0.96, 0.14, 0.157, 0.181, 0.303],
+  Lusail: [0.098, 0.151, 0.199, 0.264, 0.311, 0.37, 0.424, 0.474, 0.502, 0.536, 0.579, 0.644, 0.677, 0.734, 0.789, 0.88],
+  'Yas Marina': [0.104, 0.147, 0.19, 0.23, 0.301, 0.532, 0.537, 0.582, 0.739, 0.81, 0.839, 0.858, 0.879, 0.898, 0.962, 0.981],
+  // No source-SVG numbers exist for COTA: mapped from the official
+  // turn locations onto the trace's curvature anchors, with T1 at
+  // the Big Red hairpin (the trace origin, which the v2 heuristic
+  // missed) and the spurious main-straight kink dropped.
+  Austin: [0.0, 0.218, 0.259, 0.273, 0.293, 0.309, 0.35, 0.382, 0.402, 0.445, 0.502, 0.65, 0.698, 0.775, 0.801, 0.815, 0.84, 0.87, 0.888, 0.925],
 }
+
+// Arc fractions where S1 ends and S2 ends (S3 runs from there to the
+// start/finish line). SVG-derived where the source map colours the
+// sectors; otherwise the midpoint in arc between the last turn of
+// one sector and the first turn of the next.
+const SECTOR_ENDS: Record<string, [number, number]> = {
+  // S1/S2 and S2/S3 ends as arc fractions. Sourced from the official
+  // FIA 2026 circuit maps (intermediate-line distances converted to
+  // arc fractions via TURN_FRACS + lap length) for the 13 circuits
+  // below, from the Commons F1-Sectors SVG (Portimão midpoints) and
+  // Group C turn-ranges elsewhere. Cross-checked 2026-12-01 against
+  // the Group A/B research reports: the SVG colour extraction had
+  // put a boundary on the WRONG side of a turn on Melbourne (both),
+  // Shanghai S2/S3, Miami S1/S2, Monaco S2/S3, Portimão (both),
+  // Spielberg S1/S2, Budapest (both) and Madrid S2/S3 — those are
+  // now the FIA positions. Madrid is now SOURCED (was an estimate):
+  // FIA 2026 Madrid map, S1 ends 85 m before T7, S2 ends 40 m
+  // before T16.
+  Sakhir: [0.279, 0.696],
+  Jeddah: [0.343, 0.673],
+  Melbourne: [0.233, 0.359],
+  Suzuka: [0.368, 0.809],
+  Shanghai: [0.227, 0.499],
+  Miami: [0.375, 0.681],
+  'Montréal': [0.342, 0.663],
+  Monaco: [0.402, 0.8],
+  'Portimão': [0.212, 0.458],
+  Silverstone: [0.205, 0.705],
+  Spielberg: [0.325, 0.737],
+  'Spa-Francorchamps': [0.323, 0.751],
+  Budapest: [0.436, 0.775],
+  Monza: [0.328, 0.645],
+  Madrid: [0.361, 0.741],
+  Baku: [0.475, 0.812],
+  Istanbul: [0.383, 0.767],
+  Singapore: [0.528, 0.814],
+  'Mexico City': [0.455, 0.81],
+  'São Paulo': [0.271, 0.702],
+  'Las Vegas': [0.597, 0.824],
+  Lusail: [0.341, 0.612],
+  'Yas Marina': [0.261, 0.71],
+  Austin: [0.33, 0.674],
+}
+
+// Arc fraction of the start/finish line. Midpoint of the main
+// straight (between the last turn and T1) unless the source SVG pins
+// it directly (Sakhir: S1 starts at 0.94). The v2 code drew START at
+// the trace origin, which is NOT the start/finish on Melbourne,
+// Singapore and Las Vegas (and is 6% off on Sakhir).
+const START_FRAC: Record<string, number> = {
+  Sakhir: 0.94,
+  Jeddah: 0.985,
+  Melbourne: 0.87,
+  Suzuka: 0.031,
+  Shanghai: 0.986,
+  Miami: 0.03,
+  'Montréal': 0.079,
+  Monaco: 0.046,
+  'Portimão': 0.984,
+  Silverstone: 0.994,
+  Spielberg: 0.064,
+  'Spa-Francorchamps': 0.007,
+  Budapest: 0.079,
+  Monza: 0.023,
+  Madrid: 0.046,
+  Baku: 0.086,
+  Istanbul: 0.056,
+  Singapore: 0.172,
+  'Mexico City': 0.13,
+  'São Paulo': 0.974,
+  'Las Vegas': 0.333,
+  Lusail: 0.989,
+  'Yas Marina': 0.043,
+  Austin: 0.963,
+}
+
+/** Sector palette (v3): three design-system tokens that read clearly
+    on the dark track bg and stay distinct from each other, from white
+    and from gold (gold stays P1/winner-only) and from the brand red
+    (red stays the START marker, so the dot + label stay legible on
+    every sector). S1 blue, S2 green, S3 orange. */
+const SECTOR_COLORS = ['#0099e0', '#20c45f', '#ff8918'] as const
+
+/** The one reversed trace: Las Vegas's polyline runs clockwise on
+    screen while the real lap is anti-clockwise, so its numbering was
+    exactly mirrored (app T1 sat where real T17 is). Reversed at load
+    (origin kept) — TURN_FRACS / SECTOR_ENDS / START_FRAC above are
+    already in the reversed frame. */
+const REVERSED_TRACE = new Set(['Las Vegas'])
 
 type Pt = { x: number; y: number }
 
@@ -175,6 +324,252 @@ function vertexOut(pts: Pt[], i: number): Pt {
   return unit(ox, oy)
 }
 
+/** Arc-length table for a closed polyline (v3 helpers). */
+function arcTable(pts: Pt[]): { cum: number[]; total: number } {
+  const cum: number[] = [0]
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!
+    const b = pts[(i + 1) % pts.length]!
+    cum.push(cum[i]! + Math.hypot(b.x - a.x, b.y - a.y))
+  }
+  return { cum, total: cum[pts.length]! }
+}
+
+/** Point + unit tangent at arc length s (wraps around the lap). */
+function pointAtArc(pts: Pt[], cum: number[], total: number, s: number): { p: Pt; u: Pt } {
+  const t = ((s % total) + total) % total
+  for (let i = 0; i < pts.length; i++) {
+    if (t >= cum[i]! && t <= cum[i + 1]!) {
+      const a = pts[i]!
+      const b = pts[(i + 1) % pts.length]!
+      const len = cum[i + 1]! - cum[i]!
+      const f = len === 0 ? 0 : (t - cum[i]!) / len
+      return { p: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }, u: unit(b.x - a.x, b.y - a.y) }
+    }
+  }
+  return { p: pts[0]!, u: unit(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y) }
+}
+
+/** Point at arc fraction f (0..1, wraps). */
+function pointAtFrac(pts: Pt[], f: number): Pt {
+  const { cum, total } = arcTable(pts)
+  return pointAtArc(pts, cum, total, f * total).p
+}
+
+/** Points along the closed trace from arc fraction f0 to f1 (going
+    forward, wrapping past 1.0). Endpoints are interpolated; the
+    vertices strictly between them are included. One sector's
+    coloured segment. */
+function arcSlice(pts: Pt[], f0: number, f1: number): Pt[] {
+  const { cum, total } = arcTable(pts)
+  const s0 = (((f0 % 1) + 1) % 1) * total
+  let s1 = (((f1 % 1) + 1) % 1) * total
+  if (s1 <= s0) s1 += total
+  const out: Pt[] = [pointAtArc(pts, cum, total, s0).p]
+  // Vertices in lap order starting just after s0: first the suffix
+  // (cum > s0), then the prefix (cum <= s0, next lap). The old
+  // version missed the prefix when s0 fell past the last vertex.
+  let j = pts.length
+  for (let i = 0; i < pts.length; i++) if (cum[i]! > s0) { j = i; break }
+  const order: number[] = []
+  for (let i = j; i < pts.length; i++) order.push(i)
+  for (let i = 0; i < j; i++) order.push(i)
+  for (const i of order) {
+    let s = cum[i]!
+    if (i < j) s += total
+    if (s <= s0 || s >= s1) continue
+    out.push(pts[i]!)
+  }
+  out.push(pointAtArc(pts, cum, total, s1).p)
+  return out
+}
+
+function pointsToOpenD(pts: Pt[]): string {
+  const r = (n: number) => Math.round(n * 10) / 10
+  return `M ${r(pts[0]!.x)} ${r(pts[0]!.y)}` + pts.slice(1).map((p) => ` L ${r(p.x)} ${r(p.y)}`).join('')
+}
+
+/** Per-turn outward-vector overrides (v3.1, Las Vegas only).
+    The nearest-vertex bisector is wrong for kinks that sit on a
+    long straight: at R8 (the exit of the T2–T4 zigzag onto Koval)
+    it points south-east, into the loop's infield, so T3/T4 landed
+    in the mid-right void instead of above the Koval straight where
+    the official map puts them. The override is the outside of the
+    loop at that anchor (north, above Koval). Anchors themselves
+    are NOT moved — only the direction the label is placed in. */
+const LABEL_OUT_OVERRIDE: Record<string, Partial<Record<number, Pt>>> = {
+  'Las Vegas': {
+    3: { x: 0, y: -1 },
+    4: { x: 0, y: -1 },
+  },
+}
+
+/** Per-circuit placer scoring tuning (v3.1, Las Vegas only).
+    Defaults (every other circuit): sideWeight 10, expansionWeight 8.
+    Vegas is a rounded rectangle, so the correct spot for most
+    labels lies OUTSIDE the track's bounding box (T1 north of the
+    hairpin, T12 west of Sands, T17 east of Harmon, T13–T15 south
+    of the Strip) — the default expansion penalty (+8/unit) made
+    those spots lose to infield spots, and the +10 inside-side
+    penalty was too weak to stop it. For Vegas the viewBox cap
+    (10) still bounds expansion; correctness (staying on the
+    outward side, tight to the line) dominates the score. */
+const LABEL_TUNING: Record<string, { sideWeight: number; expansionWeight: number }> = {
+  'Las Vegas': { sideWeight: 30, expansionWeight: 0 },
+}
+const DEFAULT_LABEL_TUNING = { sideWeight: 10, expansionWeight: 8 }
+
+/** Explicit label positions (v3.1, Las Vegas only). Two pairs of
+    labels share one ideal spot and the greedy placer can only
+    satisfy one of them — the other gets flung into the void:
+    - T1/T2: both want the patch above the hairpin/zigzag. T1's
+      best spot (81.5,20.3) blocks T2's west spots, so the repair
+      flings T2 14 units away (rd 4.2). Pin T1 NE of the hairpin
+      (88.5,20.0) and T2 lands at (78.4,24.7), tight to its kink.
+    - T15/T16: T16's east label (98.8,74.0) blocks every SE spot
+      for T15 (gap-4 exceeds the expansion cap), so T15 lands
+      inside the loop at (86.3,69.8). Pin T15 SE of its corner
+      (93.3,81.9) and T16 routes to its gap-0.6 spot (99.1,72.4).
+    Anchors are NOT moved — only the label centre. Positions were
+    verified against the real placer (probes in /tmp/vegas-probe2.mjs):
+    both are clean (no track hit), rd <= 1.6, and clear of every
+    neighbour's rect. Overrides are pre-placed before the greedy
+    loop so neighbours route around them, and are never moved by
+    the repair/tightening passes. */
+/** Pinned label positions, verified against the live-DOM badge
+    rects. Pins exist only where the greedy placer provably cannot
+    put the badge tight to its corner (dense clusters, hairpin arms).
+    Pinned labels are never moved by the repair/tightening passes,
+    so a pin must be re-tuned when the badge size changes: the
+    2026-12-01 resize (~20% smaller badges) left the old Vegas T1
+    and Madrid T5 pins floating (rd 3.3 / 4.2), and the new pins
+    below were probed live (probe-pin.mjs) for the smaller badges. */
+const LABEL_POS_OVERRIDE: Record<string, Partial<Record<number, Pt>>> = {
+  // Las Vegas: T1 re-tuned for the smaller badge — (88.5,20.0) left
+  // rd 3.3; (85.5,21.2) is rd 0.9, cd 3.5, outward side, clear of
+  // START and T2 (probe-pin.mjs, 2026-12-01).
+  'Las Vegas': {
+    1: { x: 85.5, y: 21.2 },
+    15: { x: 93.3, y: 81.9 },
+  },
+  // Jeddah: T1 (60.2,44.9) rd 1.0, cd 3.0, outward side — the old
+  // spot was rd 3.5. T22 (61,55.1) rd 0.7, cd 4.5, outward side —
+  // the T1 pin pushed T22 out to rd 5.3, so T22 is pinned back to
+  // its tight spot. T10/T11/T17 have no tight outward spot (the
+  // west cluster is walled in); they stay greedy-placed, still far
+  // — the known Jeddah packing limit.
+  Jeddah: {
+    1: { x: 60.2, y: 44.9 },
+    22: { x: 61, y: 55.1 },
+  },
+  // Shanghai: T1 (46,21.3) rd 0.9, cd 5.5, outward side — the old
+  // spot was rd 4.6 at the spiral entry.
+  Shanghai: {
+    1: { x: 46, y: 21.3 },
+  },
+  // Silverstone: T8 (80.2,73.6) rd 0.7, cd 7.6, outward (east)
+  // side — the old spot was rd 3.8. The north-west candidates are
+  // inside-side and were rejected.
+  Silverstone: {
+    8: { x: 80.2, y: 73.6 },
+  },
+  // Mexico City: T15 (7,32.1) rd 0.7, cd 5.2, outward side — the
+  // old spot was rd 3.4.
+  'Mexico City': {
+    15: { x: 7, y: 32.1 },
+  },
+  // Madrid (sub-turns, 2026-12-01): the official map's 5A marker
+  // needs the south side of the top straight freed — T6 (currently
+  // north, inside-side) and T15 (currently at (49.2,35.5)) both
+  // wall it in. Pin T6 south of its dip (47.5,32) — rd 2.4, now
+  // on its outward side, which also clears T6's inside-side
+  // residual — and T15 1.5 south (49.2,37.0), rd 1.3, still clear
+  // of T16 by 0.6. T5 is pinned at (43.7,29.9) — re-tuned for the
+  // smaller badge (the old (42.7,32.9) left rd 4.2); it stays
+  // SOUTH of the straight so 5A keeps the north side — the S-N-S
+  // stagger around the straight. All verified against the live-DOM
+  // badge rects (probe /tmp/madrid-probe.mjs, probe-pin.mjs).
+  Madrid: {
+    5: { x: 43.7, y: 29.9 },
+    6: { x: 47.5, y: 32.0 },
+    15: { x: 49.2, y: 37.0 },
+  },
+}
+
+/** Sub-turn markers (Madrid only). The official F1 map prints 24
+    numbered markers for 22 turns: 5A (the next dip/kink east of T5
+    on the top straight) and 20A (bottom of the final U-turn).
+    Arc fractions sit between the neighbouring turns (T5 0.305 /
+    T6 0.323, T20 0.906 / T21 0.935). Rendered like the other badges
+    ("5A"/"20A") but NOT counted in the 22-turn total — TURN_FRACS
+    and tracks2027.ts `turns: 22` stay unchanged. Placed after the
+    main labels so the 1..22 layout is untouched; kept in a separate
+    array so the START-repair pass (which indexes the main anchors)
+    never touches them. */
+const SUB_TURNS: Record<string, { frac: number; text: string }[]> = {
+  Madrid: [
+    { frac: 0.314, text: '5A' },
+    { frac: 0.92, text: '20A' },
+  ],
+}
+
+/** Explicit sub-turn positions (Madrid only). The greedy placer
+    cannot fit 5A at full size: the south side of the top straight
+    is walled in by T5's badge (west), T15's badge (south-east)
+    and the line itself — the free window is empty — and the north
+    side is blocked by T6/T7. With T6 pinned south and T15 pinned
+    1.5 south (see LABEL_POS_OVERRIDE), 5A pins north of its dip
+    (48.5,23.0), on the official map's side (just east of T5,
+    above the straight), rd 1.3, clear of T7 by 1.0. 20A pins
+    below the final U-turn (26.0,80.0), at the official marker
+    position (bottom of the U-turn), rd 1.8, clear of T22 by 2.8
+    and of T21 by 1.6. Both verified against the live-DOM badge
+    rects (probe /tmp/madrid-probe.mjs). */
+const SUB_TURN_POS_OVERRIDE: Record<string, Partial<Record<string, Pt>>> = {
+  Madrid: {
+    '5A': { x: 48.5, y: 23.0 },
+    '20A': { x: 26.0, y: 80.0 },
+  },
+}
+
+/** Turn anchors from the explicit v3 fractions (TURN_FRACS): the
+    point on the trace at each turn's arc fraction, in lap order,
+    with the outward vector from the nearest trace vertex (falling
+    back to the perpendicular away from the centroid where the
+    nearest vertex is nearly straight). Replaces the curvature
+    heuristic, which misnumbered turns. */
+function explicitAnchors(pts: Pt[], fracs: number[], circuit?: string): Anchor[] {
+  const n = pts.length
+  if (fracs.length === 0 || n < 3) return []
+  const { cum, total } = arcTable(pts)
+  const centroid = { x: pts.reduce((s, p) => s + p.x, 0) / n, y: pts.reduce((s, p) => s + p.y, 0) / n }
+  const outOverride = circuit ? LABEL_OUT_OVERRIDE[circuit] : undefined
+  return fracs.map((f, k) => {
+    const s = f * total
+    const { p, u } = pointAtArc(pts, cum, total, s)
+    let bi = 0, bd = Infinity
+    for (let i = 0; i < n; i++) {
+      let d = Math.abs(cum[i]! - s)
+      if (d > total / 2) d = total - d
+      if (d < bd) { bd = d; bi = i }
+    }
+    const p0 = pts[(bi - 1 + n) % n]!, c0 = pts[bi]!, q0 = pts[(bi + 1) % n]!
+    const v1 = unit(c0.x - p0.x, c0.y - p0.y), v2 = unit(q0.x - c0.x, q0.y - c0.y)
+    const turn = Math.abs((Math.atan2(v1.x * v2.y - v1.y * v2.x, v1.x * v2.x + v1.y * v2.y) * 180) / Math.PI)
+    let out = vertexOut(pts, bi)
+    if (turn < 15) {
+      const perp = { x: -u.y, y: u.x }
+      const dx = p.x - centroid.x, dy = p.y - centroid.y
+      out = perp.x * dx + perp.y * dy >= 0 ? perp : { x: -perp.x, y: -perp.y }
+    }
+    // Per-turn outward override (Las Vegas T3/T4): the computed
+    // bisector points infield at that kink — see LABEL_OUT_OVERRIDE.
+    const over = outOverride?.[k + 1]
+    if (over) out = over
+    return { p, out }
+  })
+}
+
 /** Turn anchors: points on the trace where the T1..Tn labels sit, in
     lap order from the start line, each with its outward vector.
     Candidates are trace vertices with a real direction change
@@ -184,7 +579,10 @@ function vertexOut(pts: Pt[], i: number): Pt {
     official count. Where the trace is too coarse for the official
     count (Jeddah/Baku/Vegas), the longest arc gaps are split at
     their midpoints. */
-function turnAnchors(pts: Pt[], turns: number): Anchor[] {
+/** v2 curvature heuristic — kept only as a fallback for circuits
+    with no TURN_FRACS entry (none of the 24). The v3 path uses
+    explicitAnchors above. */
+function curvatureAnchors(pts: Pt[], turns: number): Anchor[] {
   const n = pts.length
   if (turns <= 0 || n < 3) return []
   const ang: number[] = []
@@ -323,28 +721,48 @@ function distToPath(p: Pt, drawn: Pt[]): number {
 
 type Rect = [number, number, number, number]
 
-/** Turn-label text box (Barlow Semi Condensed bold). Calibrated
+/** Turn-label text box (Titillium Web bold). Calibrated
     against rendered sizes with ~30% safety (see turnLabelBox), so
     the collision check matches the rendered box — an underestimate
     let Jeddah's T24/T25/T26 and Monaco's T11/T12 overlap on screen,
     while the old 0.70em estimate was ~70% too wide and starved the
-    placement search. Font size scales with density: 27+ turns → 3.0,
-    20+ → 3.4, 18+ → 3.8, else 4.5. */
+    placement search. Font size scales with density: 27+ turns → 2.2,
+    20+ → 2.5, 18+ → 2.8, else 3.4. Badges were shrunk ~20% (user
+    request, 2026-12-01: smaller number + circle, still readable at
+    390px phone width) — the dense tiers shrink least, because
+    Jeddah's digits are already at the readability floor. */
 function turnLabelFontSize(turns: number): number {
-  if (turns >= 24) return 3.0
-  if (turns >= 20) return 3.4
-  if (turns >= 18) return 3.8
-  return 4.5
+  if (turns >= 24) return 2.2
+  if (turns >= 20) return 2.5
+  if (turns >= 18) return 2.8
+  return 3.4
+}
+/** Per-circuit font-size override: Yas Marina has only 16 turns,
+    but T6/T7 sit 0.005 of the lap apart and T12–T15 pack four
+    turns into 0.10 of the lap — it needs the 18-turn size or the
+    badges overlap. */
+const TURN_FS_OVERRIDE: Record<string, number> = {
+  'Yas Marina': 2.8,
+}
+/** Halo margin around the drawn circle, in viewBox units: the
+    collision box is the circle's bounding square plus this halo, so
+    the check matches the drawn badge. Kept in one place — the render
+    below subtracts the same halo to get the circle radius. */
+const BADGE_HALO = 0.8
+/** Diameter of a turn-number circle (v3: numbers sit in small
+    circles like the official F1 map, not bare "T1" text). The box
+    is the circle's bounding square plus the halo margin, so the
+    collision check matches the drawn badge. `text` is just the
+    number ("1".."27"). Kept tight — Jeddah's 27 circles only pack
+    if the badge hugs the number. Factors shrunk with the 2026-12-01
+    badge resize (1.35/1.75 → 1.25/1.65): the digit keeps ~0.3em of
+    air on each side, no less, or the number touches the ring. */
+function turnCircleD(text: string, fs: number): number {
+  return (text.length === 1 ? 1.25 : 1.65) * fs + BADGE_HALO
 }
 function turnLabelBox(cx: number, cy: number, text: string, fs: number): Rect {
-  // Calibrated 2026-12-01 against rendered sizes (Jeddah fs 3.0:
-  // "T27" renders 5.51×3.74; Bahrain fs 4.5: 6.98×5.54): per-char
-  // 0.62em + letterSpacing, plus ~30% safety and the halo margin.
-  // The old 0.70em + 1.8 padding overestimated width by ~70%, which
-  // starved the placement search and pushed labels far from the line.
-  const w = text.length * (fs * 0.62 + 0.25) + 1.2
-  const h = fs * 1.3 + 1.0
-  return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]
+  const d = turnCircleD(text, fs)
+  return [cx - d / 2, cy - d / 2, cx + d / 2, cy + d / 2]
 }
 
 function rectsOverlap(a: Rect, b: Rect, m = 0.5): boolean {
@@ -374,7 +792,7 @@ function placeTurnLabel(
   placed: Rect[],
   bounds: { minX: number; maxX: number; minY: number; maxY: number },
   fs: number,
-  radii: number[] = [3, 4.5, 6, 8],
+  radii: number[] = [2.4, 3.6, 5.4, 8],
   cap: number = LABEL_EXPANSION_CAP,
   /** Weight of the label-centre-to-path distance in the score (0 =
       off). Only the post-START repair uses it: when a label must
@@ -382,12 +800,20 @@ function placeTurnLabel(
       to the line (e.g. along the straight) over one floating in the
       infield. */
   pathWeight = 0,
+  /** Per-circuit score weights (defaults keep every other circuit
+      byte-identical). sideWeight prices landing across the line
+      from the anchor's outward side; expansionWeight prices
+      growing the viewBox past the track bounds. Las Vegas sets
+      sideWeight 30 / expansionWeight 0 (see LABEL_TUNING): on a
+      rounded-rectangle street circuit the correct spots sit
+      outside the bounds, so expansion must not outvote side. */
+  sideWeight = 10,
+  expansionWeight = 8,
 ): { x: number; y: number; rect: Rect } {
-  // Label box dims (same calibration as turnLabelBox).
-  const w = text.length * (fs * 0.62 + 0.25) + 1.2
-  const h = fs * 1.3 + 1.0
-  const hw = w / 2
-  const hh = h / 2
+  // Label box dims: the v3 number circle's bounding square.
+  const d = turnCircleD(text, fs)
+  const hw = d / 2
+  const hh = d / 2
   // Support function of the axis-aligned box: how far the centre
   // must sit along a direction for the near edge to reach a gap.
   const halfExtent = (dx: number, dy: number) => hw * Math.abs(dx) + hh * Math.abs(dy)
@@ -438,12 +864,12 @@ function placeTurnLabel(
     const vdy = cy - anchor.p.y
     const cd = Math.hypot(vdx, vdy)
     // Inside of the corner (across the line from the apex): costs
-    // +10 — worth it only when the outside is much farther away
-    // (a far-outside label reads worse than an adjacent inside one;
-    // the hairpin arms leave no outside room at all).
+    // sideWeight — worth it only when the outside is much farther
+    // away (a far-outside label reads worse than an adjacent inside
+    // one; the hairpin arms leave no outside room at all).
     const side = (vdx * anchor.out.x + vdy * anchor.out.y) / (cd || 1) < -0.1 ? 1 : 0
     const pathDist = pathWeight > 0 ? distToPath({ x: cx, y: cy }, drawn) : 0
-    const score = hits * 100 + overlap * 50 + expansion * 8 + rd * 3 + cd * 2 + side * 10 + pathDist * pathWeight
+    const score = hits * 100 + overlap * 50 + expansion * expansionWeight + rd * 3 + cd * 2 + side * sideWeight + pathDist * pathWeight
     const spot = { x: cx, y: cy, rect, score }
     if (!fallback || score < fallback.score) fallback = spot
     if (hits === 0 && overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = spot
@@ -475,17 +901,17 @@ function tightCount(
   bounds: { minX: number; maxX: number; minY: number; maxY: number },
   turnFs: number,
 ): number {
-  const w = 3 * (turnFs * 0.62 + 0.25) + 1.2
-  const h = turnFs * 1.3 + 1.0
-  const hw = w / 2
-  const hh = h / 2
+  // Worst-case circle box (2-digit number, e.g. "27").
+  const d = turnCircleD('27', turnFs)
+  const hw = d / 2
+  const hh = d / 2
   const halfExtent = (dx: number, dy: number) => hw * Math.abs(dx) + hh * Math.abs(dy)
   const cands: { x: number; y: number }[] = []
   for (const gap of [0.6, 1.2, 2.5]) {
     const D = halfExtent(a.out.x, a.out.y) + gap
     cands.push({ x: a.p.x + a.out.x * D, y: a.p.y + a.out.y * D })
   }
-  for (const D of [3, 4.5]) {
+  for (const D of [2.4, 3.6]) {
     for (let k = 0; k < 24; k++) {
       const ang = (k * Math.PI) / 12
       cands.push({ x: a.p.x + Math.cos(ang) * D, y: a.p.y + Math.sin(ang) * D })
@@ -524,11 +950,29 @@ function placeAllTurns(
   bounds: { minX: number; maxX: number; minY: number; maxY: number },
   turnFs: number,
   order: number[],
+  sideWeight = 10,
+  expansionWeight = 8,
+  circuit?: string,
 ): { spots: Spot[]; score: number } {
   const placed: Rect[] = [...basePlaced]
   const spots: Spot[] = new Array(anchors.length)
+  // Explicit positions (LABEL_POS_OVERRIDE) are pinned first so
+  // the greedy loop routes the neighbours around them; pinned
+  // labels are never moved by the repair/tightening passes.
+  const posOverride = circuit ? LABEL_POS_OVERRIDE[circuit] : undefined
+  const isPinned = (k: number) => posOverride !== undefined && posOverride[k + 1] !== undefined
+  if (posOverride) {
+    for (const [turn, p] of Object.entries(posOverride)) {
+      const k = Number(turn) - 1
+      if (k < 0 || k >= anchors.length || p === undefined) continue
+      const rect = turnLabelBox(p.x, p.y, turn, turnFs)
+      spots[k] = { x: p.x, y: p.y, rect }
+      placed.push(rect)
+    }
+  }
   for (const k of order) {
-    const spot = placeTurnLabel(anchors[k]!, `T${k + 1}`, drawn, samples, placed, bounds, turnFs)
+    if (isPinned(k)) continue
+    const spot = placeTurnLabel(anchors[k]!, `${k + 1}`, drawn, samples, placed, bounds, turnFs, undefined, undefined, 0, sideWeight, expansionWeight)
     spots[k] = spot
     placed.push(spot.rect)
   }
@@ -537,11 +981,12 @@ function placeAllTurns(
   for (let pass = 0; pass < 6; pass++) {
     let moved = false
     for (let k = 0; k < spots.length; k++) {
+      if (isPinned(k)) continue
       const spot = spots[k]!
       const others = placed.filter((r) => r !== spot.rect)
       const overlapNow = others.filter((r) => rectsOverlap(spot.rect, r)).length
       if (overlapNow === 0) continue
-      const next = placeTurnLabel(anchors[k]!, `T${k + 1}`, drawn, samples, others, bounds, turnFs, [3, 4.5, 6, 8, 11, 14], 14)
+      const next = placeTurnLabel(anchors[k]!, `${k + 1}`, drawn, samples, others, bounds, turnFs, [3, 4.5, 6, 8, 11, 14], 14, 0, sideWeight, expansionWeight)
       const overlapNext = others.filter((r) => rectsOverlap(next.rect, r)).length
       if (overlapNext < overlapNow) {
         placed[placed.indexOf(spot.rect)] = next.rect
@@ -571,10 +1016,11 @@ function placeAllTurns(
       return db - da
     })
     for (const k of tightOrder) {
+      if (isPinned(k)) continue
       const spot = spots[k]!
       const others = placed.filter((r) => r !== spot.rect)
       const cdNow = Math.hypot(spot.x - anchors[k]!.p.x, spot.y - anchors[k]!.p.y)
-      const next = placeTurnLabel(anchors[k]!, `T${k + 1}`, drawn, samples, others, bounds, turnFs)
+      const next = placeTurnLabel(anchors[k]!, `${k + 1}`, drawn, samples, others, bounds, turnFs, undefined, undefined, 0, sideWeight, expansionWeight)
       const cdNext = Math.hypot(next.x - anchors[k]!.p.x, next.y - anchors[k]!.p.y)
       const overlapNext = others.filter((r) => rectsOverlap(next.rect, r)).length
       if (rectHits(next.rect) === 0 && overlapNext === 0 && cdNext < cdNow - 0.5) {
@@ -592,7 +1038,7 @@ function placeAllTurns(
     const rd = rectToSamplesDist(s.rect, samples)
     const cd = Math.hypot(s.x - a.p.x, s.y - a.p.y)
     const side = ((s.x - a.p.x) * a.out.x + (s.y - a.p.y) * a.out.y) / (cd || 1) < -0.1 ? 1 : 0
-    score += rd * 3 + cd * 2 + side * 10
+    score += rd * 3 + cd * 2 + side * sideWeight
     if (rd > 3) score += 1000
     if (cd > 8) score += 300
   }
@@ -691,6 +1137,60 @@ function segHitsRect(a: Pt, b: Pt, rx0: number, ry0: number, rx1: number, ry1: n
   return edges.some(([c, d]) => segmentsIntersect(a, b, c, d))
 }
 
+/** Mid-arc fraction between f0 and f1 going forward (wraps). */
+function midArc(f0: number, f1: number): number {
+  let d = f1 - f0
+  if (d <= 0) d += 1
+  return (((f0 + d / 2) % 1) + 1) % 1
+}
+
+/** Sector label ("S1"/"S2"/"S3") at a sector's mid-arc point, in the
+    sector's colour with a dark halo. Tries the outward direction
+    (away from the track centroid) first, then 8 directions at a few
+    radii; returns the first spot clear of the track and of placed
+    labels. Detail view only. */
+const SECTOR_FS = 4
+function sectorLabelBox(cx: number, cy: number): Rect {
+  const w = 2 * (SECTOR_FS * 0.62 + 0.25) + 1.2
+  const h = SECTOR_FS * 1.3 + 1.0
+  return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]
+}
+function placeSectorLabel(
+  mid: Pt,
+  out: Pt,
+  drawn: Pt[],
+  placed: Rect[],
+  bounds: { minX: number; maxX: number; minY: number; maxY: number },
+): { x: number; y: number; rect: Rect } {
+  const cands: { x: number; y: number }[] = []
+  for (const D of [6, 9, 12]) cands.push({ x: mid.x + out.x * D, y: mid.y + out.y * D })
+  for (const D of [8, 11]) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4
+      cands.push({ x: mid.x + Math.cos(a) * D, y: mid.y + Math.sin(a) * D })
+    }
+  }
+  let fallback: { x: number; y: number; rect: Rect; score: number } | null = null
+  for (const { x: cx, y: cy } of cands) {
+    const rect = sectorLabelBox(cx, cy)
+    const expansion = Math.max(0, bounds.minX - rect[0], rect[2] - bounds.maxX, bounds.minY - rect[1], rect[3] - bounds.maxY)
+    if (expansion > 10) continue
+    let hits = 0
+    for (let i = 0; i < drawn.length; i++) {
+      const a = drawn[i]!
+      const b = drawn[(i + 1) % drawn.length]!
+      if (segHitsRect(a, b, rect[0] - 0.5, rect[1] - 0.5, rect[2] + 0.5, rect[3] + 0.5)) { hits++; break }
+    }
+    const overlap = placed.some((r) => rectsOverlap(rect, r)) ? 1 : 0
+    const cd = Math.hypot(cx - mid.x, cy - mid.y)
+    const score = hits * 100 + overlap * 50 + expansion * 8 + cd * 2
+    const spot = { x: cx, y: cy, rect, score }
+    if (!fallback || score < fallback.score) fallback = spot
+    if (hits === 0 && overlap === 0) return spot
+  }
+  return fallback ?? { x: mid.x + out.x * 6, y: mid.y + out.y * 6, rect: sectorLabelBox(mid.x + out.x * 6, mid.y + out.y * 6) }
+}
+
 export function TrackOutline({ circuit, showStart = false, showTurns = false, turns = 0, className = 'h-11 w-11', strokeWidth = 5 }: {
   /** Must match the `circuit` field in season2027.ts. */
   circuit: string
@@ -706,14 +1206,39 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
   strokeWidth?: number
 }) {
   const d = OUTLINES[circuit] ?? FALLBACK
-  const pts = parsePolyline(d)
+  let pts = parsePolyline(d)
+  // Las Vegas: the trace runs the wrong way round — reverse it at
+  // load (origin kept) so TURN_FRACS / SECTOR_ENDS / START_FRAC,
+  // which are already in the reversed frame, line up.
+  if (pts && REVERSED_TRACE.has(circuit)) pts = [pts[0]!, ...pts.slice(1).reverse()]
+  const fracs = TURN_FRACS[circuit]
+  const sectorEnds = SECTOR_ENDS[circuit]
+  const startFrac = START_FRAC[circuit]
+  const turnCount = fracs ? fracs.length : turns
   const rawD = pts ? pointsToD(pts) : d
-  const start = showStart ? startPoint(d) : null
-  const turnFs = turnLabelFontSize(turns)
-  // The path origin sits mid-straight (start/finish line), so the two
-  // edges meeting there are nearly collinear and the dot sits on the
-  // line. The START dot scales with the line so it stays visible on
-  // the thinnest tracks.
+  // START sits at the start/finish line (START_FRAC), NOT at the
+  // trace origin — the origin is mid-straight on some circuits and
+  // nowhere near the line on others (Melbourne, Singapore, Vegas).
+  const start = showStart && pts && startFrac !== undefined ? pointAtFrac(pts, startFrac) : null
+  const turnFs = TURN_FS_OVERRIDE[circuit] ?? turnLabelFontSize(turnCount)
+  // Per-circuit placer tuning (Las Vegas only — see LABEL_TUNING).
+  const labelTuning = LABEL_TUNING[circuit] ?? DEFAULT_LABEL_TUNING
+  // Sector segments (detail + thumbnails): S1 [S/F, b1], S2 [b1, b2],
+  // S3 [b2, S/F]. A circuit with no sector data keeps the single
+  // white outline (never faked thirds).
+  const sectorSegs: { d: string; color: string }[] = []
+  if (pts && sectorEnds && startFrac !== undefined) {
+    const bounds: [number, number][] = [
+      [startFrac, sectorEnds[0]],
+      [sectorEnds[0], sectorEnds[1]],
+      [sectorEnds[1], startFrac],
+    ]
+    bounds.forEach(([f0, f1], i) => {
+      sectorSegs.push({ d: pointsToOpenD(arcSlice(pts!, f0, f1)), color: SECTOR_COLORS[i]! })
+    })
+  }
+  // The START dot scales with the line so it stays visible on the
+  // thinnest tracks.
   const dotR = Math.min(2.8, Math.max(2.0, strokeWidth * 1.1))
   const r1 = (n: number) => Math.round(n * 10) / 10
   // Tight viewBox around the traced points, expanded to contain the
@@ -722,6 +1247,11 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
   let label: { x: number; y: number } | null = null
   let startRect: Rect | null = null
   let turnLabels: { x: number; y: number; text: string; ax: number; ay: number; ox: number; oy: number; rect: Rect }[] = []
+  // Sub-turn markers (Madrid 5A/20A) — rendered with the turn
+  // labels but kept apart so the START-repair pass (which indexes
+  // the main anchors) never touches them.
+  let subTurnLabels: { x: number; y: number; text: string; ax: number; ay: number; ox: number; oy: number; rect: Rect }[] = []
+  let sectorLabels: { x: number; y: number; text: string; color: string; rect: Rect }[] = []
   if (pts) {
     const drawn = pts
     const samples = samplePolyline(drawn)
@@ -741,8 +1271,8 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       // by the dot and took the same space when START went first.
       placed.push([start.x - dotR - 1, start.y - dotR - 1, start.x + dotR + 1, start.y + dotR + 1])
     }
-    if (showTurns && turns > 0) {
-      const anchors = turnAnchors(pts, turns)
+    if (showTurns && turnCount > 0) {
+      const anchors = fracs ? explicitAnchors(pts, fracs, circuit) : curvatureAnchors(pts, turns)
       const bounds = { minX, maxX, minY, maxY }
       // Try several placement orders and keep the best-scoring
       // layout (see placeAllTurns) — greedy packing strands a
@@ -751,19 +1281,72 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       // Single order: most-constrained first. A multi-order search
       // was tried (lap / reverse-lap as well) and did not beat it —
       // it traded fewer far labels for more marginal ones.
-      const spots = placeAllTurns(anchors, drawn, samples, placed, bounds, turnFs, constrainedOrder).spots
+      const spots = placeAllTurns(anchors, drawn, samples, placed, bounds, turnFs, constrainedOrder, labelTuning.sideWeight, labelTuning.expansionWeight, circuit).spots
       for (const spot of spots) placed.push(spot.rect)
       for (let k = 0; k < spots.length; k++) {
         const spot = spots[k]!
         const a = anchors[k]!
         // Anchor + outward vector ride along as data attributes so
         // the verify script can check side + adjacency per label.
-        turnLabels.push({ x: spot.x, y: spot.y, text: `T${k + 1}`, ax: a.p.x, ay: a.p.y, ox: a.out.x, oy: a.out.y, rect: spot.rect })
+        turnLabels.push({ x: spot.x, y: spot.y, text: `${k + 1}`, ax: a.p.x, ay: a.p.y, ox: a.out.x, oy: a.out.y, rect: spot.rect })
         const [x0, y0, x1, y1] = spot.rect
         if (x0 < minX) minX = x0
         if (x1 > maxX) maxX = x1
         if (y0 < minY) minY = y0
         if (y1 > maxY) maxY = y1
+      }
+      // Sub-turn markers (Madrid 5A/20A): placed after the main
+      // labels, against the settled rects, so they dodge the 1..22
+      // badges, the sector labels and START. Same placer, same
+      // badge style — only the text ("5A"/"20A") differs.
+      const subTurns = SUB_TURNS[circuit]
+      if (subTurns && subTurns.length > 0) {
+        const subAnchors = explicitAnchors(pts, subTurns.map((s) => s.frac), circuit)
+        const subPosOverride = SUB_TURN_POS_OVERRIDE[circuit]
+        for (let j = 0; j < subTurns.length; j++) {
+          const st = subTurns[j]!
+          // Pinned sub-turns (Madrid 5A/20A) use their hand-verified
+          // spot; anything else goes through the greedy placer.
+          const pin = subPosOverride?.[st.text]
+          const spot = pin
+            ? { x: pin.x, y: pin.y, rect: turnLabelBox(pin.x, pin.y, st.text, turnFs) }
+            : placeTurnLabel(subAnchors[j]!, st.text, drawn, samples, placed, bounds, turnFs, undefined, undefined, 0, labelTuning.sideWeight, labelTuning.expansionWeight)
+          placed.push(spot.rect)
+          const a = subAnchors[j]!
+          subTurnLabels.push({ x: spot.x, y: spot.y, text: st.text, ax: a.p.x, ay: a.p.y, ox: a.out.x, oy: a.out.y, rect: spot.rect })
+          const [x0, y0, x1, y1] = spot.rect
+          if (x0 < minX) minX = x0
+          if (x1 > maxX) maxX = x1
+          if (y0 < minY) minY = y0
+          if (y1 > maxY) maxY = y1
+        }
+      }
+    }
+    // Sector labels S1/S2/S3 at each sector's mid-arc (detail view
+    // only). Placed after the turn labels so they dodge them, before
+    // START so START can dodge them.
+    if (showTurns && sectorEnds && startFrac !== undefined) {
+      const centroid = { x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length }
+      const { cum, total } = arcTable(pts)
+      const mids: [number, string][] = [
+        [midArc(startFrac, sectorEnds[0]), 'S1'],
+        [midArc(sectorEnds[0], sectorEnds[1]), 'S2'],
+        [midArc(sectorEnds[1], startFrac), 'S3'],
+      ]
+      for (let i = 0; i < 3; i++) {
+        const [f, text] = mids[i]!
+        const { p, u } = pointAtArc(pts, cum, total, f * total)
+        const perp = { x: -u.y, y: u.x }
+        const dx = p.x - centroid.x, dy = p.y - centroid.y
+        const out = perp.x * dx + perp.y * dy >= 0 ? perp : { x: -perp.x, y: -perp.y }
+        const spot = placeSectorLabel(p, out, drawn, placed, { minX, maxX, minY, maxY })
+        sectorLabels.push({ x: spot.x, y: spot.y, text, color: SECTOR_COLORS[i]!, rect: spot.rect })
+        placed.push(spot.rect)
+        const [sx0, sy0, sx1, sy1] = spot.rect
+        if (sx0 < minX) minX = sx0
+        if (sx1 > maxX) maxX = sx1
+        if (sy0 < minY) minY = sy0
+        if (sy1 > maxY) maxY = sy1
       }
     }
     if (start) {
@@ -784,10 +1367,10 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
     // Final repair: START was placed after the turns, so a turn label
     // can still collide with it (the adjacent turn sits right by the
     // dot — Jeddah T27). Move any such label clear of START. Anchors
-    // are recomputed (turnAnchors is pure/deterministic); placed[0]
+    // are recomputed (explicitAnchors is pure/deterministic); placed[0]
     // is the dot rect, so turn k's rect is at placed[1 + k].
-    if (start && startRect && showTurns && turns > 0) {
-      const anchors = turnAnchors(pts, turns)
+    if (start && startRect && showTurns && turnCount > 0) {
+      const anchors = fracs ? explicitAnchors(pts, fracs, circuit) : curvatureAnchors(pts, turns)
       for (let pass = 0; pass < 3; pass++) {
         let moved = false
         for (let k = 0; k < turnLabels.length; k++) {
@@ -801,7 +1384,7 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
           // passes through every candidate — so it must escape
           // further out, along the straight rather than into the
           // infield.
-          const next = placeTurnLabel(anchors[k]!, cur.text, drawn, samples, others, { minX, maxX, minY, maxY }, turnFs, [3, 4.5, 6, 8, 11, 14, 18, 22], 22, 3)
+          const next = placeTurnLabel(anchors[k]!, cur.text, drawn, samples, others, { minX, maxX, minY, maxY }, turnFs, [3, 4.5, 6, 8, 11, 14, 18, 22], 22, 3, labelTuning.sideWeight, labelTuning.expansionWeight)
           if (rectsOverlap(next.rect, startRect)) continue
           turnLabels[k] = { ...cur, x: next.x, y: next.y, rect: next.rect }
           placed[placed.indexOf(cur.rect)] = next.rect
@@ -830,17 +1413,21 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
       aria-hidden="true"
       focusable="false"
     >
-      <path d={rawD} />
+      {sectorSegs.length > 0 ? (
+        sectorSegs.map((s) => <path key={s.color} d={s.d} stroke={s.color} />)
+      ) : (
+        <path d={rawD} />
+      )}
       {start && (
         <g>
-          <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-carbon)" strokeWidth="1.5" />
+          <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-ink)" strokeWidth="1.2" />
           {label && (
             <text
               x={label.x}
               y={label.y}
               textAnchor="middle"
               dominantBaseline="central"
-              fontFamily="'Barlow Semi Condensed', 'Arial Narrow', sans-serif"
+              fontFamily="var(--font-numbers)"
               fontSize={START_FS}
               fontWeight="700"
               letterSpacing="0.5"
@@ -855,28 +1442,53 @@ export function TrackOutline({ circuit, showStart = false, showTurns = false, tu
           )}
         </g>
       )}
-      {turnLabels.map((l) => (
+      {[...turnLabels, ...subTurnLabels].map((l) => {
+        // v3: the number sits in a small dark circle with a thin
+        // white ring (like the official F1 map's numbered circles,
+        // inverted for the dark track bg).
+        const cr = (turnCircleD(l.text, turnFs) - BADGE_HALO) / 2
+        return (
+          <g key={l.text}>
+            <circle cx={l.x} cy={l.y} r={cr} fill="var(--color-carbon)" stroke="var(--color-ink)" strokeWidth="0.9" />
+            <text
+              x={l.x}
+              y={l.y}
+              data-ax={r1(l.ax)}
+              data-ay={r1(l.ay)}
+              data-ox={l.ox.toFixed(2)}
+              data-oy={l.oy.toFixed(2)}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontFamily="var(--font-numbers)"
+              fontSize={turnFs}
+              fontWeight="700"
+              fill="var(--color-ink)"
+              stroke="none"
+            >
+              {l.text}
+            </text>
+          </g>
+        )
+      })}
+      {sectorLabels.map((s) => (
         <text
-          key={l.text}
-          x={l.x}
-          y={l.y}
-          data-ax={r1(l.ax)}
-          data-ay={r1(l.ay)}
-          data-ox={l.ox.toFixed(2)}
-          data-oy={l.oy.toFixed(2)}
+          key={s.text}
+          x={s.x}
+          y={s.y}
+          data-sector={s.text}
           textAnchor="middle"
           dominantBaseline="central"
-          fontFamily="'Barlow Semi Condensed', 'Arial Narrow', sans-serif"
-          fontSize={turnFs}
+          fontFamily="var(--font-numbers)"
+          fontSize={SECTOR_FS}
           fontWeight="700"
-          letterSpacing="0.25"
-          fill="var(--color-ink)"
+          letterSpacing="0.5"
+          fill={s.color}
           stroke="var(--color-carbon)"
           strokeWidth="1.1"
           paintOrder="stroke"
           strokeLinejoin="round"
         >
-          {l.text}
+          {s.text}
         </text>
       ))}
     </svg>

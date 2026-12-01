@@ -2,14 +2,20 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { SplashScreen } from '@capacitor/splash-screen'
-/* Bundled fonts (no runtime CDN): Archivo display, Barlow body,
-   Barlow Semi Condensed numbers — only the weights the app uses,
-   latin subset only, woff2 only (see src/fonts.css: the @fontsource
-   css files also emit legacy .woff fallbacks that no modern Android
-   WebView ever fetches). */
+/* Bundled fonts (no runtime CDN): Titillium Web throughout — only
+   the weights the app uses, latin subset only, woff2 only (see
+   src/fonts.css: the @fontsource css files also emit legacy .woff
+   fallbacks that no modern Android WebView ever fetches). */
 import './fonts.css'
 import './index.css'
 import App from './App'
+import { applyTheme, loadTheme } from './lib/theme'
+
+/* Theme before first paint: the stored choice (dark default) is
+   applied to <html> here, synchronously, so a light-mode user never
+   sees a dark flash — index.html's inline script does the same even
+   earlier, before the stylesheet loads. */
+applyTheme(loadTheme())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

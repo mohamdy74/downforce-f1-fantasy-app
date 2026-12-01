@@ -1,7 +1,7 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
 import { useId, useState } from 'react'
-import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, TEAM_RAIL_COLORS, TEAM_TEXT_COLORS, driverById, type Driver2027 } from '../data/season2027'
+import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { OptionCheck } from './OptionCheck'
 import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
@@ -15,8 +15,8 @@ import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
 export function DriverRow({ driver, right }: { driver: Driver2027; right?: React.ReactNode }) {
   return (
     <div className="relative flex min-h-12 items-center gap-3 py-2 pl-3">
-      <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
-      <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: TEAM_TEXT_COLORS[driver.team] ?? 'var(--color-muted)' }}>#{driver.number}</span>
+      <span aria-hidden="true" className="team-rail absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
+      <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: teamTextVar(driver.team) }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink" title={driver.name + (driver.rookie ? ' · Rookie' : '')}>{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
         <div className="flex min-w-0 items-center gap-1.5">
@@ -50,8 +50,8 @@ export function OrderedPickRow({ driver, position, onMove, onRemove }: {
   const lastName = driver.name.split(' ').slice(-1)[0]!
   return (
     <li className={`flex h-14 items-center gap-2 rounded-lg px-1 ${isP1 ? 'bg-gold/[0.07]' : ''}`}>
-      <span className={`num w-6 shrink-0 text-center text-xl font-bold ${isP1 ? 'text-gold' : 'text-ink'}`}>{position}</span>
-      <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
+      <span className={`num w-6 shrink-0 text-center text-xl font-bold ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{position}</span>
+      <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink" title={driver.name}>{lastName}</div>
         <div className="flex min-w-0 items-center gap-1">
@@ -111,7 +111,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
       >
         {selected ? (
           <>
-            <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[selected.team] ?? 'var(--color-muted)' }} />
+            <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[selected.team] ?? 'var(--color-muted)' }} />
             {/* The name truncates; the team is a separate non-shrinking
                 span so it is never clipped off the edge (it used to be
                 part of the same truncated string). */}
@@ -134,7 +134,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
             tabIndex={-1}
             className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
-            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-white/25" />
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
               <h3 className="text-base">{label}</h3>
               <button type="button" onClick={closeSheet} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
@@ -211,7 +211,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
               aria-pressed={active}
               className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3 font-numbers text-[11px] font-bold uppercase tracking-wider ${active ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
             >
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
+              <span className="team-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
               {t}
             </button>
           )

@@ -10,7 +10,9 @@
    (#ff5a4d — site red fails AA at 11–12px), team-text tokens live in
    src/data/season2027.ts, one active-state language (filled red),
    hit-slop in the Button base, title fallbacks on truncated names.
-   Logo + splash are FROZEN (untouched). */
+   Type is Titillium Web throughout (the F1 look — see fonts.css),
+   NOT the website's Archivo/Barlow pair. Logo + splash are FROZEN
+   (untouched). */
 @theme {
   /* Semantic tokens — components use these, never ad-hoc hex. */
   --color-carbon: #10121a;
@@ -25,6 +27,10 @@
   --color-f1red-text: #ff5a4d;
   --color-gold: #ffd230;
   --color-gold-ink: #1a1405;
+  /* Gold as TEXT (winner scores, P1 numbers): bright gold on dark,
+     dark gold on light — #ffd230 as text on white is ~1.6:1, so text
+     uses --color-gold-text, fills keep --color-gold. */
+  --color-gold-text: #ffd230;
   --color-silver: #c0c4cb;
   --color-bronze: #c67f4d;
   --color-ink: #fafafa;
@@ -37,12 +43,13 @@
   --color-fl: #c084fc;
   --color-on-accent: #ffffff;
 
-  /* Type — same roles as the website: Archivo display (italic 800
-     uppercase headings), Barlow body, Barlow Semi Condensed as the
-     "mono" data font (tabular numerals). */
-  --font-display: "Archivo", "Arial Black", Arial, sans-serif;
-  --font-sans: "Barlow", Arial, sans-serif;
-  --font-numbers: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
+  /* Type — Titillium Web throughout (the free face F1's own font is
+     based on): Black 900 display (italic headings render 700 italic
+     — no 900 italic face exists, see fonts.css), Regular/SemiBold/
+     Bold body, same family for data with tabular numerals. */
+  --font-display: "Titillium Web", "Arial Black", Arial, sans-serif;
+  --font-sans: "Titillium Web", Arial, sans-serif;
+  --font-numbers: "Titillium Web", "Arial Narrow", Arial, sans-serif;
 
   /* Radius scale — the website's real scale is 4/6/10 (rounded-md 4px,
      rounded-lg 6px, rounded-xl 10px); nothing above xl. */
@@ -62,6 +69,118 @@
   --space-3: 12px;
   --space-4: 16px;
 }
+
+/* --- Light theme ------------------------------------------------------
+   `html.light` (toggled from the header, persisted in localStorage,
+   default dark). Mirrors the 2026 website's `:root.light` tokens,
+   tuned for comfort (user direction 2026-12-01: friendly, contrast
+   tuned not maxed, native feel — as if the app shipped with light
+   mode, not a bolted-on inversion): warm off-white page (#faf9f6,
+   never pure white), white cards with soft elevation instead of
+   heavy borders, ink a warm near-black (#211d18, 15.9:1) rather than
+   pure black, muted #615b4e (6.4:1 on the page — legible everywhere,
+   not washed out). All ratios computed 2026-12-01: f1red-text
+   #a30000 7.8:1, gold-text #7d6608 5.3:1, success #207a37 5.1:1,
+   danger #b3122e 6.6:1, fl #7e22ce 6.6:1, white on destructive 6.9:1.
+   Components use the tokens, so they flip automatically; only the
+   hard-coded dark surfaces further below need explicit light rules. */
+html.light {
+  --color-carbon: #faf9f6;
+  --color-surface: #ffffff;
+  --color-surface-raised: #efede7;
+  --color-surface-elevated: #ffffff;
+  --color-line: rgba(33, 29, 24, 0.13);
+  --color-f1red: #e30003;
+  --color-f1red-deep: #b30500;
+  --color-f1red-text: #a30000;
+  --color-gold: #ffd230;
+  --color-gold-ink: #1a1405;
+  --color-gold-text: #7d6608;
+  --color-silver: #c0c4cb;
+  --color-bronze: #c67f4d;
+  --color-ink: #211d18;
+  --color-muted: #615b4e;
+  --color-success: #207a37;
+  --color-danger: #b3122e;
+  --color-destructive: #b3122e;
+  --color-fl: #7e22ce;
+  --color-on-accent: #ffffff;
+  --shadow-card: 0 12px 32px -18px rgba(33, 29, 24, 0.22);
+  --shadow-elevated: 0 18px 44px -16px rgba(33, 29, 24, 0.28);
+  /* Team text colours, darkened for light surfaces (>= 4.5:1 on
+     white AND on #efede7 — computed 2026-12-01; the dark values are
+     TEAM_TEXT_COLORS in src/data/season2027.ts). Components use
+     teamTextVar(team) so they flip with the theme. */
+  --team-mclaren-text: #9c5200;
+  --team-ferrari-text: #c81e28;
+  --team-red-bull-text: #2f4fb0;
+  --team-mercedes-text: #0b6e5e;
+  --team-aston-martin-text: #14684f;
+  --team-alpine-text: #00648f;
+  --team-haas-text: #4b5563;
+  --team-racing-bulls-text: #3d56b8;
+  --team-williams-text: #1c5cb8;
+  --team-audi-text: #5f6063;
+  --team-cadillac-text: #55565a;
+}
+/* Dark values of the team text vars (= TEAM_TEXT_COLORS). */
+:root {
+  --team-mclaren-text: #ff8918;
+  --team-ferrari-text: #eb5962;
+  --team-red-bull-text: #708cd4;
+  --team-mercedes-text: #36d2ba;
+  --team-aston-martin-text: #409d83;
+  --team-alpine-text: #0099e0;
+  --team-haas-text: #fcfcfc;
+  --team-racing-bulls-text: #768cdf;
+  --team-williams-text: #3f8de5;
+  --team-audi-text: #97989b;
+  --team-cadillac-text: #8e8f90;
+}
+
+/* Light surfaces — the hard-coded dark values in the rules below
+   cannot flip via tokens, so they get explicit light versions.
+   Native feel: soft elevation + subtle borders, never heavy
+   outlines; the prism stays very faint (cards are near-opaque, so
+   it only tints the gutters). */
+html.light, html.light body { background: #faf9f6; color: #211d18; }
+html.light body::before {
+  background:
+    radial-gradient(circle at 72% 22%, rgba(255, 210, 48, 0.10), rgba(255, 106, 31, 0.05), transparent 52%),
+    linear-gradient(125deg, transparent 32%, rgba(255, 255, 255, 0.55) 48%, transparent 62%),
+    radial-gradient(ellipse at 25% 18%, rgba(227, 0, 3, 0.05), transparent 60%),
+    radial-gradient(ellipse at 80% 65%, rgba(149, 91, 227, 0.04), transparent 60%),
+    linear-gradient(135deg, #faf9f6, #f5f2ea, #faf9f6);
+}
+html.light .carbon-panel, html.light .panel {
+  background: linear-gradient(145deg, #ffffff, #f7f5f0);
+  border-color: rgba(33, 29, 24, 0.09);
+  box-shadow:
+    0 10px 30px -18px rgba(33, 29, 24, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+html.light .tower-row {
+  background: linear-gradient(90deg, #ffffff, #f5f3ed);
+  border-color: rgba(33, 29, 24, 0.09);
+}
+html.light .notice { background: #ffffff; border-color: rgba(33, 29, 24, 0.10); }
+html.light .skel-panel {
+  background: linear-gradient(145deg, #ffffff, #f7f5f0);
+  border-color: rgba(33, 29, 24, 0.09);
+}
+html.light .skel {
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.7) 50%, transparent 80%);
+}
+/* "You" / next-session tint: dark red wash -> light red wash. */
+html.light .row-next { background: #fbe4e4; }
+/* White-on-dark hairlines become dark-on-light hairlines. */
+html.light .btn-quiet, html.light .icon-btn, html.light .field-input { border-color: rgba(33, 29, 24, 0.14); }
+/* The white Google button needs a visible edge on white. */
+html.light .btn-white { border: 1px solid rgba(33, 29, 24, 0.14); }
+/* Team rails/dots keep their identity colour in both themes — but a
+   white Haas rail/dot is invisible on a white card, so in light mode
+   every rail/dot gets a hairline edge (the colour itself is untouched). */
+html.light .team-rail, html.light .team-dot { box-shadow: inset 0 0 0 1px rgba(33, 29, 24, 0.20); }
 
 html, body { background: #10121a; color: #fafafa; }
 /* Prism backdrop (website styles.css:493+): four layered gradients over

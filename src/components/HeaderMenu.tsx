@@ -54,7 +54,7 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
             tabIndex={-1}
             className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
-            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-white/25" />
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
               <h3 className="text-base">Menu</h3>
               <button type="button" onClick={close} aria-label="Close menu" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">

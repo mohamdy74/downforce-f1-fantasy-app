@@ -1,77 +1,57 @@
-/* Bundled fonts, woff2 only (no runtime CDN): Archivo display, Barlow
-   body, Barlow Semi Condensed numbers — only the weights the app uses,
-   latin subset only (the UI is English-only).
-   The @fontsource latin-*.css files also emit a legacy .woff fallback
-   per weight, which no modern Android WebView ever fetches — dead
-   files shipped in every build. These rules are identical to the
-   @fontsource ones except the .woff fallback is dropped, so only the
-   .woff2 files land in dist.
-   Deleted as unused (no font-medium / font-bold+font-display /
-   non-italic Archivo 800 anywhere in src): Archivo 700 + 800 normal,
-   Barlow 500. 9 faces remain. (Preload intentionally skipped: Vite
-   hashes the font assets, so a <link rel="preload"> in index.html
-   would point at a stale name; the browser fetches only the faces
-   rendered text actually uses.) */
+/* Bundled fonts, woff2 only (no runtime CDN): Titillium Web — the
+   free open-source face F1's proprietary "Formula1" font is based on
+   (OFL, Google Fonts), so the app gets the same wide, bold,
+   slightly-condensed F1 look without a licensed font. One family does
+   everything now: Black 900 display, Bold/SemiBold/Regular body, and
+   the same faces (with tabular-nums) for data/times.
+   Only the weights the app uses, latin subset only. The @fontsource
+   latin-*.css files also emit a legacy .woff fallback per weight,
+   which no modern Android WebView ever fetches — dead files shipped
+   in every build. These rules are identical to the @fontsource ones
+   except the .woff fallback is dropped, so only the .woff2 files land
+   in dist.
+   NOTE: Titillium Web has NO 900 italic face (Google Fonts ships
+   italics only at 400/600/700) — so italic display text (headings,
+   .display, VS) renders in 700 italic (CSS font matching: an 800/900
+   italic request falls to the nearest italic face, 700). That is the
+   real F1 usage anyway — F1's own headings are Bold italic, not
+   Black. Non-italic display (wordmark, countdown digits, font-black)
+   uses 900 normal. 5 faces remain. (Preload intentionally skipped:
+   Vite hashes the font assets, so a <link rel="preload"> in
+   index.html would point at a stale name; the browser fetches only
+   the faces rendered text actually uses.) */
 @font-face {
-  font-family: 'Archivo';
-  font-style: italic;
-  font-display: swap;
-  font-weight: 800;
-  src: url('@fontsource/archivo/files/archivo-latin-800-italic.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Archivo';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 900;
-  src: url('@fontsource/archivo/files/archivo-latin-900-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Archivo';
-  font-style: italic;
-  font-display: swap;
-  font-weight: 900;
-  src: url('@fontsource/archivo/files/archivo-latin-900-italic.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Barlow';
+  font-family: 'Titillium Web';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url('@fontsource/barlow/files/barlow-latin-400-normal.woff2') format('woff2');
+  src: url('@fontsource/titillium-web/files/titillium-web-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Barlow';
+  font-family: 'Titillium Web';
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url('@fontsource/barlow/files/barlow-latin-600-normal.woff2') format('woff2');
+  src: url('@fontsource/titillium-web/files/titillium-web-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Barlow';
+  font-family: 'Titillium Web';
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url('@fontsource/barlow/files/barlow-latin-700-normal.woff2') format('woff2');
+  src: url('@fontsource/titillium-web/files/titillium-web-latin-700-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Barlow Semi Condensed';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Barlow Semi Condensed';
-  font-style: normal;
+  font-family: 'Titillium Web';
+  font-style: italic;
   font-display: swap;
   font-weight: 700;
-  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2') format('woff2');
+  src: url('@fontsource/titillium-web/files/titillium-web-latin-700-italic.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Barlow Semi Condensed';
+  font-family: 'Titillium Web';
   font-style: normal;
   font-display: swap;
-  font-weight: 800;
-  src: url('@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-800-normal.woff2') format('woff2');
+  font-weight: 900;
+  src: url('@fontsource/titillium-web/files/titillium-web-latin-900-normal.woff2') format('woff2');
 }
