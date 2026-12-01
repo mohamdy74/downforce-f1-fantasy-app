@@ -91,10 +91,20 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
   const labelId = useId()
   const drivers = DRIVERS_2027.filter((d) => !exclude.includes(d.id))
   const selected = value ? driverById(value) : undefined
+  /* Re-audit P2: search across the 22 drivers (name or team) — the
+     sheet had no way to find a driver except scrolling. */
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const visibleDrivers = q === '' ? drivers : drivers.filter((d) => d.name.toLowerCase().includes(q) || d.team.toLowerCase().includes(q))
+
+  function close() {
+    setQuery('')
+    closeSheet()
+  }
 
   function pick(v: string | null) {
     onChange(v)
-    closeSheet()
+    close()
   }
 
   return (
@@ -125,7 +135,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
       </button>
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center">
-          <button type="button" aria-label={`Close ${label} picker`} onClick={closeSheet} className="absolute inset-0 bg-black/70" />
+          <button type="button" aria-label={`Close ${label} picker`} onClick={close} className="absolute inset-0 bg-black/70" />
           <div
             ref={sheetRef}
             role="dialog"
@@ -137,9 +147,20 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
             <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
               <h3 className="text-base">{label}</h3>
-              <button type="button" onClick={closeSheet} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
+              <button type="button" onClick={close} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
                 <IconX />
               </button>
+            </div>
+            <div className="px-4 pb-2">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search drivers or teams"
+                aria-label="Search drivers"
+                autoComplete="off"
+                className="w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-base text-ink placeholder:text-muted"
+              />
             </div>
             <ul role="listbox" aria-label={label} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
               <li>
@@ -154,7 +175,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                   <OptionCheck selected={value === null} />
                 </button>
               </li>
-              {drivers.map((d) => (
+              {visibleDrivers.map((d) => (
                 <li key={d.id}>
                   <button
                     type="button"
@@ -168,6 +189,9 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                   </button>
                 </li>
               ))}
+              {visibleDrivers.length === 0 && (
+                <li><p className="py-3 text-center text-sm text-muted">No drivers match “{query.trim()}”.</p></li>
+              )}
             </ul>
           </div>
         </div>
@@ -189,9 +213,25 @@ export function AddDriversList({ remaining, full, onAdd }: {
   onAdd: (id: string) => void
 }) {
   const [teamFilter, setTeamFilter] = useState<string | null>(null)
-  const visible = remaining.filter((d) => teamFilter === null || d.team === teamFilter)
+  /* Re-audit P2: search across the drivers (name or team), combined
+     with the team chips — scrolling 22 rows to find one driver was
+     the slow part of picking. */
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const visible = remaining.filter((d) => (teamFilter === null || d.team === teamFilter) && (q === '' || d.name.toLowerCase().includes(q) || d.team.toLowerCase().includes(q)))
   return (
     <div>
+      <div className="pt-2">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search drivers or teams"
+          aria-label="Search drivers"
+          autoComplete="off"
+          className="w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-base text-ink placeholder:text-muted"
+        />
+      </div>
       <div className="flex gap-2 overflow-x-auto pb-2 pt-2" role="group" aria-label="Filter drivers by team">
         <button
           type="button"
@@ -226,7 +266,9 @@ export function AddDriversList({ remaining, full, onAdd }: {
           </button>
         ))}
         {remaining.length > 0 && visible.length === 0 && (
-          <p className="py-3 text-center text-sm text-muted">All {teamFilter} drivers are already in your list.</p>
+          <p className="py-3 text-center text-sm text-muted">
+            {q !== '' ? `No drivers match “${query.trim()}”.` : `All ${teamFilter} drivers are already in your list.`}
+          </p>
         )}
       </div>
     </div>

@@ -8,12 +8,15 @@ import { IconCalendar, IconFlag, IconHome, IconShield, IconTrophy } from './icon
 
 export type NavTab = 'home' | 'predict' | 'standings' | 'h2h' | 'weekend'
 
-const NAV: { id: NavTab; label: string; icon: ReactNode }[] = [
-  { id: 'home', label: 'Paddock', icon: <IconHome /> },
-  { id: 'predict', label: 'Predict', icon: <IconFlag /> },
-  { id: 'standings', label: 'Standings', icon: <IconTrophy /> },
-  { id: 'h2h', label: '1v1', icon: <IconShield /> },
-  { id: 'weekend', label: 'Weekend', icon: <IconCalendar /> },
+/* Re-audit P1: the active tab was colour-only (red vs grey text,
+   same outline icon). Now the active tab gets a FILLED icon AND a
+   2px red indicator bar, so it reads without colour. */
+const NAV: { id: NavTab; label: string; icon: (p: { filled?: boolean }) => ReactNode }[] = [
+  { id: 'home', label: 'Paddock', icon: IconHome },
+  { id: 'predict', label: 'Predict', icon: IconFlag },
+  { id: 'standings', label: 'Standings', icon: IconTrophy },
+  { id: 'h2h', label: '1v1', icon: IconShield },
+  { id: 'weekend', label: 'Weekend', icon: IconCalendar },
 ]
 
 export function BottomNav({ tab, onNavigate }: {
@@ -29,15 +32,17 @@ export function BottomNav({ tab, onNavigate }: {
       <div className="flex">
         {NAV.map((item) => {
           const active = tab === item.id
+          const Icon = item.icon
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`press tap-target flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
+              className={`press tap-target relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
             >
-              {item.icon}
+              {active && <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-f1red-text" />}
+              <Icon filled={active} />
               {/* The span forces the 11px label size: the global
                   `button { font-size: 16px }` rule (no-iOS-zoom) would
                   otherwise override the button's own text-[11px]. */}

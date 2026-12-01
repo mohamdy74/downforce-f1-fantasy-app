@@ -68,7 +68,9 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
             <span className="truncate text-base font-bold uppercase">{player.name}</span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}
           </div>
-          <div className="mt-0.5 text-[13px] font-semibold opacity-80">
+          {/* Re-audit P2: the sub-line at opacity-80 was 4.31:1 on
+              bronze (fails AA); full-strength gold-ink is 5.71:1. */}
+          <div className="mt-0.5 text-[13px] font-semibold">
             {player.points} PTS · GAP +{gapToSecond}
           </div>
         </div>

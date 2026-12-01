@@ -5,7 +5,11 @@
 // switcher (website: two mono buttons, active = red) swaps the same
 // flow to the sprint picks. One save per tab (the GP save writes the
 // whole GP pick: Top 10 + pole + fastest lap + DNF, merged with the
-// stored pick). The save bar carries the penalty + lock deadline
+// stored pick). Partial saves are allowed (user request 2026-12-01):
+// any pick can be saved on its own (pole-only, bonus-only, partial
+// Top 10); each saved pick earns its own points if correct, but only
+// a submitted Top 10 avoids the −15. The user can complete and
+// re-save before lock. The save bar carries the penalty + lock deadline
 // (app: −15 for no picks, NOT the site's −25). Session times do not
 // exist in the 2027 data — lock rules are stated as rules ("when
 // qualifying starts"), never invented times.
@@ -17,7 +21,7 @@ import { move } from '../lib/utils'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { AddDriversList, OrderedPickRow, PickSelect } from '../components/DriverRow'
 import { TrackStatus } from '../components/TrackStatus'
-import { IconCheck } from '../components/icons'
+import { IconCheck, IconX } from '../components/icons'
 
 export type PredictTarget = {
   tab: 'race' | 'sprint'
@@ -99,8 +103,17 @@ export function PredictScreen({ race, target, onTargetHandled }: {
   const [savedGpPick, setSavedGpPick] = useState<GpPick | null>(() => store.gpPick(gpRound))
   const [savedSprintPick, setSavedSprintPick] = useState<SprintPick | null>(() => store.sprintPick(gpRound))
   const [savedFlash, setSavedFlash] = useState<'gp' | 'sprint' | null>(null)
-  const [repeatFlash, setRepeatFlash] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
+
+  /* Undo snackbar (re-audit P2): Remove and Repeat-last used to destroy
+     work silently. Both snapshot the picks first and offer Undo for ~6s;
+     saving clears it. */
+  const [undo, setUndo] = useState<{ message: string; restore: () => void } | null>(null)
+  useEffect(() => {
+    if (!undo) return
+    const t = window.setTimeout(() => setUndo(null), 6000)
+    return () => window.clearTimeout(t)
+  }, [undo])
 
   const hasSavedGp = savedGpPick !== null && savedGpPick.top10.length === 10
   const hasSavedSprint = savedSprintPick !== null && savedSprintPick.top8.length === 8
@@ -129,6 +142,19 @@ export function PredictScreen({ race, target, onTargetHandled }: {
   const gpComplete = top10.length === 10
   const sprintComplete = top8.length === 8
 
+  /* Pole-only / partial saves (user request 2026-12-01, corrected
+     same day): ANY pick can be saved — pole-only, bonus-only, a
+     partial Top 10, any combination. Each saved pick earns its own
+     points if correct (pole +3, FL +3, DNF +1; unfilled Top 10 slots
+     score 0). But a partial save does NOT avoid the −15: the penalty
+     is tied ONLY to the Top 10 and applies whenever the Top 10 is not
+     submitted by lock. Only a submitted Top 10 avoids it. Note: no
+     scoring engine exists in the app (scoring.ts is display rows
+     only) — "submitted" is defined by a saved pick existing in
+     storage, and the −15 rule lives in docs/SCORING.md. */
+  const canSaveGp = pole !== null || fl !== null || dnf !== null || top10.length > 0
+  const canSaveSprint = sprintPole !== null || top8.length > 0
+
   function saveGp() {
     const nowIso = new Date().toISOString()
     const pick: GpPick = { top10, pole, fastestLap: fl, dnf, savedAt: nowIso }
@@ -141,7 +167,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     setSaveError(null)
     setSavedGpPick(pick)
     setSavedFlash('gp')
-    setRepeatFlash(null)
+    setUndo(null)
   }
 
   function saveSprint() {
@@ -154,30 +180,55 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     setSaveError(null)
     setSavedSprintPick(pick)
     setSavedFlash('sprint')
-    setRepeatFlash(null)
+    setUndo(null)
+  }
+
+  /* Remove with Undo: snapshot the whole list first, so Undo restores
+     the exact order even if the user adds another driver meanwhile. */
+  function removeFromTop10(id: string) {
+    const prev = top10
+    const d = driverById(id)
+    setTop10(prev.filter((x) => x !== id))
+    setUndo({ message: `Removed ${d?.name.split(' ').slice(-1)[0] ?? 'driver'}.`, restore: () => setTop10(prev) })
+  }
+
+  function removeFromTop8(id: string) {
+    const prev = top8
+    const d = driverById(id)
+    setTop8(prev.filter((x) => x !== id))
+    setUndo({ message: `Removed ${d?.name.split(' ').slice(-1)[0] ?? 'driver'}.`, restore: () => setTop8(prev) })
   }
 
   /* Website repeatLast: copy the last race's saved Top 10 + pole + FL +
      DNF (sprint: Top 8 + sprint pole). Excluded-team DNF picks are
-     dropped, not carried over. */
+     dropped, not carried over. The current picks are snapshotted first
+     so the snackbar's Undo can put them back. */
   function repeatLastGp() {
     if (!lastGp) return
     const pick = lastGp.pick
+    const prev = { top10, pole, fl, dnf }
     setTop10(pick.top10.filter((id) => driverById(id)).slice(0, 10))
     setPole(pick.pole && driverById(pick.pole) ? pick.pole : null)
     setFl(pick.fastestLap && driverById(pick.fastestLap) ? pick.fastestLap : null)
     setDnf(pick.dnf && driverById(pick.dnf) && !DNF_EXCLUDED.includes(pick.dnf) ? pick.dnf : null)
     setSavedFlash(null)
-    setRepeatFlash(`Loaded your picks from R${lastGp.round}.`)
+    setUndo({
+      message: `Loaded your picks from R${lastGp.round}.`,
+      restore: () => { setTop10(prev.top10); setPole(prev.pole); setFl(prev.fl); setDnf(prev.dnf) },
+    })
   }
 
   function repeatLastSprint() {
     if (!lastSprint) return
     const pick = lastSprint.pick
+    const prev = { top8, sprintPole }
     setTop8(pick.top8.filter((id) => driverById(id)).slice(0, 8))
     setSprintPole(pick.pole && driverById(pick.pole) ? pick.pole : null)
     setSavedFlash(null)
-    setRepeatFlash(`Loaded your sprint picks from R${lastSprint.round}.`)
+    setUndo({
+      message: `Loaded your sprint picks from R${lastSprint.round}.`,
+      restore: () => { setTop8(prev.top8); setSprintPole(prev.sprintPole) },
+    })
   }
 
   if (!race) {
@@ -198,6 +249,8 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     <div className="space-y-4 pb-20">
       <ScreenTitle>Predict</ScreenTitle>
 
+      {/* Re-audit P2: the tabs were 44px (min-h-11), below the Android
+          48dp ideal; min-h-12 matches the skeleton's h-12. */}
       {race.sprint && (
         <div role="group" aria-label="Prediction sections" className="grid grid-cols-2 gap-1.5">
           {(['race', 'sprint'] as const).map((t) => (
@@ -206,7 +259,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
               type="button"
               aria-pressed={sprintTab === t}
               onClick={() => setSprintTab(t)}
-              className={`press min-h-11 touch-manipulation rounded-md border px-1 font-numbers text-[11px] font-bold uppercase tracking-wider ${sprintTab === t ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
+              className={`press min-h-12 touch-manipulation rounded-md border px-1 font-numbers text-[11px] font-bold uppercase tracking-wider ${sprintTab === t ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
             >
               {t === 'race' ? 'Grand Prix' : 'Sprint'}
             </button>
@@ -237,7 +290,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
               total={10}
               poleName={poleLastName}
               headline="Lock in your grid before lights out"
-              sub="Complete your Top 10 & bonus picks before the race starts to score up to 52 pts."
+              sub="Complete your Top 10 & bonus picks before the race starts to score up to 52 pts. Top 10 still needed — −15 if not submitted."
               onJump={() => scrollToSection(pole ? 'grid-section' : 'pole-section')}
             />
           )}
@@ -262,6 +315,8 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <div className="mt-4">
               <PickSelect label="Pole position (Q3 winner)" value={pole} onChange={setPole} />
             </div>
+            {/* Pole-only save (user request 2026-12-01): this copy is
+                now literally true — picking a pole enables the save bar. */}
             <p className="mt-2 text-xs text-muted">
               Save it now and finish your top 10 later. You can change it until qualifying starts.
             </p>
@@ -289,7 +344,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
                     driver={d}
                     position={i + 1}
                     onMove={(dir) => setTop10(move(top10, i, dir))}
-                    onRemove={() => setTop10(top10.filter((x) => x !== id))}
+                    onRemove={() => removeFromTop10(id)}
                   />
                 )
               })}
@@ -366,7 +421,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
                     driver={d}
                     position={i + 1}
                     onMove={(dir) => setTop8(move(top8, i, dir))}
-                    onRemove={() => setTop8(top8.filter((x) => x !== id))}
+                    onRemove={() => removeFromTop8(id)}
                   />
                 )
               })}
@@ -379,33 +434,58 @@ export function PredictScreen({ race, target, onTargetHandled }: {
         </>
       )}
 
+      {/* Undo snackbar: fixed above the save bar (12rem clears the bar
+          even with a flash line showing), auto-dismisses after ~6s. */}
+      {undo && (
+        <div
+          role="status"
+          className="fixed bottom-[calc(12rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
+        >
+          <span className="min-w-0 flex-1 truncate text-sm text-ink">{undo.message}</span>
+          <button type="button" onClick={() => { undo.restore(); setUndo(null) }} className="press shrink-0 text-sm font-bold text-f1red-text">
+            Undo
+          </button>
+          <button type="button" onClick={() => setUndo(null)} aria-label="Dismiss" className="press hit-48 flex h-8 w-8 shrink-0 items-center justify-center text-muted">
+            <IconX />
+          </button>
+        </div>
+      )}
+
       {/* Sticky save bar (website): sits above the bottom nav; the
           screen's extra bottom padding keeps the last content from
           hiding behind it. */}
       <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 rounded-md border border-line bg-carbon p-3 shadow-elevated">
         <p className="text-center text-[13px] text-muted">
           {activeTab === 'race'
-            ? 'No picks submitted = −15 · Picks lock when the race starts'
+            ? 'Top 10 not submitted = −15 · Picks lock when the race starts'
             : 'Sprint picks lock when the sprint starts · No sprint picks = 0 (no penalty)'}
         </p>
         <button
           type="button"
           onClick={activeTab === 'race' ? saveGp : saveSprint}
-          disabled={activeTab === 'race' ? !gpComplete : !sprintComplete}
+          disabled={activeTab === 'race' ? !canSaveGp : !canSaveSprint}
           className="press tap-target btn-primary mt-2 h-12 w-full px-4"
         >
           {activeTab === 'race'
-            ? gpComplete ? 'Lock in picks' : `Add ${10 - top10.length} more driver${10 - top10.length === 1 ? '' : 's'} to save`
-            : sprintComplete ? 'Save Sprint Top 8' : `Add ${8 - top8.length} more driver${8 - top8.length === 1 ? '' : 's'} to save`}
+            ? gpComplete ? 'Lock in picks'
+              : canSaveGp ? 'Save picks'
+              : 'Pick a pole to save'
+            : sprintComplete ? 'Save Sprint Top 8'
+              : canSaveSprint ? 'Save picks'
+              : 'Pick a sprint pole to save'}
         </button>
+        {/* Explain the disabled button inline: any pick can be saved,
+            but only a submitted Top 10 avoids the −15. */}
+        {((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) && (
+          <p className="mt-2 text-center text-xs text-muted">
+            {activeTab === 'race'
+              ? 'Pick a pole, a bonus, or add drivers — any pick can be saved now. Only a submitted Top 10 avoids the −15.'
+              : 'Pick a sprint pole, or add drivers — any pick can be saved now.'}
+          </p>
+        )}
         {(savedFlash === (activeTab === 'race' ? 'gp' : 'sprint')) && (
           <p className="mt-2 flex items-center gap-2 text-sm text-success" role="status">
             <IconCheck /> Saved locally — this is a demo save, not a server submission.
-          </p>
-        )}
-        {repeatFlash && (
-          <p className="mt-2 flex items-center gap-2 text-sm text-success" role="status">
-            <IconCheck /> {repeatFlash}
           </p>
         )}
         {saveError && (

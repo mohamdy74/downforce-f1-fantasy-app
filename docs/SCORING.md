@@ -45,10 +45,11 @@ Maximum GP score (before sprint): Top 10 exact = 10 × 3 = 30, + pole 3,
 ## No submission / incomplete prediction
 
 - **No prediction at all:** **−15 points** for that round.
-- **Top 10 with fewer than 10 drivers:** treated as no submission —
-  **−15**, plus any pole points earned (+3 if the pole pick was right),
-  plus sprint points (below). Top-10 / fastest-lap / DNF / perfect
-  points are zeroed in that case.
+- **Top 10 with fewer than 10 drivers:** treated as no submission for
+  the −15 — **−15** applies — but each saved pick still earns its own
+  points if correct: pole +3, fastest lap +3, DNF +1, plus sprint
+  points (below). Unfilled Top 10 slots score 0. Perfect Top 10 /
+  perfect weekend bonuses need a complete Top 10 by definition.
 - Players who joined after a race started do not get scored for that race
   (profile created after `race_at` is skipped).
 
@@ -59,7 +60,7 @@ Maximum GP score (before sprint): Top 10 exact = 10 × 3 = 30, + pole 3,
 - Sprint pole correct: **+1**.
 - Maximum sprint score: **9 points** (8 exact + pole).
 - No sprint prediction submitted: 0 sprint points (the −15 GP penalty
-  still applies if the GP prediction is also missing).
+  still applies if the GP Top 10 is also not submitted).
 
 ## 2027 context
 

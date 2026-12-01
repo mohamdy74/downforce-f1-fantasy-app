@@ -14,13 +14,15 @@ import { useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { Notice } from './ui'
-import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconX } from './icons'
+import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle, IconX } from './icons'
 
 /** The league admin's account (the user's primary email). Client-side
     visibility only — see the file header. */
 export const ADMIN_EMAIL = 'mohamdy008@gmail.com'
 
-export function HeaderMenu({ session, onRules }: { session: Session | null; onRules: () => void }) {
+/* Re-audit P1: Profile was only reachable via the unlabeled
+   first-letter circle in the header — it now has a named entry here. */
+export function HeaderMenu({ session, onRules, onProfile }: { session: Session | null; onRules: () => void; onProfile: () => void }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const [view, setView] = useState<'menu' | 'admin'>('menu')
   const isAdmin = session?.user.email === ADMIN_EMAIL
@@ -63,6 +65,20 @@ export function HeaderMenu({ session, onRules }: { session: Session | null; onRu
             </div>
             {view === 'menu' ? (
               <ul className="space-y-1 px-2 pb-4 pt-1">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => { close(); onProfile() }}
+                    className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
+                  >
+                    <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconUserCircle /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-semibold text-ink">Profile</span>
+                      <span className="block text-[13px] text-muted">Your account &amp; display name</span>
+                    </span>
+                    <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
+                  </button>
+                </li>
                 <li>
                   <button
                     type="button"
