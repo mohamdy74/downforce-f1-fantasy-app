@@ -1,14 +1,14 @@
 // Rules screen — the league rules as cards, adapted from the website's
 // Rules page (user screenshots, 2026-11-28) to the 2027 season and the
-// app's own style: gold-italic section titles via SectionHead (h2 is
-// Archivo 800 italic uppercase), hairline dividers, tabular gold points.
-// Every number traces to docs/SCORING.md (verified against the website's
-// scoring code, 2026-11-28) — nothing was invented — and comes from the
-// single source in src/lib/scoring.ts, shared with the Home grid.
-// Wording adapted to the app only where the website refers to website UI
-// ("a Sprint tab appears" → Sprint mode in Predict). Opens from the header
-// menu, never from the bottom nav; the back button returns to the previous
-// screen.
+// app's own style: scannable sections with a real scoring table (the
+// website's Rules is a prose wall — not copied), hairline dividers,
+// tabular points. Every number traces to docs/SCORING.md (verified
+// against the website's scoring code, 2026-11-28) — nothing was
+// invented — and comes from the single source in src/lib/scoring.ts,
+// shared with the Home grid. Wording adapted to the app only where the
+// website refers to website UI ("a Sprint tab appears" → Sprint mode in
+// Predict). Opens from the header menu, never from the bottom nav; the
+// back button returns to the previous screen.
 
 import { SCORING_BONUSES, SCORING_TOP10 } from '../lib/scoring'
 import { SectionHead } from './ui'
@@ -17,16 +17,16 @@ import { IconChevronLeft } from './icons'
 
 function PointsRow({ label, pts }: { label: string; pts: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+    <div className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
       <span className="text-[15px] text-muted">{label}</span>
-      <span className="num shrink-0 text-base font-bold text-gold">{pts}</span>
+      <span className="num shrink-0 text-base font-bold text-ink">{pts}</span>
     </div>
   )
 }
 
 function RulesCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="panel rounded-2xl border border-line p-5">
+    <section className="panel p-4">
       <SectionHead>{title}</SectionHead>
       {children}
     </section>
@@ -46,7 +46,7 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
           <IconChevronLeft /> Back
         </button>
       </div>
-      <ScreenTitle direction="at">Rules</ScreenTitle>
+      <ScreenTitle>Rules</ScreenTitle>
       <p className="text-[15px] leading-relaxed text-muted">
         Predict the Top 10, plus three bonus picks — pole, fastest lap and DNF. Points are awarded after the chequered flag.
       </p>

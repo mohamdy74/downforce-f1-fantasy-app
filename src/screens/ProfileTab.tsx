@@ -1,0 +1,207 @@
+// Profile — kept exactly as it is (user decision 2026-12-01, after
+// screenshots of the current Home + Profile): the YOUR PROFILE card
+// (sign-in copy, M avatar circle, email, "Signed in with Google",
+// Sign out) + the DISPLAY NAME card (current name + Edit). The M
+// avatar circle STAYS — the no-avatar-circle rule applies only to the
+// header chip. Only the website TOKENS are applied (backgrounds,
+// borders, buttons, accent colours); the layout and structure are
+// unchanged. Reached from the header user chip at the top — never from
+// the bottom nav.
+
+import { useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { DISPLAY_NAME_MAX } from '../lib/displayName'
+import { supabaseConfigured } from '../lib/supabase'
+import type { UpdateInfo } from '../lib/updates'
+import { Notice } from '../components/ui'
+import { IconGoogleG } from '../components/icons'
+
+export function ProfileTab({ session, sessionLoading, displayName, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
+  session: Session | null
+  sessionLoading: boolean
+  displayName: string
+  customName: string | null
+  onSaveDisplayName: (name: string) => Promise<{ savedToAccount: boolean }>
+  signingIn: boolean
+  authError: string | null
+  onSignIn: () => void
+  onSignOut: () => void
+  onCancelSignIn: () => void
+  updateInfo: UpdateInfo | null
+  checkingUpdate: boolean
+  manualUpdateCheckDone: boolean
+  downloadingUpdate: boolean
+  onCheckForUpdates: () => void
+  onDownloadUpdate: () => void
+}) {
+  const email = session?.user?.email ?? null
+  /* Display name editing: inline edit mode with Save/Cancel. The input
+     starts from the current name; empty (after trimming) is rejected
+     inline and the old name stays. */
+  const [editingName, setEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [savingName, setSavingName] = useState(false)
+  const [nameNote, setNameNote] = useState<string | null>(null)
+
+  function startEditName() {
+    setNameDraft(customName ?? displayName)
+    setNameError(null)
+    setNameNote(null)
+    setEditingName(true)
+  }
+
+  async function saveName() {
+    const trimmed = nameDraft.trim()
+    if (!trimmed) {
+      setNameError('Enter a name — it can’t be empty.')
+      return
+    }
+    const name = trimmed.slice(0, DISPLAY_NAME_MAX)
+    setSavingName(true)
+    const result = await onSaveDisplayName(name)
+    setSavingName(false)
+    setEditingName(false)
+    setNameNote(
+      result.savedToAccount
+        ? 'Saved to your account.'
+        : session
+          ? 'Saved on this device only — couldn’t reach your account.'
+          : 'Saved on this device.',
+    )
+  }
+
+  const statusRows: [string, string][] = [
+    ['Signed in', session ? `Yes — ${email}` : 'No'],
+    ['Supabase', supabaseConfigured ? 'Configured' : 'Not configured'],
+    ['Picks stored', 'On this device only'],
+    ['Season', '2027 · 24 rounds · 11 teams · 22 drivers'],
+  ]
+  return (
+    <div className="space-y-4">
+      <section className="carbon-panel p-4 text-center">
+        <img src="icon.png" alt="Downforce logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
+        <h2 className="mt-4 text-[22px]">Your profile</h2>
+        <p className="mt-1 text-[15px] leading-relaxed text-muted">Sign in to save predictions to the league, join the leaderboard and get lock reminders.</p>
+        <div className="my-4 border-t border-line" aria-hidden="true" />
+        {!supabaseConfigured ? (
+          <>
+            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">Continue with Google — disabled</button>
+          </>
+        ) : session ? (
+          <>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-f1red bg-surface-raised" aria-hidden="true">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-f1red text-2xl font-bold text-on-accent">
+                {(email ?? 'D').charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <p className="mt-3 text-base font-semibold text-ink">{email}</p>
+            <p className="mt-0.5 text-sm text-muted">Signed in with Google</p>
+            <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-5 w-full px-4">Sign out</button>
+          </>
+        ) : sessionLoading ? (
+          <>
+            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">Checking sign-in…</button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onSignIn}
+              disabled={signingIn}
+              className="press tap-target btn-white flex w-full items-center justify-center gap-3 px-4 disabled:opacity-60"
+            >
+              <IconGoogleG />
+              {signingIn ? 'Opening Google sign-in…' : 'Continue with Google'}
+            </button>
+            {signingIn && (
+              <button type="button" onClick={onCancelSignIn} className="press tap-target btn-quiet mt-2 w-full px-4">Cancel sign-in</button>
+            )}
+            {authError && (
+              <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-left text-sm text-danger" role="alert">
+                Sign-in failed: {authError}
+              </p>
+            )}
+            <p className="mt-3 text-xs leading-relaxed text-muted">You will be taken to Google in your browser, then returned to the app to finish signing in.</p>
+          </>
+        )}
+      </section>
+      <section className="carbon-panel p-4" aria-labelledby="display-name-heading">
+        <h3 id="display-name-heading" className="text-base">Display name</h3>
+        <div className="my-3 border-t border-line" aria-hidden="true" />
+        {editingName ? (
+          <>
+            <label className="field-label" htmlFor="display-name-input">Name shown in the league</label>
+            <input
+              id="display-name-input"
+              type="text"
+              value={nameDraft}
+              maxLength={DISPLAY_NAME_MAX}
+              autoComplete="off"
+              onChange={(e) => {
+                setNameDraft(e.target.value)
+                setNameError(null)
+              }}
+              className="field-input mt-2"
+              aria-invalid={nameError !== null}
+              aria-describedby={nameError ? 'display-name-error' : undefined}
+            />
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              Max {DISPLAY_NAME_MAX} characters. {session ? 'Saved to your account.' : 'Saved on this device.'}
+            </p>
+            {nameError && (
+              <p id="display-name-error" className="mt-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger" role="alert">
+                {nameError}
+              </p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => void saveName()} disabled={savingName} className="press tap-target btn-primary flex-1 px-4 disabled:opacity-60">
+                {savingName ? 'Saving…' : 'Save'}
+              </button>
+              <button type="button" onClick={() => setEditingName(false)} disabled={savingName} className="press tap-target btn-quiet flex-1 px-4 disabled:opacity-60">
+                Cancel
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-base font-bold text-ink">{displayName}</p>
+              <button type="button" onClick={startEditName} className="press tap-target btn-quiet shrink-0 px-4">Edit</button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-muted">This is the name shown for you in the league — in the header, the standings and the leaderboard.</p>
+            {nameNote && <p className="mt-2 text-sm text-muted" role="status">{nameNote}</p>}
+          </>
+        )}
+      </section>
+      <section className="carbon-panel p-4">
+        <h3 className="text-base">Account status</h3>
+        <div className="my-3 border-t border-line" aria-hidden="true" />
+        <dl className="divide-y divide-line">
+          {statusRows.map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
+              <dt className="shrink-0 text-sm text-muted">{label}</dt>
+              <dd className="min-w-0 text-right text-sm font-semibold break-words text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="carbon-panel p-4" aria-labelledby="updates-heading">
+        <h3 id="updates-heading" className="text-base">App updates</h3>
+        <div className="my-3 border-t border-line" aria-hidden="true" />
+        <p className="text-sm leading-relaxed text-muted">The app checks for new builds once a day. You can also check right now — nothing downloads without your tap.</p>
+        {updateInfo?.available ? (
+          <>
+            <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>
+            <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
+          </>
+        ) : (
+          manualUpdateCheckDone && <p className="mt-3 text-sm text-muted" role="status">You&apos;re up to date.</p>
+        )}
+        <button type="button" onClick={onCheckForUpdates} disabled={checkingUpdate} className="press tap-target btn-quiet mt-3 w-full px-4 disabled:opacity-60">
+          {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
+        </button>
+      </section>
+    </div>
+  )
+}

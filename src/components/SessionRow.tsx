@@ -1,9 +1,9 @@
-// Home session row (APEX TELEMETRY, spec §4.3 S4): number + session name
-// + day/date + countdown + status pill. The next session is red-tinted
-// with a gold PICK pill; later sessions are dark with an OPEN pill;
-// past sessions get a green DONE pill. Tapping a row opens the matching
-// Predict mode. Session times do not exist in the 2027 data — day/date
-// only, never invented times.
+// Home session row (website tower-row): number + session name + day/date
+// + countdown + status pill. The next session is red-tinted with a red
+// PICK pill and a red left border; later sessions are tower rows with an
+// OPEN pill; past sessions get a green DONE pill. Tapping a row opens
+// the matching Predict mode. Session times do not exist in the 2027
+// data — day/date only, never invented times.
 
 import type { PredictMode, SessionInfo } from '../lib/predict'
 import { countdownParts, fmtDay } from '../lib/utils'
@@ -32,7 +32,8 @@ export function SessionRow({ index, session, status, onPick, now }: {
         type="button"
         onClick={() => onPick(session.mode)}
         aria-label={`${session.name}, ${dayLabel}${countdownText ? `, starts in ${countdownText}` : ''}, ${statusText}`}
-        className={`press tap-target flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left ${status === 'next' ? 'row-next border-f1red-text/40' : 'panel-at border-line'}`}
+        style={status === 'next' ? { borderLeftColor: 'var(--color-f1red)' } : undefined}
+        className={`press tap-target tower-row flex w-full items-center gap-3 px-3 py-2 text-left ${status === 'next' ? 'row-next' : ''}`}
       >
         <span className="num w-6 shrink-0 text-center text-base font-bold text-muted">{index + 1}.</span>
         <span className="min-w-0 flex-1">
@@ -42,7 +43,7 @@ export function SessionRow({ index, session, status, onPick, now }: {
           </span>
         </span>
         {status === 'next' ? (
-          <StatusPill tone="gold">PICK</StatusPill>
+          <StatusPill tone="red">PICK</StatusPill>
         ) : status === 'done' ? (
           <StatusPill tone="green">DONE</StatusPill>
         ) : (

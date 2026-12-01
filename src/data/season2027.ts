@@ -106,18 +106,55 @@ export const DRIVERS_2027: Driver2027[] = [
 export const TEAMS_2027 = [...new Set(DRIVERS_2027.map((d) => d.team))]
 
 /** Team colours (approx. F1 team identity; used as left-border accents). */
+/* Team colours — the 2026 website's 11 tokens, verbatim
+   (downforce-website-design-system.md). Rails use the raw colour when
+   it passes 3:1 on the row gradient (#212430), otherwise the text
+   token. Text (driver codes, team names) NEVER uses the raw colour
+   unless it passes 4.5:1 on the row — Cadillac/Red Bull/Aston Martin/
+   Ferrari/Williams/Racing Bulls fail as text (Assessment B). Ratios
+   computed 2026-12-01 on the app's row/card surfaces. */
 export const TEAM_COLORS: Record<string, string> = {
-  McLaren: '#ff8000',
-  Ferrari: '#e8002d',
-  'Red Bull': '#3671c6',
-  Mercedes: '#27f4d2',
-  'Aston Martin': '#229971',
-  Alpine: '#0093cc',
-  Haas: '#b6babd',
-  'Racing Bulls': '#6692ff',
-  Williams: '#64c4ff',
-  Audi: '#f50537',
-  Cadillac: '#e8e8e8',
+  McLaren: '#ff8918',
+  Ferrari: '#e3121e',
+  'Red Bull': '#325ac2',
+  Mercedes: '#36d2ba',
+  'Aston Martin': '#007c59',
+  Alpine: '#0099e0',
+  Haas: '#fcfcfc',
+  'Racing Bulls': '#5e78d9',
+  Williams: '#2a80e2',
+  Audi: '#97989b',
+  Cadillac: '#323335',
+}
+
+/** Team colour lightened until it passes 4.5:1 as text on the row. */
+export const TEAM_TEXT_COLORS: Record<string, string> = {
+  McLaren: '#ff8918', // 6.50
+  Ferrari: '#eb5962', // 4.51
+  'Red Bull': '#708cd4', // 4.70
+  Mercedes: '#36d2ba', // 8.15
+  'Aston Martin': '#409d83', // 4.68
+  Alpine: '#0099e0', // 4.88
+  Haas: '#fcfcfc', // 15.05
+  'Racing Bulls': '#768cdf', // 4.84
+  Williams: '#3f8de5', // 4.53
+  Audi: '#97989b', // 5.35
+  Cadillac: '#8e8f90', // 4.77
+}
+
+/** 4px left-border rail colour: raw when it passes 3:1, else the text token. */
+export const TEAM_RAIL_COLORS: Record<string, string> = {
+  McLaren: '#ff8918',
+  Ferrari: '#e3121e',
+  'Red Bull': '#708cd4',
+  Mercedes: '#36d2ba',
+  'Aston Martin': '#409d83',
+  Alpine: '#0099e0',
+  Haas: '#fcfcfc',
+  'Racing Bulls': '#5e78d9',
+  Williams: '#2a80e2',
+  Audi: '#97989b',
+  Cadillac: '#8e8f90',
 }
 
 export function nextRace(from: Date = new Date()): Race2027 | null {

@@ -1,0 +1,124 @@
+// Standings rows (website: podium blocks are SOLID gold/silver/bronze,
+// not bordered cards with coloured text). P1–P3 are podium blocks;
+// P4+ are tower rows. Every row expands to per-round mini cells
+// (R1–R6 points from DEMO_H2H where the demo data has them; "—" where
+// it doesn't — never invented). Points are ink, never gold: gold is
+// P1/winner only, and the podium block itself is the winner's gold.
+// Data is the app's DEMO_LEADERBOARD — never the mockup's 2026
+// names/points. Movement arrows and the FL pill are omitted: the demo
+// data has no rank-change or fastest-lap values to drive them.
+
+import { DEMO_H2H, type DemoPlayer } from '../data/season2027'
+import { StatusPill } from './StatusPill'
+import { IconChevronDown, IconChevronUp } from './icons'
+
+const PODIUM: Record<number, string> = {
+  1: 'bg-gold text-gold-ink',
+  2: 'bg-silver text-gold-ink',
+  3: 'bg-bronze text-gold-ink',
+}
+
+/** Per-round mini cells (R1–R6). */
+function RoundCells({ name }: { name: string }) {
+  const rounds = DEMO_H2H[name]?.rounds
+  return (
+    <div className="grid grid-cols-6 gap-1.5">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="rounded-sm border border-line bg-surface-raised px-1 py-2 text-center">
+          <div className="num text-[11px] font-semibold text-muted">R{i + 1}</div>
+          <div className="num text-sm font-bold text-ink">{rounds ? rounds[i] : '—'}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ExpandToggle({ expanded, label }: { expanded: boolean; label: string }) {
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted" aria-hidden="true">
+      {expanded ? <IconChevronUp /> : <IconChevronDown />}
+      <span className="sr-only">{expanded ? `Hide ${label}` : `Show ${label}`}</span>
+    </span>
+  )
+}
+
+export function PodiumBlock({ player, gapToSecond, isYou, expanded, onToggle }: {
+  player: DemoPlayer
+  gapToSecond: number
+  isYou: boolean
+  expanded: boolean
+  onToggle: () => void
+}) {
+  return (
+    <div className={`rounded-md ${PODIUM[player.rank] ?? 'bg-surface-raised text-ink'}`}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-label={`${player.name}, ${player.points} points, rank ${player.rank}. ${expanded ? 'Hide' : 'Show'} round-by-round points.`}
+        className="press tap-target flex w-full items-center gap-3 px-3 py-2 text-left"
+      >
+        <span className="num flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-black/15 text-xl font-bold">P{player.rank}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-base font-bold uppercase">{player.name}</span>
+            {isYou && <StatusPill tone="red">YOU</StatusPill>}
+          </div>
+          <div className="mt-0.5 text-[13px] font-semibold opacity-80">
+            {player.points} PTS · GAP +{gapToSecond}
+          </div>
+        </div>
+        <ExpandToggle expanded={expanded} label="round points" />
+      </button>
+      {expanded && (
+        <div className="px-3 pb-3">
+          <RoundCells name={player.name} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PlayerRow({ player, leaderPoints, isYou, expanded, onToggle }: {
+  player: DemoPlayer
+  leaderPoints: number
+  isYou: boolean
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const gap = leaderPoints - player.points
+  return (
+    <li className={`tower-row ${isYou ? 'row-next' : ''}`} style={isYou ? { borderLeftColor: 'var(--color-f1red)' } : undefined}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        aria-label={`${player.name}, ${player.points} points, rank ${player.rank}. ${expanded ? 'Hide' : 'Show'} round-by-round points.`}
+        className="press tap-target flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left"
+      >
+        <span className="num w-8 shrink-0 text-center text-base font-bold text-muted">P{player.rank}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-[15px] font-semibold text-ink">
+              {player.name}{isYou ? ' (You)' : ''}
+            </span>
+            {isYou && <StatusPill tone="red">YOU</StatusPill>}
+          </div>
+          <div className="text-[13px] text-muted">
+            {player.exactTop10} exact Top 10s · {player.poles} poles · {player.roundsPlayed} rounds
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <span className="num block text-lg font-bold leading-tight text-ink">{player.points}</span>
+          <span className="block text-xs text-muted">(−{gap})</span>
+        </div>
+        <ExpandToggle expanded={expanded} label="round points" />
+      </button>
+      {expanded && (
+        <div className="px-3 pb-3">
+          <RoundCells name={player.name} />
+        </div>
+      )}
+    </li>
+  )
+}

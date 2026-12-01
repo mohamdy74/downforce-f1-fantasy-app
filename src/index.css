@@ -1,50 +1,56 @@
 @import "tailwindcss";
 
-/* Downforce — Gemini directions: GRID PULSE (Schedule / Results / Predict)
-   + APEX TELEMETRY (Home / Standings), unified shared chrome.
-   Tokens per design-system spec (gemini-screens-spec.md §4.1). */
+/* Downforce 2027 — copy of the 2026 website's design system
+   (~/workspace/downforce-website-design-system.md, incl. the
+   "Corrections from Assessment B" section). The old Paddock Noir /
+   GRID PULSE / APEX TELEMETRY split is deleted: ONE visual language.
+   Tokens are the website's (smoked-slate #10121a, F1 red #e30003,
+   gold #ffd230 for P1/winner ONLY), with the Assessment B corrections:
+   radius 4/6/10 (not 6/8/12), lighter text-red for small text
+   (#ff5a4d — site red fails AA at 11–12px), team-text tokens live in
+   src/data/season2027.ts, one active-state language (filled red),
+   hit-slop in the Button base, title fallbacks on truncated names.
+   Logo + splash are FROZEN (untouched). */
 @theme {
-  /* Semantic tokens — components use these, never ad-hoc hex.
-     Base: near-black, layered surfaces, hairline borders,
-     F1 red for primary CTAs/active states, gold for P1/premium only. */
-  --color-carbon: #0a0b10;
-  --color-surface-raised: #1a1d29;
+  /* Semantic tokens — components use these, never ad-hoc hex. */
+  --color-carbon: #10121a;
+  --color-surface: #1f2231;
+  --color-surface-raised: #282c3c;
   --color-surface-elevated: #232739;
-  /* GRID PULSE card surface (sampled from the mockup, ±~10%). */
-  --color-surface-gp: #202634;
-  /* APEX TELEMETRY card surface (≈ current card; sampled #131419). */
-  --color-surface-at: #12141d;
-  /* Direction tints (sampled from the mockup, ±~10%). */
-  --color-selected-tint: #543e2a;
-  --color-row-next-tint: #512326;
-  --color-you-tint: #311e1e;
-  /* FL pill purple (mockup value unknown — light purple chosen for
-     contrast on dark surfaces; measure before changing). */
-  --color-fl: #c084fc;
-  --color-line: rgba(255, 255, 255, 0.08);
-  --color-f1red: #e10600;
+  --color-line: rgba(255, 255, 255, 0.09);
+  --color-f1red: #e30003;
   --color-f1red-deep: #b30500;
-  /* Lighter red for text/borders on dark surfaces — #e10600 is only
-     3.96:1 on card surfaces; #ff5a4d is 5.97:1 on #12141d. */
+  /* Lighter red for text on dark surfaces — #e30003 is only 3.80:1
+     on the background and must never be used for small text. */
   --color-f1red-text: #ff5a4d;
-  --color-gold: #e8b64c;
+  --color-gold: #ffd230;
   --color-gold-ink: #1a1405;
-  --color-ink: #f5f6f8;
-  --color-muted: #b9becf;
-  --color-success: #34d399;
+  --color-silver: #c0c4cb;
+  --color-bronze: #c67f4d;
+  --color-ink: #fafafa;
+  --color-muted: #a4a4ab;
+  --color-success: #3fc168;
+  /* Danger as TEXT on dark (7.08:1). For white text on a red fill use
+     --color-destructive (darkened so white passes 4.5:1). */
   --color-danger: #ff6b6b;
+  --color-destructive: #d21f3c;
+  --color-fl: #c084fc;
   --color-on-accent: #ffffff;
 
-  /* Type. */
+  /* Type — same roles as the website: Archivo display (italic 800
+     uppercase headings), Barlow body, Barlow Semi Condensed as the
+     "mono" data font (tabular numerals). */
   --font-display: "Archivo", "Arial Black", Arial, sans-serif;
   --font-sans: "Barlow", Arial, sans-serif;
   --font-numbers: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif;
 
-  /* Radius scale. */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  /* Radius scale — the website's real scale is 4/6/10 (rounded-md 4px,
+     rounded-lg 6px, rounded-xl 10px); nothing above xl. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
 
   /* Shadow scale. */
   --shadow-card: 0 12px 32px -18px rgba(0, 0, 0, 0.85);
@@ -57,7 +63,24 @@
   --space-4: 16px;
 }
 
-html, body { background: #0a0b10; color: #f5f6f8; }
+html, body { background: #10121a; color: #fafafa; }
+/* Prism backdrop (website styles.css:493+): four layered gradients over
+   the smoked-slate base. Cards on mobile are SOLID (the website's own
+   767px switch — translucency reads washed-out on small screens), so
+   the aura shows only through the gutters between panels. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 72% 22%, rgba(255, 210, 48, 0.13), rgba(255, 106, 31, 0.08), transparent 52%),
+    linear-gradient(125deg, transparent 32%, rgba(255, 242, 226, 0.07) 48%, transparent 62%),
+    radial-gradient(ellipse at 25% 18%, rgba(227, 0, 3, 0.10), rgba(255, 106, 31, 0.05), transparent 60%),
+    radial-gradient(ellipse at 80% 65%, rgba(149, 91, 227, 0.08), rgba(227, 0, 3, 0.05), transparent 60%),
+    linear-gradient(135deg, #12141f, #171522, #12131c);
+}
 body {
   font-family: var(--font-sans);
   font-size: 16px;
@@ -74,45 +97,114 @@ h1, h2, h3, .display {
   text-transform: uppercase;
   font-style: italic;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .num { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
 input, select, button { font-size: 16px; } /* no iOS zoom */
 
 /* --- Surfaces --------------------------------------------------------- */
-/* Layered card: hairline border, subtle top-light, soft drop shadow. */
+/* Website .carbon-panel, mobile-solid variant: 145° slate gradient,
+   1px hairline border, top-light inset edge. Radius 6px (rounded-lg). */
 .carbon-panel, .panel {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 40%),
-    linear-gradient(145deg, #171a26, #12141d);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  background: linear-gradient(145deg, #1f2231, #191b27);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 10px 30px -10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
-/* Eyebrow: small caps label above a screen/section title. */
+/* Website .tower-row, mobile-solid variant: 90° slate gradient; the
+   left edge is the accent slot (4px, team colour / gold / red). */
+.tower-row {
+  background: linear-gradient(90deg, #212430, #191b26);
+  border-top: 1px solid rgba(255, 255, 255, 0.075);
+  border-right: 1px solid rgba(255, 255, 255, 0.075);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  border-left: 4px solid rgba(255, 255, 255, 0.09);
+  border-radius: var(--radius-sm);
+}
+/* Kerb strip (website @utility kerb-strip): 2px red→gold→red line with
+   a red glow, directly under the header. */
+.kerb-strip {
+  height: 2px;
+  background-image: linear-gradient(90deg, transparent, var(--color-f1red) 30%, var(--color-gold) 50%, var(--color-f1red) 70%, transparent);
+  box-shadow: 0 0 12px var(--color-f1red);
+}
+/* Start lights (website StartLights): five red lamps, staggered
+   5s opacity/scale keyframes, compositor-safe. */
+.start-lights { display: flex; gap: 6px; }
+.start-lights span {
+  display: block;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: var(--color-f1red);
+  animation: sl 5s infinite;
+}
+.start-lights span:nth-child(1) { animation-delay: 0s; }
+.start-lights span:nth-child(2) { animation-delay: 0.2s; }
+.start-lights span:nth-child(3) { animation-delay: 0.4s; }
+.start-lights span:nth-child(4) { animation-delay: 0.6s; }
+.start-lights span:nth-child(5) { animation-delay: 0.8s; }
+@keyframes sl {
+  0%, 100% { opacity: 0.25; transform: scale(0.9); }
+  10%, 60% { opacity: 1; transform: scale(1); }
+}
+/* Micro-label — the website's signature texture: 11px Barlow Semi
+   Condensed, semibold, uppercase, widest tracking, muted. Never 10px. */
+.micro-label {
+  font-family: var(--font-numbers);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+}
+/* Eyebrow: the micro-label in the lighter text-red (site red at 11px
+   fails AA — never text-f1red at small sizes). */
 .eyebrow {
-  font-family: var(--font-sans);
+  font-family: var(--font-numbers);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--color-f1red-text);
+}
+/* Fahl badge (website styles.css:419-424, kept exactly): gold gradient,
+   dark text, glow, 11px black, Arabic "👑 فحل الجولة". */
+.fahl-badge {
+  background: linear-gradient(135deg, #ffec99, var(--color-gold) 45%, #e8b64c);
+  color: var(--color-gold-ink);
+  box-shadow: 0 0 14px rgba(255, 210, 48, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  border-radius: 9999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 900;
+  font-family: "Cairo", system-ui, sans-serif;
 }
 
-/* Gold-tinted notice / empty state (TBD, DEMO) — intentional panel,
-   never a plain yellow box. */
+/* Neutral notice / empty state panel — the website's gold-tinted
+   notices are NOT copied (gold is P1/winner only). */
 .notice {
-  border: 1px solid rgba(232, 182, 76, 0.3);
-  background: rgba(232, 182, 76, 0.08);
-  color: var(--color-gold);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #1f2231;
+  color: var(--color-ink);
 }
 
 /* --- Buttons ---------------------------------------------------------- */
+/* One button type style everywhere (website override): Barlow Semi
+   Condensed, 12px, bold, uppercase, wide tracking. */
+.btn-primary, .btn-quiet, .btn-danger-outline, .btn-white {
+  font-family: var(--font-numbers);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
 .btn-primary {
   background: var(--color-f1red);
   color: var(--color-on-accent);
-  font-weight: 700;
   border-radius: var(--radius-md);
 }
 .btn-primary:not(:disabled):active { background: var(--color-f1red-deep); }
@@ -121,19 +213,10 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   color: var(--color-muted);
   opacity: 1;
 }
-.btn-ghost-gold {
-  background: transparent;
-  border: 1px solid rgba(232, 182, 76, 0.55);
-  color: var(--color-gold);
-  font-weight: 700;
-  border-radius: var(--radius-md);
-}
-.btn-ghost-gold:active { background: rgba(232, 182, 76, 0.1); }
 .btn-quiet {
   background: var(--color-surface-raised);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   color: var(--color-ink);
-  font-weight: 600;
   border-radius: var(--radius-md);
 }
 .btn-quiet:active { background: var(--color-surface-elevated); }
@@ -141,14 +224,12 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   background: transparent;
   border: 1px solid var(--color-f1red-text);
   color: var(--color-f1red-text);
-  font-weight: 700;
   border-radius: var(--radius-md);
 }
 .btn-danger-outline:active { background: rgba(255, 90, 77, 0.1); }
 .btn-white {
   background: #ffffff;
   color: #000000;
-  font-weight: 700;
   border-radius: var(--radius-md);
 }
 
@@ -164,9 +245,10 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 /* --- Forms ------------------------------------------------------------ */
 .field-label {
   display: block;
-  font-size: 13px;
+  font-family: var(--font-numbers);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
@@ -175,22 +257,22 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-md);
   background-color: var(--color-surface-raised);
   color: var(--color-ink);
   font-size: 16px;
 }
-.field-input:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+.field-input:focus-visible { outline: 2px solid var(--color-f1red-text); outline-offset: 2px; }
 
 /* 48dp minimum touch target (Android) — visual size may be smaller, the
    hit area is not. */
 .tap-target { min-height: 48px; min-width: 48px; }
 
-/* Compact 36dp icon button with the hit area expanded to the full 48dp
-   minimum via an invisible overlay (visual may be smaller, the hit area
-   is not — same rule as .tap-target). Used by the Predict reorder rows so
-   the name column gets room without shrinking any touch target. */
+/* Compact 36dp icon button with the hit area expanded via an invisible
+   overlay. 6px per side: adjacent buttons sit 12px apart (gap-3), so
+   the expanded areas exactly touch and never overlap. (The website's
+   hit-slop is 8px; the app's 12px gaps make 6px the no-overlap value.) */
 .hit-48 { position: relative; }
 .hit-48::after { content: ""; position: absolute; inset: -6px; }
 
@@ -199,12 +281,12 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .press { transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease; }
 .press:active { opacity: 0.72; }
 .press:disabled { opacity: 0.4; }
-.btn-primary.press:disabled, .btn-ghost-gold.press:disabled { opacity: 1; }
+.btn-primary.press:disabled { opacity: 1; }
 
-:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--color-f1red-text); outline-offset: 2px; border-radius: 4px; }
 
 /* Skip link: visually hidden until keyboard focus, then a button-like
-   chip (ink text on gold) at the top-left. Mouse/touch users never see it. */
+   chip (white text on red) at the top-left. Mouse/touch users never see it. */
 .skip-link {
   position: absolute;
   width: 1px;
@@ -228,46 +310,40 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   overflow: visible;
   clip: auto;
   white-space: normal;
-  background: var(--color-gold);
-  color: var(--color-gold-ink);
+  background: var(--color-f1red);
+  color: var(--color-on-accent);
   font-weight: 700;
   border-radius: var(--radius-md);
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-f1red-text);
   outline-offset: 2px;
 }
 
-/* Broadcast countdown hero: huge tabular numbers, gold unit labels,
-   red separators. */
+/* Countdown hero: huge tabular numbers, muted unit labels, red
+   separators. Under 2h the numbers turn text-red and pulse (website
+   Countdown: under 2h → text-primary animate-pulse). */
 .countdown-hero { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
 .countdown-hero .cd-num { font-size: clamp(3rem, 15vw, 3.5rem); font-weight: 800; color: var(--color-ink); }
-.countdown-hero .cd-unit { font-size: 0.8125rem; font-weight: 700; color: var(--color-gold); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }
+.countdown-hero .cd-unit { font-size: 11px; font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }
 .countdown-hero .cd-sep { font-size: clamp(2.25rem, 11vw, 2.75rem); font-weight: 800; color: var(--color-f1red); padding: 0 0.125rem; }
+.countdown-hero.countdown-hot .cd-num { color: var(--color-f1red-text); }
 
-/* --- Gemini direction surfaces --------------------------------------- */
-/* GRID PULSE card: flat slate-navy surface (no top-light gradient). */
-.panel-gp { background: var(--color-surface-gp); box-shadow: var(--shadow-card); }
-/* APEX TELEMETRY card: flat near-black surface. */
-.panel-at { background: var(--color-surface-at); }
-/* Selected driver row (GP Predict): gold border + gold-brown tint. */
-.row-selected { background: var(--color-selected-tint); }
-/* Next session row (AT Home): red-tinted fill. */
-.row-next { background: var(--color-row-next-tint); }
-/* "You" player row (AT Standings): dark red tint. */
-.row-you { background: var(--color-you-tint); }
-/* Gold leader card (AT Standings): dark-gold fill + gold border. */
-.leader-card { background: linear-gradient(90deg, rgba(232,182,76,.18), rgba(232,182,76,.05)); }
-
-/* GP header wordmark: roman (not italic), DOWN white + FORCE red. */
-.wordmark { font-family: var(--font-display); font-weight: 900; font-style: normal; letter-spacing: 0; }
-/* Screen titles: GP = Title Case, roman; AT = ALL CAPS, italic. */
-.title-gp { font-family: var(--font-display); font-weight: 800; font-style: normal; text-transform: none; letter-spacing: -0.02em; font-size: 22px; line-height: 1.2; }
-.title-at { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.02em; font-size: 22px; line-height: 1.2; }
-
-/* AT hero countdown: smaller than the broadcast hero (36–44px),
-   compact units (d/h/m) like the mockup — not uppercased. */
+/* Hero countdown, smaller (36–44px), compact units (d/h/m). */
 .countdown-hero-sm .cd-num { font-size: clamp(2.25rem, 11vw, 2.75rem); }
 .countdown-hero-sm .cd-sep { font-size: clamp(1.75rem, 9vw, 2.25rem); }
 .countdown-hero-sm .cd-unit { text-transform: none; }
+
+/* Selected driver row (website: bg-primary/10 + red check). Gold is
+   P1/winner only — selection is red. */
+.row-selected { background: rgba(227, 0, 3, 0.1); }
+/* Next session row: red-tinted fill. */
+.row-next { background: #512326; }
+
+/* Header wordmark (logo lockup, FROZEN brand): DOWN ink + FORCE red,
+   Archivo 900 roman. */
+.wordmark { font-family: var(--font-display); font-weight: 900; font-style: normal; letter-spacing: 0; }
+/* Screen titles — ONE treatment (website page h1: Archivo italic 800
+   uppercase; 24px is the phone-size equivalent of the site's 30px). */
+.title { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.02em; font-size: 24px; line-height: 1.2; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

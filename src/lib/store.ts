@@ -42,6 +42,24 @@ export const store = {
   saveGpPick: (round: number, pick: GpPick) => save(`downforce:gp:${round}`, pick),
   sprintPick: (round: number) => load<SprintPick>(`downforce:sprint:${round}`),
   saveSprintPick: (round: number, pick: SprintPick) => save(`downforce:sprint:${round}`, pick),
+  /** Most recent saved GP pick before a round — for Predict's
+      "repeat last picks" (website: repeatLast). Null when no earlier
+      round has a saved Top 10. */
+  lastGpPick: (beforeRound: number): { round: number; pick: GpPick } | null => {
+    for (let r = beforeRound - 1; r >= 1; r--) {
+      const pick = load<GpPick>(`downforce:gp:${r}`)
+      if (pick && pick.top10.length > 0) return { round: r, pick }
+    }
+    return null
+  },
+  /** Most recent saved sprint pick before a round. */
+  lastSprintPick: (beforeRound: number): { round: number; pick: SprintPick } | null => {
+    for (let r = beforeRound - 1; r >= 1; r--) {
+      const pick = load<SprintPick>(`downforce:sprint:${r}`)
+      if (pick && pick.top8.length > 0) return { round: r, pick }
+    }
+    return null
+  },
   reminders: () => load<string[]>(`downforce:reminders`) ?? [],
   toggleReminder: (round: number) => {
     const key = `downforce:reminders`

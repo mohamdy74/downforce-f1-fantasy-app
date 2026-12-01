@@ -1,9 +1,9 @@
-// H2H player picker (Head-to-Head, Standings tab): the two native
+// H2H player picker (Head-to-Head, 1v1 tab): the two native
 // <select>s opened the OS-white dropdown, so this is a custom in-app
 // bottom sheet on the same shared pieces as the bonus-pick driver
 // picker (useBottomSheet + OptionCheck): dark surface, drag handle,
 // backdrop + Escape close, focus in/out, body scroll lock, 48dp rows,
-// gold selected state. H2H players are league players, not drivers,
+// red selected state. H2H players are league players, not drivers,
 // so there are no team-colour bars — just names.
 //
 // The `value`/`options` are the RAW demo keys ('Momo', 'Sara', …);
@@ -52,12 +52,12 @@ export function PlayerPicker({ label, value, options, displayName, onChange, var
         onClick={openSheet}
         className={
           variant === 'hero'
-            ? 'press flex min-h-16 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-4 text-left'
-            : 'press mt-2 flex min-h-12 w-full items-center gap-2 rounded-xl border border-line bg-surface-raised px-3 text-left'
+            ? 'press flex min-h-16 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-4 text-left'
+            : 'press mt-2 flex min-h-12 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-left'
         }
       >
         <span className={variant === 'hero'
-          ? 'display min-w-0 flex-1 truncate text-lg font-black uppercase tracking-wide text-ink'
+          ? 'display min-w-0 flex-1 truncate text-lg font-black uppercase text-ink'
           : 'min-w-0 flex-1 truncate text-base font-semibold text-ink'}>{displayName(value)}</span>
         <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronDown /></span>
       </button>
@@ -70,11 +70,11 @@ export function PlayerPicker({ label, value, options, displayName, onChange, var
             aria-modal="true"
             aria-label={label}
             tabIndex={-1}
-            className="relative w-full max-w-xl rounded-t-2xl border border-line bg-surface-elevated shadow-elevated"
+            className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
-            <div aria-hidden="true" className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-white/25" />
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-white/25" />
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
-              <h3 className="text-base font-bold tracking-[0.08em]">{label}</h3>
+              <h3 className="text-base">{label}</h3>
               <button type="button" onClick={closeSheet} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
                 <IconX />
               </button>
@@ -87,7 +87,7 @@ export function PlayerPicker({ label, value, options, displayName, onChange, var
                     role="option"
                     aria-selected={value === n}
                     onClick={() => pick(n)}
-                    className={`press flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left ${value === n ? 'row-selected border-gold' : 'border-transparent'}`}
+                    className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-3 text-left ${value === n ? 'row-selected border-f1red' : 'border-transparent'}`}
                   >
                     <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{displayName(n)}</span>
                     <OptionCheck selected={value === n} />

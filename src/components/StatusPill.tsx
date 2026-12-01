@@ -1,18 +1,22 @@
 // One pill component for every status label — do not build one-off pills.
-// Tones: gold fill (PICK / SPRINT / DEMO DATA), gold outline (OPEN / YOU),
-// green (DONE / earned), red outline (NEXT), muted outline (OPEN),
-// purple FL (no data drives it yet — kept for when fastest-lap data exists).
+// Tones (website: gold is P1/winner ONLY — it is never a generic accent):
+//   red — filled red, white text (action/primary: PICK, YOU)
+//   red-outline — red text (NEXT, SPRINT)
+//   green — completed / earned (DONE)
+//   muted-outline — neutral (OPEN)
+//   gold — filled gold, dark text (P1/winner ONLY)
+//   fl — purple (fastest lap; no data drives it yet — kept for when it exists)
 
 import type { ReactNode } from 'react'
 
-export type PillTone = 'gold' | 'gold-outline' | 'green' | 'red-outline' | 'muted-outline' | 'fl'
+export type PillTone = 'red' | 'red-outline' | 'green' | 'muted-outline' | 'gold' | 'fl'
 
 const STYLES: Record<PillTone, string> = {
-  gold: 'bg-gold text-gold-ink',
-  'gold-outline': 'border border-gold/60 text-gold',
-  green: 'border border-success/40 bg-success/15 text-success',
+  red: 'bg-f1red text-on-accent',
   'red-outline': 'border border-f1red-text/60 text-f1red-text',
+  green: 'border border-success/40 bg-success/15 text-success',
   'muted-outline': 'border border-line text-muted',
+  gold: 'bg-gold text-gold-ink',
   fl: 'border border-fl/40 bg-fl/15 text-fl',
 }
 

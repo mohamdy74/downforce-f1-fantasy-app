@@ -1,12 +1,11 @@
-// Circuit outlines for the Schedule cards (GRID PULSE, user reference
-// 2026-11-28: white line on a dark chip; red line for the NEXT race).
-// REDO 2026-11-28: every outline re-traced from the real track maps.
-// All 24 circuits traced from their Wikimedia Commons track-map SVGs
-// (main track path extracted, curves flattened, normalized to the
-// 100x100 viewBox, RDP-simplified — see per-circuit sources below).
-// Two special cases: Melbourne's source draws a filled ribbon (centerline
-// derived from outer+inner edges); Las Vegas's source is also a filled
-// ribbon (same treatment).
+// Circuit outlines for the Weekend cards (white line on a dark chip;
+// red line for the NEXT race). REDO 2026-11-28: every outline
+// re-traced from the real track maps. All 24 circuits traced from
+// their Wikimedia Commons track-map SVGs (main track path extracted,
+// curves flattened, normalized to the 100x100 viewBox, RDP-simplified
+// — see per-circuit sources below). Two special cases: Melbourne's
+// source draws a filled ribbon (centerline derived from outer+inner
+// edges); Las Vegas's source is also a filled ribbon (same treatment).
 // Madrid (Madring) is APPROXIMATE: traced from the published layout
 // (File:Madring (2026).svg); re-check against the official map before
 // launch. Portimão's source path is open at T1 (3.4% gap) — the Z
@@ -66,19 +65,35 @@ const OUTLINES: Record<string, string> = {
 /** Generic loop used only if a circuit has no outline yet. */
 const FALLBACK = 'M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z'
 
-export function TrackOutline({ circuit, isNext = false }: {
+/** The start/finish point is the traced path's origin: the source
+    track-map SVGs draw the circuit from the start/finish line. */
+function startPoint(d: string): { x: number; y: number } | null {
+  const m = /^M\s*([0-9.]+)\s+([0-9.]+)/.exec(d)
+  if (!m) return null
+  return { x: Number(m[1]), y: Number(m[2]) }
+}
+
+export function TrackOutline({ circuit, isNext = false, showStart = false, className = 'h-11 w-11' }: {
   /** Must match the `circuit` field in season2027.ts. */
   circuit: string
   /** NEXT race: red line, matching the red card border. */
   isNext?: boolean
+  /** Weekend detail only: mark the start/finish point on the outline. */
+  showStart?: boolean
+  className?: string
 }) {
   const d = OUTLINES[circuit] ?? FALLBACK
+  const start = showStart ? startPoint(d) : null
+  // Label sits beside the dot, kept inside the viewBox.
+  const labelX = start ? (start.x > 60 ? start.x - 6 : start.x + 6) : 0
+  const labelY = start ? (start.y < 14 ? start.y + 12 : start.y - 6) : 0
+  const labelAnchor = start && start.x > 60 ? 'end' : 'start'
   return (
     <svg
       viewBox="0 0 100 100"
-      className="h-11 w-11"
+      className={className}
       fill="none"
-      stroke={isNext ? 'var(--color-f1red-text)' : '#e8e9ee'}
+      stroke={isNext ? 'var(--color-f1red-text)' : 'var(--color-ink)'}
       strokeWidth="5"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -86,6 +101,24 @@ export function TrackOutline({ circuit, isNext = false }: {
       focusable="false"
     >
       <path d={d} />
+      {start && (
+        <g>
+          <circle cx={start.x} cy={start.y} r="4" fill="var(--color-f1red)" stroke="var(--color-carbon)" strokeWidth="1.5" />
+          <text
+            x={labelX}
+            y={labelY}
+            textAnchor={labelAnchor}
+            fontFamily="'Barlow Semi Condensed', 'Arial Narrow', sans-serif"
+            fontSize="8"
+            fontWeight="700"
+            letterSpacing="1"
+            fill="var(--color-ink)"
+            stroke="none"
+          >
+            START
+          </text>
+        </g>
+      )}
     </svg>
   )
 }

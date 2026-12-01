@@ -1,17 +1,18 @@
-// Unified GP header (spec §3.5.1, decision D1): white+red DOWNFORCE
-// wordmark + gold user chip, on every screen. The chip opens Profile.
-// Sticky behaviour is unchanged from v0.2.0-14: pins at viewport top 0
-// with the safe-area inset as its own top padding (solid background, so
-// no gap for content to scroll through above it).
+// App header (website: logo + wordmark + user chip, kerb strip under
+// it). The chip opens Profile. Sticky behaviour is unchanged from
+// v0.2.0-14: pins at viewport top 0 with the safe-area inset as its own
+// top padding (solid background, so no gap for content to scroll
+// through above it). The chip has NO avatar circle (user decision —
+// the initial duplicated the name; the name + points + DEMO label are
+// all the information kept).
 //
 // 360px fit (2026-11-28, measured live): the ⋮ menu button made the row
 // overflow — wordmark 158px + chip 132px + pill 102px + menu 48px did not
 // fit 360px. Fix: wordmark 19px (139px), logo/menu 36px visual (menu keeps
 // its 48dp hit area via .hit-48), px-3/gap-2, pill px-2.5, and the chip
-// lost its avatar circle — the initial duplicated the name, and the name
-// + points + DEMO label (all the information) are kept. Measured totals:
-// signed-out 353px, signed-in 353px (≤ 360). The name truncates at 76px
-// (the points line is 68px) so a long name can never push the row over.
+// lost its avatar circle. Measured totals: signed-out 353px, signed-in
+// 353px (≤ 360). The name truncates at 76px (the points line is 68px)
+// so a long name can never push the row over.
 
 import type { Session } from '@supabase/supabase-js'
 import { DEMO_USER_POINTS } from '../data/season2027'
@@ -35,7 +36,7 @@ export function UserChip({ displayName, onClick, loading }: { displayName: strin
         type="button"
         onClick={onClick}
         aria-label="Sign in to your profile"
-        className="press tap-target flex shrink-0 items-center gap-2 rounded-full border border-gold/60 px-2.5 text-sm font-bold text-gold"
+        className="press tap-target flex shrink-0 items-center gap-2 rounded-full border border-f1red-text/60 px-2.5 text-sm font-bold text-f1red-text"
       >
         <IconUserCircle /> Sign in
       </button>
@@ -46,11 +47,11 @@ export function UserChip({ displayName, onClick, loading }: { displayName: strin
       type="button"
       onClick={onClick}
       aria-label={`Profile — ${displayName}, ${DEMO_USER_POINTS} demo points`}
-      className="press flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-gold/50 bg-gold/[0.08] py-1.5 pl-3 pr-3 text-left"
+      className="press flex min-h-12 shrink-0 items-center gap-2 rounded-full border border-f1red-text/50 bg-f1red/[0.08] py-1.5 pl-3 pr-3 text-left"
     >
       <span className="min-w-0 leading-tight">
         <span className="block max-w-[76px] truncate text-[13px] font-bold text-ink">{displayName}</span>
-        <span className="block whitespace-nowrap text-[11px] font-semibold text-gold">{DEMO_USER_POINTS} pts · DEMO</span>
+        <span className="block whitespace-nowrap text-[11px] font-semibold text-f1red-text">{DEMO_USER_POINTS} pts · DEMO</span>
       </span>
     </button>
   )
@@ -65,13 +66,14 @@ export function AppHeader({ session, sessionLoading, displayName, onProfile, onR
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
       <div className="flex items-center gap-2 px-3 pb-3 pt-3">
-        <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-xl border border-line bg-surface-raised object-cover" />
+        <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-md border border-line bg-surface-raised object-cover" />
         <h1 className="wordmark min-w-0 flex-1 text-[19px] leading-none">
           <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
         </h1>
         <UserChip displayName={displayName} onClick={onProfile} loading={sessionLoading} />
         <HeaderMenu session={session} onRules={onRules} />
       </div>
+      <div className="kerb-strip" aria-hidden="true" />
     </header>
   )
 }
