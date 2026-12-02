@@ -14,7 +14,10 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { PluginListenerHandle } from '@capacitor/core'
 import {
+  DEMO_H2H,
+  DEMO_LEADERBOARD,
   DEMO_USER_NAME,
+  DEMO_USER_POINTS,
   RACES_2027,
   nextRace,
   type Race2027,
@@ -33,17 +36,17 @@ import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
 import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
-import { fmtDate, useCountdown } from './lib/utils'
+import { useCountdown } from './lib/utils'
 import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
-import { SCORING_ROWS } from './lib/scoring'
 import { sessionsFor, type PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
+import { AvatarCircle } from './components/AvatarCircle'
 import { BottomNav, type NavTab } from './components/BottomNav'
-import { SectionHead } from './components/ui'
 import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
 import { ScreenTitle } from './components/ScreenTitle'
 import { SessionRow } from './components/SessionRow'
+import { trackOutlinePath, trackOutlineViewBox } from './components/TrackOutline'
 import { IconX } from './components/icons'
 import type { PredictTarget } from './screens/PredictScreen'
 
@@ -418,7 +421,7 @@ export default function App() {
           ticks while Home is active. */}
       <main id="main" className="space-y-4 px-4 pt-4">
         <div className={tab === 'home' ? undefined : 'hidden'}>
-          <HomeTab upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} />
+          <HomeTab upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} displayName={displayName} userKey={userKey} onStandings={() => setTab('standings')} />
         </div>
         {visited.has('predict') && (
           <div className={tab === 'predict' ? undefined : 'hidden'}>
@@ -501,18 +504,33 @@ export default function App() {
 }
 
 /* --- Home (Paddock) ------------------------------------------------------
-   Race-first Home, no marketing hero: the next GP card (round label,
-   SPRINT pill, big tabular countdown with red separators, one primary
-   CTA), the season progress bar (website: done red, next pulsing gold,
-   upcoming dim), the weekend sessions (day/date only — session start
-   times do not exist in the 2027 data), and the scoring grid. The
-   countdown turns red and pulses under 2h (website Countdown). */
-function HomeTab({ upcoming, active, goPredict, onResults, onRules }: {
+   Race-first Home: the preview's race hero (round kicker, next-race
+   card with the round's ghost track outline, boxed countdown, stat
+   tiles, red CTA, league snapshot) in the app's Titillium font with
+   real data — then, exactly as before, the season progress bar, the
+   weekend sessions and the rules link. The scoring grid was removed
+   2026-12-02 (it duplicated the Rules screen). The countdown turns
+   red and pulses under 2h (website Countdown). */
+function weekendRange(startIso: string, endIso: string): string {
+  const s = new Date(`${startIso}T12:00:00Z`)
+  const e = new Date(`${endIso}T12:00:00Z`)
+  const wd = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
+  const mo = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
+  const startPart = s.getUTCMonth() === e.getUTCMonth()
+    ? `${wd(s)} ${s.getUTCDate()}`
+    : `${wd(s)} ${s.getUTCDate()} ${mo(s)}`
+  return `${startPart} – ${wd(e)} ${e.getUTCDate()} ${mo(e)} ${e.getUTCFullYear()}`
+}
+
+function HomeTab({ upcoming, active, goPredict, onResults, onRules, displayName, userKey, onStandings }: {
   upcoming: Race2027 | null
   active: boolean
   goPredict: (mode: PredictMode) => void
   onResults: () => void
   onRules: () => void
+  displayName: string
+  userKey: string
+  onStandings: () => void
 }) {
   // The countdown lives here, not in the App root: it used to re-render
   // the whole tree every second on every tab. It only ticks while Home
@@ -521,6 +539,22 @@ function HomeTab({ upcoming, active, goPredict, onResults, onRules }: {
   const countdown = useCountdown(upcoming?.date ?? '2027-03-14', active)
   const pad = (v: number) => String(v).padStart(2, '0')
   const sessions = upcoming ? sessionsFor(upcoming) : []
+  /* Hero stats + snapshot come from the app's demo leaderboard — never
+     the preview's invented numbers (Momo 168 / P3 / 38). The demo user
+     is Momo; the row shows the signed-in display name, as Standings
+     does. Best round is the max of the demo user's per-round scores. */
+  const youRank = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.rank ?? '—'
+  const youRounds = DEMO_H2H[DEMO_USER_NAME]?.rounds ?? []
+  const bestRound = youRounds.length > 0 ? Math.max(...youRounds) : '—'
+  const ghostPath = upcoming ? trackOutlinePath(upcoming.circuit) : null
+  const ghostViewBox = upcoming ? trackOutlineViewBox(upcoming.circuit) : '0 0 100 100'
+  const kicker = !upcoming
+    ? 'Season complete'
+    : upcoming.round === 1
+      ? 'Season opener · Round 1'
+      : upcoming.round === RACES_2027.length
+        ? `Season finale · Round ${upcoming.round}`
+        : `Round ${upcoming.round}`
   const now = Date.now()
   const nextIdx = sessions.findIndex((s) => new Date(`${s.date}T23:59:59Z`).getTime() >= now)
   const isPast = (r: Race2027) => new Date(`${r.date}T23:59:59Z`).getTime() < now
@@ -531,49 +565,84 @@ function HomeTab({ upcoming, active, goPredict, onResults, onRules }: {
   return (
     <div className="space-y-4">
       <ScreenTitle>Home</ScreenTitle>
-      <section className="carbon-panel p-4" aria-labelledby="next-gp-heading">
-        <div className="flex items-center justify-between gap-2">
-          <p className="eyebrow">Round {upcoming?.round ?? '—'}</p>
-          {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2 py-0.5 text-[11px] font-bold tracking-[0.08em] text-on-accent">SPRINT</span>}
-        </div>
-        <h2 id="next-gp-heading" className="mt-3 text-[21px] leading-tight">{upcoming?.gp ?? 'Season complete'}</h2>
-        <p className="mt-1 text-[13px] font-semibold tracking-[0.08em] text-muted">
-          {upcoming ? `${upcoming.circuit.toUpperCase()} · ${fmtDate(upcoming.date).toUpperCase()}` : ''}
-        </p>
-        {upcoming?.note && <p className="mt-1.5 text-sm font-semibold text-f1red-text">{upcoming.note}</p>}
-        {upcoming ? (
-          <>
+      <div>
+        <p className="eyebrow">{kicker}</p>
+        <section className="race-hero mt-2" aria-labelledby="next-gp-heading">
+          {ghostPath && (
+            <svg className="hero-track" viewBox={ghostViewBox} fill="none" aria-hidden="true">
+              <path d={ghostPath} stroke="rgba(255,255,255,0.07)" strokeWidth={1.5} strokeLinejoin="round" />
+            </svg>
+          )}
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="hero-eyebrow">Next race</span>
+            {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2 py-0.5 text-[11px] font-bold tracking-[0.08em] text-on-accent">SPRINT</span>}
+          </div>
+          <h2 id="next-gp-heading" className="title relative mt-2">{upcoming ? `${upcoming.shortName} GP` : 'Season complete'}</h2>
+          {upcoming && (
+            <p className="hero-meta relative mt-1">
+              {upcoming.circuit} · {weekendRange(upcoming.weekendStart, upcoming.weekendEnd)}
+            </p>
+          )}
+          {upcoming ? (
             <div
-              className={`countdown-hero countdown-hero-sm mt-4 flex flex-wrap items-baseline justify-center gap-x-1 ${hot ? 'countdown-hot animate-pulse' : ''}`}
+              className={`count-boxes relative ${hot ? 'countdown-hot animate-pulse' : ''}`}
               role="timer"
-              aria-label={countdown.done ? 'Race day' : `Next race in ${countdown.d} days, ${countdown.h} hours and ${countdown.m} minutes`}
+              aria-label={countdown.done ? 'Race day' : `Next race in ${countdown.d} days, ${countdown.h} hours, ${countdown.m} minutes and ${countdown.s} seconds`}
             >
               {countdown.done ? (
-                <span className="cd-num">RACE DAY</span>
+                <span className="num flex-1 py-2 text-center text-[19px] font-black">RACE DAY</span>
               ) : (
                 <>
-                  <span className="cd-num">{pad(countdown.d)}<span className="cd-unit">d</span></span>
-                  <span className="cd-sep" aria-hidden="true">:</span>
-                  <span className="cd-num">{pad(countdown.h)}<span className="cd-unit">h</span></span>
-                  <span className="cd-sep" aria-hidden="true">:</span>
-                  <span className="cd-num">{pad(countdown.m)}<span className="cd-unit">m</span></span>
+                  <div className="count-box"><b>{pad(countdown.d)}</b><span>Days</span></div>
+                  <div className="count-box"><b>{pad(countdown.h)}</b><span>Hrs</span></div>
+                  <div className="count-box"><b>{pad(countdown.m)}</b><span>Min</span></div>
+                  <div className="count-box"><b>{pad(countdown.s)}</b><span>Sec</span></div>
                 </>
               )}
             </div>
-            <p className="mt-2 text-center text-[13px] text-muted" aria-hidden="true">
-              {countdown.done ? 'Lights out — good luck!' : `+ ${pad(countdown.s)}s · live countdown`}
-            </p>
-          </>
-        ) : (
-          <p className="mt-4 text-center text-[13px] text-muted">The 2027 season is complete — see you in 2028.</p>
-        )}
-        {/* ONE primary CTA (audit fix): the Sprint Top 8 shortcut is
-            gone — Sprint is reached from Predict's tabs. */}
-        <div className="mt-4">
-          <button onClick={() => goPredict('race')} className="press tap-target btn-primary w-full px-4">Predict Top 10</button>
+          ) : (
+            <p className="hero-meta relative mt-4">The 2027 season is complete — see you in 2028.</p>
+          )}
+        </section>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Your season stats">
+        <div className="rounded-md border border-line bg-surface p-3 text-center">
+          <div className="num text-[19px] font-black leading-tight">{DEMO_USER_POINTS}</div>
+          <div className="micro-label mt-1">Your pts</div>
         </div>
-        <div className="mt-4 flex justify-center" aria-hidden="true">
-          <div className="start-lights"><span /><span /><span /><span /><span /></div>
+        <div className="rounded-md border border-line bg-surface p-3 text-center">
+          <div className="num text-[19px] font-black leading-tight">P{youRank}</div>
+          <div className="micro-label mt-1">League</div>
+        </div>
+        <div className="rounded-md border border-line bg-surface p-3 text-center">
+          <div className="num text-[19px] font-black leading-tight">{bestRound}</div>
+          <div className="micro-label mt-1">Best round</div>
+        </div>
+      </div>
+
+      <button type="button" onClick={() => goPredict('race')} className="hero-cta press tap-target">
+        Make your prediction
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </button>
+
+      <section aria-labelledby="snapshot-heading">
+        <div className="mb-2 flex items-baseline justify-between px-0.5">
+          <h3 id="snapshot-heading" className="text-[15px] font-bold">League snapshot</h3>
+          <button type="button" onClick={onStandings} className="press rounded px-2 py-3 text-[13px] font-bold text-f1red-text">Full standings</button>
+        </div>
+        <div className="carbon-panel divide-y divide-line overflow-hidden">
+          {DEMO_LEADERBOARD.slice(0, 3).map((p) => {
+            const isYou = p.name === DEMO_USER_NAME
+            return (
+              <div key={p.rank} className={`flex items-center gap-2.5 px-3 py-2.5 ${isYou ? 'row-next' : ''}`}>
+                <span className={`num w-[22px] shrink-0 text-center text-[15px] font-black italic ${p.rank === 1 ? 'text-gold-text' : 'text-ink'}`}>{p.rank}</span>
+                <AvatarCircle name={isYou ? displayName : p.name} identityKey={isYou ? userKey : p.name} size="sm" />
+                <span className="truncate text-sm font-semibold">{isYou ? `${displayName} · YOU` : p.name}</span>
+                <span className="num ml-auto text-[15px] font-bold">{p.points}</span>
+              </div>
+            )
+          })}
         </div>
       </section>
 
@@ -613,23 +682,12 @@ function HomeTab({ upcoming, active, goPredict, onResults, onRules }: {
         </button>
       </section>
 
-      <section className="carbon-panel p-4">
-        <SectionHead>How scoring works</SectionHead>
-        <div className="grid grid-cols-2 gap-2">
-          {SCORING_ROWS.map((row) => (
-            <div key={row.home} className="flex items-center justify-between gap-2 rounded-lg bg-surface-raised px-3 py-2">
-              <span className="text-[13px] text-muted">{row.home}</span>
-              <span className="num text-base font-bold text-ink">{row.pts}</span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-muted">Sprint: +1 per exact Top 8 place, sprint pole +1 (max 9).</p>
-        {/* Re-audit P1: Rules lived only in the ⋮ menu — a named link
-            on the scoring card makes it discoverable. */}
-        <button type="button" onClick={onRules} className="press tap-target mt-1 w-full text-left text-sm font-semibold text-f1red-text">
-          See the full rules →
-        </button>
-      </section>
+      {/* The "How scoring works" grid lived here (audit §2) — removed:
+          it duplicated the Rules screen and pushed the primary task a
+          full viewport down. One quiet link row keeps it discoverable. */}
+      <button type="button" onClick={onRules} className="press tap-target flex h-12 w-full items-center text-[13px] font-semibold text-muted">
+        See the full rules →
+      </button>
     </div>
   )
 }

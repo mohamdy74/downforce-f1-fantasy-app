@@ -37,11 +37,29 @@ function save(key: string, value: unknown): boolean {
   }
 }
 
+/** Event fired (synchronously, in the browser) after a successful pick
+    save, so a second screen showing the same pick (Paddock pole card
+    vs Predict) can re-read the store — the store stays the single
+    source of truth; the event is only the nudge. */
+export const PICKS_CHANGED_EVENT = 'downforce:picks-changed'
+
+function notifyPicksChanged() {
+  window.dispatchEvent(new CustomEvent(PICKS_CHANGED_EVENT))
+}
+
 export const store = {
   gpPick: (round: number) => load<GpPick>(`downforce:gp:${round}`),
-  saveGpPick: (round: number, pick: GpPick) => save(`downforce:gp:${round}`, pick),
+  saveGpPick: (round: number, pick: GpPick) => {
+    const ok = save(`downforce:gp:${round}`, pick)
+    if (ok) notifyPicksChanged()
+    return ok
+  },
   sprintPick: (round: number) => load<SprintPick>(`downforce:sprint:${round}`),
-  saveSprintPick: (round: number, pick: SprintPick) => save(`downforce:sprint:${round}`, pick),
+  saveSprintPick: (round: number, pick: SprintPick) => {
+    const ok = save(`downforce:sprint:${round}`, pick)
+    if (ok) notifyPicksChanged()
+    return ok
+  },
   /** Most recent saved GP pick before a round — for Predict's
       "repeat last picks" (website: repeatLast). Null when no earlier
       round has a saved Top 10. */

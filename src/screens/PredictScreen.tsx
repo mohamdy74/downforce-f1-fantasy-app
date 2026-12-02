@@ -17,9 +17,12 @@
 import { useEffect, useState } from 'react'
 import { DRIVERS_2027, driverById, type Race2027 } from '../data/season2027'
 import { store, type GpPick, type SprintPick } from '../lib/store'
+import { DNF_EXCLUDED } from '../lib/predict'
+import { usePolePick } from '../lib/usePolePick'
 import { move } from '../lib/utils'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { AddDriversList, OrderedPickRow, PickSelect } from '../components/DriverRow'
+import { PoleSaveButton } from '../components/PoleSaveButton'
 import { TrackStatus } from '../components/TrackStatus'
 import { IconCheck, IconX } from '../components/icons'
 
@@ -27,13 +30,6 @@ export type PredictTarget = {
   tab: 'race' | 'sprint'
   section: 'pole-section' | 'grid-section' | 'sprint-pole-section' | 'sprint-grid-section'
 }
-
-/* DNF exclusion (2026-11-28 rule change): Cadillac and Aston Martin
-   drivers are excluded from the DNF pick — the user considers them
-   guaranteed DNF points. DNF-only: Pole and Fastest Lap still offer all
-   22 drivers. */
-const DNF_EXCLUDED_TEAMS = ['Cadillac', 'Aston Martin']
-const DNF_EXCLUDED = DRIVERS_2027.filter((d) => DNF_EXCLUDED_TEAMS.includes(d.team)).map((d) => d.id)
 
 function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -89,7 +85,6 @@ export function PredictScreen({ race, target, onTargetHandled }: {
      on a normal weekend falls back to the Grand Prix flow. */
   const activeTab = race?.sprint ? sprintTab : 'race'
   const [top10, setTop10] = useState<string[]>(() => store.gpPick(gpRound)?.top10 ?? [])
-  const [pole, setPole] = useState<string | null>(() => store.gpPick(gpRound)?.pole ?? null)
   const [fl, setFl] = useState<string | null>(() => store.gpPick(gpRound)?.fastestLap ?? null)
   /* A stored DNF pick for an excluded team (saved under the old rules)
      is invalid: the field shows "No pick yet" and the user must pick
@@ -99,9 +94,14 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     return v !== null && DNF_EXCLUDED.includes(v) ? null : v
   })
   const [top8, setTop8] = useState<string[]>(() => store.sprintPick(gpRound)?.top8 ?? [])
-  const [sprintPole, setSprintPole] = useState<string | null>(() => store.sprintPick(gpRound)?.pole ?? null)
-  const [savedGpPick, setSavedGpPick] = useState<GpPick | null>(() => store.gpPick(gpRound))
-  const [savedSprintPick, setSavedSprintPick] = useState<SprintPick | null>(() => store.sprintPick(gpRound))
+  /* Pole state lives in the shared hook (audit §1/§3): the Paddock
+     pole card is a second trigger on the same state — saving from
+     either screen updates both. */
+  const {
+    pole, setPole, sprintPole, setSprintPole,
+    savedGpPick, savedSprintPick, poleDirty, sprintPoleDirty,
+    poleSaved, sprintPoleSaved, saveGpPoleOnly, saveSprintPoleOnly,
+  } = usePolePick(gpRound)
   const [savedFlash, setSavedFlash] = useState<'gp' | 'sprint' | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -117,10 +117,6 @@ export function PredictScreen({ race, target, onTargetHandled }: {
 
   const hasSavedGp = savedGpPick !== null && savedGpPick.top10.length === 10
   const hasSavedSprint = savedSprintPick !== null && savedSprintPick.top8.length === 8
-  const poleSaved = savedGpPick?.pole ?? null
-  const poleDirty = (poleSaved ?? null) !== pole
-  const sprintPoleSaved = savedSprintPick?.pole ?? null
-  const sprintPoleDirty = (sprintPoleSaved ?? null) !== sprintPole
 
   const remainingTop10 = DRIVERS_2027.filter((d) => !top10.includes(d.id))
   const remainingTop8 = DRIVERS_2027.filter((d) => !top8.includes(d.id))
@@ -165,7 +161,9 @@ export function PredictScreen({ race, target, onTargetHandled }: {
       return
     }
     setSaveError(null)
-    setSavedGpPick(pick)
+    /* The store fires picks-changed on a successful save, so the
+       shared pole state (and the Paddock card) updates from the same
+       write — no direct setSavedGpPick here. */
     setSavedFlash('gp')
     setUndo(null)
   }
@@ -178,7 +176,32 @@ export function PredictScreen({ race, target, onTargetHandled }: {
       return
     }
     setSaveError(null)
-    setSavedSprintPick(pick)
+    /* Same as saveGp: the store's picks-changed event updates the
+       shared sprint-pole state (and the Paddock card). */
+    setSavedFlash('sprint')
+    setUndo(null)
+  }
+
+  /* Pole-only save for the pole card's SAVE POLE button (audit fix):
+     merges the pole into the stored pick — a Top 10 / FL / DNF draft
+     on screen is NOT persisted by this button. The sticky save bar
+     stays the only full save. */
+  function saveGpPole() {
+    if (!saveGpPoleOnly()) {
+      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
+      return
+    }
+    setSaveError(null)
+    setSavedFlash('gp')
+    setUndo(null)
+  }
+
+  function saveSprintPole() {
+    if (!saveSprintPoleOnly()) {
+      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
+      return
+    }
+    setSaveError(null)
     setSavedFlash('sprint')
     setUndo(null)
   }
@@ -240,10 +263,13 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     )
   }
 
-  const poleDriver = pole ? driverById(pole) : undefined
-  const poleLastName = poleDriver?.name.split(' ').slice(-1)[0] ?? null
-  const sprintPoleDriver = sprintPole ? driverById(sprintPole) : undefined
-  const sprintPoleLastName = sprintPoleDriver?.name.split(' ').slice(-1)[0] ?? null
+  /* The banner's ✓ pill reflects the SAVED pole only (audit fix):
+     a live draft must never show a ✓ — with no saved pole yet the
+     pill is omitted entirely. */
+  const savedPoleDriver = poleSaved ? driverById(poleSaved) : undefined
+  const poleLastName = savedPoleDriver?.name.split(' ').slice(-1)[0] ?? null
+  const savedSprintPoleDriver = sprintPoleSaved ? driverById(sprintPoleSaved) : undefined
+  const sprintPoleLastName = savedSprintPoleDriver?.name.split(' ').slice(-1)[0] ?? null
 
   return (
     <div className="space-y-4 pb-20">
@@ -315,8 +341,15 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <div className="mt-4">
               <PickSelect label="Pole position (Q3 winner)" value={pole} onChange={setPole} />
             </div>
-            {/* Pole-only save (user request 2026-12-01): this copy is
-                now literally true — picking a pole enables the save bar. */}
+            <PoleSaveButton
+              state={!pole ? 'empty' : poleDirty ? 'dirty' : 'saved'}
+              saveLabel="SAVE POLE"
+              savedLabel="POLE SAVED ✓"
+              onSave={saveGpPole}
+            />
+            {/* Pole-only save (user request 2026-12-01): this button
+                persists the pole alone — the Top 10 / bonus drafts
+                stay on screen until the save bar saves them. */}
             <p className="mt-2 text-xs text-muted">
               Save it now and finish your top 10 later. You can change it until qualifying starts.
             </p>
@@ -396,6 +429,12 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <div className="mt-4">
               <PickSelect label="Sprint pole" value={sprintPole} onChange={setSprintPole} />
             </div>
+            <PoleSaveButton
+              state={!sprintPole ? 'empty' : sprintPoleDirty ? 'dirty' : 'saved'}
+              saveLabel="SAVE SPRINT POLE"
+              savedLabel="SPRINT POLE SAVED ✓"
+              onSave={saveSprintPole}
+            />
             <p className="mt-2 text-xs text-muted">
               Save it now and finish your top 8 later. You can change it until sprint qualifying starts.
             </p>
