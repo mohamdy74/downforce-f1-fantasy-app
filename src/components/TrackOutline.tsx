@@ -1152,6 +1152,35 @@ function placeSectorLabel(
   return fallback ?? { x: mid.x + out.x * 6, y: mid.y + out.y * 6, rect: sectorLabelBox(mid.x + out.x * 6, mid.y + out.y * 6) }
 }
 
+/** Raw verified trace path for a circuit (0–100 viewBox space), for
+    ghost/decorative use — a single stroke, no sectors, no labels, no
+    START dot. The string is already an SVG path (`M … Z`). */
+export function trackOutlinePath(circuit: string): string | null {
+  return OUTLINES[circuit] ?? null
+}
+
+/** Tight viewBox around a circuit's verified trace (0–100 space),
+    padded by 2 units — pairs with trackOutlinePath so a ghost svg
+    sizes to the trace instead of the square 0 0 100 100 box (whose
+    empty bands would overflow a short hero card). */
+export function trackOutlineViewBox(circuit: string): string {
+  const pts = parsePolyline(OUTLINES[circuit] ?? FALLBACK)
+  if (!pts) return '0 0 100 100'
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x
+    if (p.x > maxX) maxX = p.x
+    if (p.y < minY) minY = p.y
+    if (p.y > maxY) maxY = p.y
+  }
+  const pad = 2
+  const x = Math.max(0, Math.floor(minX - pad))
+  const y = Math.max(0, Math.floor(minY - pad))
+  const w = Math.ceil(maxX + pad) - x
+  const h = Math.ceil(maxY + pad) - y
+  return `${x} ${y} ${w} ${h}`
+}
+
 export function TrackOutline({ circuit, showStart = false, showTurns = false, turns = 0, className = 'h-11 w-11', strokeWidth = 5 }: {
   /** Must match the `circuit` field in season2027.ts. */
   circuit: string

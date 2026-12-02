@@ -450,6 +450,94 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .countdown-hero-sm .cd-sep { font-size: clamp(1.75rem, 9vw, 2.25rem); }
 .countdown-hero-sm .cd-unit { text-transform: none; }
 
+/* Paddock race hero (preview design, 2026-12-02): the hero keeps its
+   dark treatment in BOTH themes — the preview never lightens it, so
+   the ghost outline, gold eyebrow and muted meta stay legible. Radius
+   stays at the app cap (10px), not the preview's 12px. The gold
+   "NEXT RACE" eyebrow is the preview's own look (open question: the
+   design system reserves gold for P1/winner only). */
+.race-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  padding: 18px;
+  background: linear-gradient(135deg, #191d29 0%, #10131c 62%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f4f4f1;
+  box-shadow:
+    0 10px 30px -10px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+/* Ghost outline of the round's circuit, same subtlety as the preview's
+   (white 7%) — fully inside the card, never cut by its edge. */
+.race-hero .hero-track {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 250px;
+  pointer-events: none;
+}
+.race-hero .hero-eyebrow {
+  font-family: var(--font-numbers);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffd230;
+}
+.race-hero .hero-meta { color: #aeb4c2; font-size: 13.5px; }
+/* Boxed countdown (preview): one box per unit, tabular numerals. Unit
+   labels use the app's 11px floor, not the preview's 10px. Under 2h
+   the numbers turn text-red and pulse, as the old hero did. */
+.count-boxes { display: flex; gap: 8px; margin-top: 14px; }
+.count-box {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 10px;
+  padding: 7px 0;
+  text-align: center;
+}
+.count-box b {
+  display: block;
+  font-family: var(--font-numbers);
+  font-size: 19px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.count-box span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #aeb4c2;
+}
+/* Fixed #ff5a4d, NOT the --color-f1red-text token: the hero is dark in
+   both themes, while the token flips to dark red (#a30000) in light
+   mode, which would be unreadable on the dark hero. */
+.count-boxes.countdown-hot .count-box b { color: #ff5a4d; }
+/* Hero CTA (preview: "Make your prediction →", sentence case with an
+   arrow — not the app's 12px uppercase button style). */
+.hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px;
+  background: var(--color-f1red);
+  color: var(--color-on-accent);
+  font-family: var(--font-numbers);
+  font-size: 15.5px;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+}
+.hero-cta:active { background: var(--color-f1red-deep); }
+
 /* Selected driver row (website: bg-primary/10 + red check). Gold is
    P1/winner only — selection is red. */
 .row-selected { background: rgba(227, 0, 3, 0.1); }
