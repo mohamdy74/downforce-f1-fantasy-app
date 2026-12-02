@@ -61,7 +61,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
         aria-label={`${player.name}, ${player.points} points, rank ${player.rank}. ${expanded ? 'Hide' : 'Show'} round-by-round points.`}
         className="press tap-target flex w-full items-center gap-3 px-3 py-2 text-left"
       >
-        <span className="num flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-black/15 text-xl font-bold">P{player.rank}</span>
+        <span className="num num-display flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-black/15 text-xl font-bold">P{player.rank}</span>
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -118,7 +118,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <span className="num block text-lg font-bold leading-tight text-ink">{player.points}</span>
+          <span className="num num-display block text-lg font-bold leading-tight text-ink">{player.points}</span>
           <span className="block text-xs text-muted">(−{gap})</span>
         </div>
         <ExpandToggle expanded={expanded} label="round points" />

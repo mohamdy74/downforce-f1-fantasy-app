@@ -1,8 +1,7 @@
 // Downforce — copy of the 2026 website's design (decided 2026-12-01):
 // smoked-slate #10121a + prism backdrop, F1 red #e30003, gold #ffd230
-// for P1/winner only, Titillium Web Black 900 headings (italic
-// headings render 700 italic — no 900 italic face exists), Titillium
-// body + tabular data, carbon panels + tower rows, kerb strip under
+// for P1/winner only, Exo 2 Black 900 headings (true italic faces
+// to 900), Rajdhani body + tabular data, carbon panels + tower rows, kerb strip under
 // the header, start lights on Home, season progress bar. Tabs (website
 // order): Paddock, Predict, Standings, 1v1, Weekend. Profile lives in
 // the header user chip (no avatar circle); Rules in the header menu;
@@ -506,7 +505,7 @@ export default function App() {
 /* --- Home (Paddock) ------------------------------------------------------
    Race-first Home: the preview's race hero (round kicker, next-race
    card with the round's ghost track outline, boxed countdown, stat
-   tiles, red CTA, league snapshot) in the app's Titillium font with
+   tiles, red CTA, league snapshot) in the app's Exo 2 / Rajdhani fonts with
    real data — then, exactly as before, the season progress bar, the
    weekend sessions and the rules link. The scoring grid was removed
    2026-12-02 (it duplicated the Rules screen). The countdown turns
@@ -608,15 +607,15 @@ function HomeTab({ upcoming, active, goPredict, onResults, onRules, displayName,
 
       <div className="grid grid-cols-3 gap-2" role="group" aria-label="Your season stats">
         <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num text-[19px] font-black leading-tight">{DEMO_USER_POINTS}</div>
+          <div className="num num-display text-[19px] font-black leading-tight">{DEMO_USER_POINTS}</div>
           <div className="micro-label mt-1">Your pts</div>
         </div>
         <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num text-[19px] font-black leading-tight">P{youRank}</div>
+          <div className="num num-display text-[19px] font-black leading-tight">P{youRank}</div>
           <div className="micro-label mt-1">League</div>
         </div>
         <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num text-[19px] font-black leading-tight">{bestRound}</div>
+          <div className="num num-display text-[19px] font-black leading-tight">{bestRound}</div>
           <div className="micro-label mt-1">Best round</div>
         </div>
       </div>

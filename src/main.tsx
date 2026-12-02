@@ -2,8 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { SplashScreen } from '@capacitor/splash-screen'
-/* Bundled fonts (no runtime CDN): Titillium Web throughout — only
-   the weights the app uses, latin subset only, woff2 only (see
+/* Bundled fonts (no runtime CDN): Exo 2 display + Rajdhani body/UI —
+   only the weights the app uses, latin subset only, woff2 only (see
    src/fonts.css: the @fontsource css files also emit legacy .woff
    fallbacks that no modern Android WebView ever fetches). */
 import './fonts.css'

@@ -1,57 +1,62 @@
-/* Bundled fonts, woff2 only (no runtime CDN): Titillium Web — the
-   free open-source face F1's proprietary "Formula1" font is based on
-   (OFL, Google Fonts), so the app gets the same wide, bold,
-   slightly-condensed F1 look without a licensed font. One family does
-   everything now: Black 900 display, Bold/SemiBold/Regular body, and
-   the same faces (with tabular-nums) for data/times.
+/* Bundled fonts, woff2 only (no runtime CDN): TWO families (user pick
+   2026-12-02, refined the same day) —
+   - Exo 2 (OFL, Google Fonts) for big/display type: screen titles,
+     race names, big countdown digits, big stats/points numbers,
+     podium numbers. Exo 2 HAS true italic faces up to 900, so
+     display headings use real 900 italic — never synthesized.
+   - Rajdhani (OFL, Google Fonts) for everything else: body text,
+     small labels, list rows, buttons, small numbers. Rajdhani has
+     NO true italic face and max weight 700; small italic text (e.g.
+     rank numerals) renders synthesized oblique, which is expected
+     for that family.
    Only the weights the app uses, latin subset only. The @fontsource
    latin-*.css files also emit a legacy .woff fallback per weight,
    which no modern Android WebView ever fetches — dead files shipped
    in every build. These rules are identical to the @fontsource ones
    except the .woff fallback is dropped, so only the .woff2 files land
    in dist.
-   NOTE: Titillium Web has NO 900 italic face (Google Fonts ships
-   italics only at 400/600/700) — so italic display text (headings,
-   .display, VS) renders in 700 italic (CSS font matching: an 800/900
-   italic request falls to the nearest italic face, 700). That is the
-   real F1 usage anyway — F1's own headings are Bold italic, not
-   Black. Non-italic display (wordmark, countdown digits, font-black)
-   uses 900 normal. 5 faces remain. (Preload intentionally skipped:
-   Vite hashes the font assets, so a <link rel="preload"> in
-   index.html would point at a stale name; the browser fetches only
-   the faces rendered text actually uses.) */
+   WEIGHTS: Exo 2 — 900 normal + 900 italic only (the faces display
+   type requests; the 800 faces were dropped — the old
+   .countdown-hero rules that requested 800 are unused since the
+   race hero replaced them). Rajdhani — 500/600/700 normal only.
+   Body is 500, not 400: Rajdhani 400 is very thin for body text at
+   phone sizes. Requests for 800/900 on Rajdhani text fall to the
+   nearest face, 700, by CSS font matching. (Preload intentionally
+   skipped: Vite hashes the font assets, so a <link rel="preload">
+   in index.html would point at a stale name; the browser fetches
+   only the faces rendered text actually uses.) */
 @font-face {
-  font-family: 'Titillium Web';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url('@fontsource/titillium-web/files/titillium-web-latin-400-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Titillium Web';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('@fontsource/titillium-web/files/titillium-web-latin-600-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Titillium Web';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700;
-  src: url('@fontsource/titillium-web/files/titillium-web-latin-700-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Titillium Web';
-  font-style: italic;
-  font-display: swap;
-  font-weight: 700;
-  src: url('@fontsource/titillium-web/files/titillium-web-latin-700-italic.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Titillium Web';
+  font-family: 'Exo 2';
   font-style: normal;
   font-display: swap;
   font-weight: 900;
-  src: url('@fontsource/titillium-web/files/titillium-web-latin-900-normal.woff2') format('woff2');
+  src: url('@fontsource/exo-2/files/exo-2-latin-900-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Exo 2';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 900;
+  src: url('@fontsource/exo-2/files/exo-2-latin-900-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/rajdhani/files/rajdhani-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/rajdhani/files/rajdhani-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Rajdhani';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/rajdhani/files/rajdhani-latin-700-normal.woff2') format('woff2');
 }

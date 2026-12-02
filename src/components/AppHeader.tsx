@@ -12,7 +12,7 @@
 // points moved to the Profile screen (and are also on the Standings
 // YOU row). Signed out, the circle is replaced by the "Sign in" pill.
 // Fit at 390px: px-3 (24) + logo 36 + wordmark (~110 at 19px
-// Titillium Black) + circle 36 + toggle 36 + menu 36 + gaps 3×8
+// Exo 2 Black) + circle 36 + toggle 36 + menu 36 + gaps 3×8
 // (24) ≈ 302px — fits 360px too, with room.
 
 import type { Session } from '@supabase/supabase-js'
