@@ -66,7 +66,7 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
                 return (
                   <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
                     <p className="text-[11px] font-bold tracking-[0.12em] text-muted">{label}</p>
-                    <p className={`num mt-1 text-2xl font-bold ${v > other ? 'text-gold-text' : 'text-ink'}`}>{v}</p>
+                    <p className={`num num-display mt-1 text-2xl font-bold ${v > other ? 'text-gold-text' : 'text-ink'}`}>{v}</p>
                   </div>
                 )
               })}
@@ -76,9 +76,9 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
         <ol className="space-y-2">
           {rounds.map(({ race, sa, sb }) => (
             <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">
-              <span className={`num text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : 'text-ink'}`}>{sa}</span>
+              <span className={`num num-display text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : 'text-ink'}`}>{sa}</span>
               <span className="text-center text-[13px] font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
-              <span className={`num text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : 'text-ink'}`}>{sb}</span>
+              <span className={`num num-display text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : 'text-ink'}`}>{sb}</span>
             </li>
           ))}
         </ol>

@@ -10,8 +10,8 @@
    (#ff5a4d — site red fails AA at 11–12px), team-text tokens live in
    src/data/season2027.ts, one active-state language (filled red),
    hit-slop in the Button base, title fallbacks on truncated names.
-   Type is Titillium Web throughout (the F1 look — see fonts.css),
-   NOT the website's Archivo/Barlow pair. Logo + splash are FROZEN
+   Type is two families (user pick 2026-12-02): Exo 2 display +
+   Rajdhani body/UI — see fonts.css. Logo + splash are FROZEN
    (untouched). */
 @theme {
   /* Semantic tokens — components use these, never ad-hoc hex. */
@@ -43,13 +43,14 @@
   --color-fl: #c084fc;
   --color-on-accent: #ffffff;
 
-  /* Type — Titillium Web throughout (the free face F1's own font is
-     based on): Black 900 display (italic headings render 700 italic
-     — no 900 italic face exists, see fonts.css), Regular/SemiBold/
-     Bold body, same family for data with tabular numerals. */
-  --font-display: "Titillium Web", "Arial Black", Arial, sans-serif;
-  --font-sans: "Titillium Web", Arial, sans-serif;
-  --font-numbers: "Titillium Web", "Arial Narrow", Arial, sans-serif;
+  /* Type — two families (user pick 2026-12-02, refined same day):
+     Exo 2 for display (Black 900, true italic faces to 900 — see
+     fonts.css), Rajdhani for body/UI (Medium 500 / SemiBold 600 /
+     Bold 700; no true italic). Small numbers/labels/buttons use
+     Rajdhani; big numbers get .num-display (Exo 2) where applied. */
+  --font-display: "Exo 2", system-ui, sans-serif;
+  --font-sans: "Rajdhani", system-ui, sans-serif;
+  --font-numbers: "Rajdhani", system-ui, sans-serif;
 
   /* Radius scale — the website's real scale is 4/6/10 (rounded-md 4px,
      rounded-lg 6px, rounded-xl 10px); nothing above xl. */
@@ -210,6 +211,7 @@ body::before {
 }
 body {
   font-family: var(--font-sans);
+  font-weight: 500; /* Rajdhani 400 is too thin for body text — 500 is the body weight (see fonts.css). */
   font-size: 16px;
   line-height: 1.5;
   overscroll-behavior-y: contain;
@@ -223,11 +225,15 @@ h1, h2, h3, .display {
   font-family: var(--font-display);
   text-transform: uppercase;
   font-style: italic;
-  font-weight: 800;
+  font-weight: 900; /* Exo 2 true 900 italic — never synthesized. */
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .num { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; }
+/* Big numbers in Exo 2 (user split 2026-12-02): hero stats, H2H
+   stat values, podium numbers, leaderboard points. Must come after
+   .num in the stylesheet so it wins at equal specificity. */
+.num-display { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 input, select, button { font-size: 16px; } /* no iOS zoom */
 
 /* --- Surfaces --------------------------------------------------------- */
@@ -439,10 +445,10 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 /* Countdown hero: huge tabular numbers, muted unit labels, red
    separators. Under 2h the numbers turn text-red and pulse (website
    Countdown: under 2h → text-primary animate-pulse). */
-.countdown-hero { font-family: var(--font-numbers); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
-.countdown-hero .cd-num { font-size: clamp(3rem, 15vw, 3.5rem); font-weight: 800; color: var(--color-ink); }
+.countdown-hero { font-family: var(--font-display); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
+.countdown-hero .cd-num { font-size: clamp(3rem, 15vw, 3.5rem); font-weight: 900; color: var(--color-ink); }
 .countdown-hero .cd-unit { font-size: 11px; font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }
-.countdown-hero .cd-sep { font-size: clamp(2.25rem, 11vw, 2.75rem); font-weight: 800; color: var(--color-f1red); padding: 0 0.125rem; }
+.countdown-hero .cd-sep { font-size: clamp(2.25rem, 11vw, 2.75rem); font-weight: 900; color: var(--color-f1red); padding: 0 0.125rem; }
 .countdown-hero.countdown-hot .cd-num { color: var(--color-f1red-text); }
 
 /* Hero countdown, smaller (36–44px), compact units (d/h/m). */
@@ -502,7 +508,7 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 }
 .count-box b {
   display: block;
-  font-family: var(--font-numbers);
+  font-family: var(--font-display);
   font-size: 19px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -545,9 +551,9 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .row-next { background: #512326; }
 
 /* Header wordmark (logo lockup, FROZEN brand): DOWN ink + FORCE red,
-   Archivo 900 roman. */
+   Exo 2 900 roman. */
 .wordmark { font-family: var(--font-display); font-weight: 900; font-style: normal; letter-spacing: 0; }
-/* Screen titles — ONE treatment (website page h1: Archivo italic 800
+/* Screen titles — ONE treatment (website page h1: Exo 2 italic 900
    uppercase; 24px is the phone-size equivalent of the site's 30px). */
 .title { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.02em; font-size: 24px; line-height: 1.2; }
 

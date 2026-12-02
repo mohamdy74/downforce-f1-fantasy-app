@@ -662,7 +662,7 @@ function distToPath(p: Pt, drawn: Pt[]): number {
 
 type Rect = [number, number, number, number]
 
-/** Turn-label text box (Titillium Web bold). Calibrated
+/** Turn-label text box (Rajdhani bold). Calibrated
     against rendered sizes with ~30% safety (see turnLabelBox), so
     the collision check matches the rendered box — an underestimate
     let Jeddah's T24/T25/T26 and Monaco's T11/T12 overlap on screen,
