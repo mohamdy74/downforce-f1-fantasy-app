@@ -304,8 +304,12 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           {race.country ? ` · ${race.country}` : ''}
         </p>
       </div>
+      {/* Sprint tab: the pole that closes at "qualifying" is the sprint
+          pole — it closes at sprint qualifying (defects batch). */}
       <p className="text-[13px] leading-relaxed text-muted">
-        Pole pick closes when qualifying starts · Top 10 &amp; bonus picks close when the race starts.
+        {activeTab === 'race'
+          ? 'Pole pick closes when qualifying starts · Top 10 & bonus picks close when the race starts.'
+          : 'Sprint pole pick closes when sprint qualifying starts · Top 8 picks close when the sprint starts.'}
       </p>
 
       {activeTab === 'race' ? (

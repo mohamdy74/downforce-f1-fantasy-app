@@ -1,6 +1,6 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { OptionCheck } from './OptionCheck'
@@ -96,6 +96,33 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const visibleDrivers = q === '' ? drivers : drivers.filter((d) => d.name.toLowerCase().includes(q) || d.team.toLowerCase().includes(q))
+  /* Arrow-key navigation (defects batch): the sheet's options are the
+     clear row plus the filtered drivers; hi is the highlighted index
+     (-1 = none). Reset whenever the sheet opens or the filter changes,
+     so a stale highlight can never point at a row that is gone. The
+     close effect also covers the Escape path, which the shared hook
+     closes without going through close() (so the query would linger). */
+  const items: (Driver2027 | null)[] = [null, ...visibleDrivers]
+  const [hi, setHi] = useState(-1)
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const listId = useId()
+  /* Input modality (keyboard vs mouse): scrolling the list to a
+     keyboard-highlighted row moves rows under a stationary cursor,
+     which fires mouseenter on a different row — without this flag
+     the hover would hijack the keyboard highlight. Hover only
+     counts after a real mouse move; arrow keys clear the flag. */
+  const mouseActiveRef = useRef(false)
+  useEffect(() => {
+    /* Fresh session on open: no highlight, and the mouse is NOT
+       active until it really moves inside this sheet — the flag
+       must not leak from the previous session, or the row under the
+       stationary cursor would hijack the keyboard highlight. */
+    if (open) { setHi(-1); mouseActiveRef.current = false }
+    else { setQuery(''); setHi(-1) }
+  }, [open])
+  useEffect(() => {
+    if (hi >= 0) rowRefs.current[hi]?.scrollIntoView({ block: 'nearest' })
+  }, [hi])
 
   function close() {
     setQuery('')
@@ -105,6 +132,26 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
   function pick(v: string | null) {
     onChange(v)
     close()
+  }
+
+  /* Arrow keys move the highlight over the filtered list, Enter picks
+     the highlighted row, Escape is the shared hook's close. The
+     handler lives on the dialog so it works whether focus is in the
+     search input, on the dialog, or on a row button — keydown bubbles
+     up from all of them. Touch behaviour is untouched (tap = pick). */
+  function onSheetKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      mouseActiveRef.current = false
+      setHi((h) => Math.min(h + 1, items.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      mouseActiveRef.current = false
+      setHi((h) => Math.max(h - 1, -1))
+    } else if (e.key === 'Enter' && hi >= 0) {
+      e.preventDefault()
+      pick(items[hi]?.id ?? null)
+    }
   }
 
   return (
@@ -122,11 +169,14 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
         {selected ? (
           <>
             <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[selected.team] ?? 'var(--color-muted)' }} />
-            {/* The name truncates; the team is a separate non-shrinking
-                span so it is never clipped off the edge (it used to be
-                part of the same truncated string). */}
-            <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">#{selected.number} {selected.name}</span>
-            <span className="shrink-0 text-[13px] font-semibold text-muted">{selected.team}</span>
+            {/* Two lines like DriverRow: the name truncates on line 1
+                and the team gets the full trigger width on line 2, so
+                the team suffix can never be clipped off the edge,
+                however long the name is. */}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-base font-semibold leading-snug text-ink">#{selected.number} {selected.name}</span>
+              <span className="block truncate text-[13px] font-semibold leading-snug text-muted">{selected.team}</span>
+            </span>
           </>
         ) : (
           <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
@@ -142,6 +192,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
             aria-modal="true"
             aria-label={label}
             tabIndex={-1}
+            onKeyDown={onSheetKeyDown}
             className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
             <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
@@ -155,34 +206,40 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => { setQuery(e.target.value); setHi(-1) }}
                 placeholder="Search drivers or teams"
                 aria-label="Search drivers"
                 autoComplete="off"
                 className="w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-base text-ink placeholder:text-muted"
               />
             </div>
-            <ul role="listbox" aria-label={label} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
+            <ul role="listbox" aria-label={label} aria-activedescendant={hi >= 0 ? `${listId}-opt-${hi}` : undefined} onMouseMove={() => { mouseActiveRef.current = true }} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
               <li>
                 <button
                   type="button"
                   role="option"
+                  id={`${listId}-opt-0`}
+                  ref={(el) => { rowRefs.current[0] = el }}
                   aria-selected={value === null}
                   onClick={() => pick(null)}
-                  className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-2 text-left ${value === null ? 'row-selected border-f1red' : 'border-transparent'}`}
+                  onMouseEnter={() => { if (mouseActiveRef.current) setHi(0) }}
+                  className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-2 text-left ${value === null ? 'row-selected border-f1red' : 'border-transparent'} ${hi === 0 ? 'row-kb-highlight' : ''}`}
                 >
                   <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
                   <OptionCheck selected={value === null} />
                 </button>
               </li>
-              {visibleDrivers.map((d) => (
+              {visibleDrivers.map((d, idx) => (
                 <li key={d.id}>
                   <button
                     type="button"
                     role="option"
+                    id={`${listId}-opt-${idx + 1}`}
+                    ref={(el) => { rowRefs.current[idx + 1] = el }}
                     aria-selected={value === d.id}
                     onClick={() => pick(d.id)}
-                    className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${value === d.id ? 'row-selected border-f1red' : 'border-transparent'}`}
+                    onMouseEnter={() => { if (mouseActiveRef.current) setHi(idx + 1) }}
+                    className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${value === d.id ? 'row-selected border-f1red' : 'border-transparent'} ${hi === idx + 1 ? 'row-kb-highlight' : ''}`}
                   >
                     <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
                     <OptionCheck selected={value === d.id} />

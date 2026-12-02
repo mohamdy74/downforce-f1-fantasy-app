@@ -319,7 +319,7 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 /* --- Buttons ---------------------------------------------------------- */
 /* One button type style everywhere (website override): Barlow Semi
    Condensed, 12px, bold, uppercase, wide tracking. */
-.btn-primary, .btn-quiet, .btn-danger-outline, .btn-white {
+.btn-primary, .btn-quiet, .btn-danger-outline, .btn-white, .btn-saved {
   font-family: var(--font-numbers);
   font-size: 12px;
   font-weight: 700;
@@ -337,6 +337,18 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   color: var(--color-muted);
   opacity: 1;
 }
+/* Saved pole button (defects batch): the disabled btn-primary state
+   (raised surface + muted text) reads "dead" in light mode — the
+   saved state gets a green tint + green text so it reads "done",
+   while staying disabled. Contrast: light #1d6e32 5.05:1 on the tint
+   (computed 2026-12-01), dark #3fc168 6.34:1. */
+.btn-saved {
+  background: color-mix(in srgb, var(--color-success) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-success) 50%, transparent);
+  color: var(--color-success);
+  border-radius: var(--radius-md);
+}
+.btn-saved.press:disabled { opacity: 1; }
 .btn-quiet {
   background: var(--color-surface-raised);
   border: 1px solid rgba(255, 255, 255, 0.09);
@@ -547,6 +559,9 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 /* Selected driver row (website: bg-primary/10 + red check). Gold is
    P1/winner only — selection is red. */
 .row-selected { background: rgba(227, 0, 3, 0.1); }
+/* Keyboard-highlighted row in the picker sheet (arrow-key navigation):
+   an ink tint, distinct from .row-selected (red tint + red border). */
+.row-kb-highlight { background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
 /* Next session row: red-tinted fill. */
 .row-next { background: #512326; }
 
