@@ -19,7 +19,7 @@
 // aria-labelledby). Default variant keeps the field label + smaller
 // trigger used elsewhere.
 
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { AvatarCircle } from './AvatarCircle'
 import { OptionCheck } from './OptionCheck'
@@ -38,10 +38,40 @@ export function PlayerPicker({ label, value, options, displayName, avatarKey, on
 }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const labelId = useId()
+  /* A11Y-06: the trigger's accessible name includes the current value
+     (label + value ids) — same fix as PickSelect's trigger. */
+  const valueId = useId()
+  /* A11Y-05: arrow-key navigation, shared pattern with PickSelect —
+     the sheet's options are the players; hi is the highlighted index
+     (-1 = none), reset whenever the sheet opens. Enter picks the
+     highlighted player; Escape is the shared hook's close. */
+  const listId = useId()
+  const [hi, setHi] = useState(-1)
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
+  useEffect(() => {
+    if (open) setHi(-1)
+  }, [open ])
+  useEffect(() => {
+    if (hi >= 0) rowRefs.current[hi]?.scrollIntoView({ block: 'nearest' })
+  }, [hi])
 
   function pick(v: string) {
     onChange(v)
     closeSheet()
+  }
+
+  function onSheetKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setHi((h) => Math.min(h + 1, options.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setHi((h) => Math.max(h - 1, -1))
+    } else if (e.key === 'Enter' && hi >= 0) {
+      e.preventDefault()
+      const v = options[hi]
+      if (v !== undefined) pick(v)
+    }
   }
 
   return (
@@ -52,7 +82,7 @@ export function PlayerPicker({ label, value, options, displayName, avatarKey, on
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-labelledby={labelId}
+        aria-labelledby={`${labelId} ${valueId}`}
         onClick={openSheet}
         className={
           variant === 'hero'
@@ -61,7 +91,7 @@ export function PlayerPicker({ label, value, options, displayName, avatarKey, on
         }
       >
         <AvatarCircle name={displayName(value)} identityKey={avatarKey ? avatarKey(value) : value} size="sm" />
-        <span className={variant === 'hero'
+        <span id={valueId} className={variant === 'hero'
           ? 'display min-w-0 flex-1 truncate text-lg font-black uppercase text-ink'
           : 'min-w-0 flex-1 truncate text-base font-semibold text-ink'}>{displayName(value)}</span>
         <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronDown /></span>
@@ -75,6 +105,7 @@ export function PlayerPicker({ label, value, options, displayName, avatarKey, on
             aria-modal="true"
             aria-label={label}
             tabIndex={-1}
+            onKeyDown={onSheetKeyDown}
             className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
           >
             <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
@@ -84,15 +115,18 @@ export function PlayerPicker({ label, value, options, displayName, avatarKey, on
                 <IconX />
               </button>
             </div>
-            <ul role="listbox" aria-label={label} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
-              {options.map((n) => (
+            <ul role="listbox" aria-label={label} aria-activedescendant={hi >= 0 ? `${listId}-opt-${hi}` : undefined} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
+              {options.map((n, idx) => (
                 <li key={n}>
                   <button
                     type="button"
                     role="option"
+                    id={`${listId}-opt-${idx}`}
+                    ref={(el) => { rowRefs.current[idx] = el }}
                     aria-selected={value === n}
                     onClick={() => pick(n)}
-                    className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-3 text-left ${value === n ? 'row-selected border-f1red' : 'border-transparent'}`}
+                    onMouseEnter={() => setHi(idx)}
+                    className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-3 text-left ${value === n ? 'row-selected border-f1red' : 'border-transparent'} ${hi === idx ? 'row-kb-highlight' : ''}`}
                   >
                     <AvatarCircle name={displayName(n)} identityKey={avatarKey ? avatarKey(n) : n} size="sm" />
                     <span className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{displayName(n)}</span>

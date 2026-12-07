@@ -8,10 +8,28 @@ import { RACES_2027 } from '../data/season2027'
 import { fmtDate } from '../lib/utils'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { Notice, SquareBullet } from '../components/ui'
+import { IconChevronLeft } from '../components/icons'
 
-export function ResultsScreen() {
+/* PROD-11: the same Back button as Rules (and Weekend detail) —
+   optional so the screen keeps rendering standalone, and the App
+   wires it to the previous tab (`resultsFrom`) the way RulesScreen
+   gets `onBack`. Until App passes it, the hardware back button /
+   bottom nav remain the only exits. */
+export function ResultsScreen({ onBack }: { onBack?: () => void }) {
   return (
     <div className="space-y-4">
+      {onBack && (
+        <div>
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to previous screen"
+            className="press tap-target btn-quiet flex items-center gap-1 px-3"
+          >
+            <IconChevronLeft /> Back
+          </button>
+        </div>
+      )}
       <ScreenTitle>Results</ScreenTitle>
       <Notice>No 2027 results yet — the season starts {fmtDate(RACES_2027[0]!.date)}. After each race, the Top 3 and your fantasy points will appear here.</Notice>
       <section className="carbon-panel p-4">

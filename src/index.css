@@ -51,6 +51,22 @@
   --font-display: "Exo 2", system-ui, sans-serif;
   --font-sans: "Rajdhani", system-ui, sans-serif;
   --font-numbers: "Rajdhani", system-ui, sans-serif;
+  /* Script face for the two-font lockup only (Allura, OFL) — first
+     name / first word of a hero GP name, paired with Exo 2 700
+     italic. Display-only, never tables. */
+  --font-script: "Allura", cursive;
+
+  /* FE-13: named sizes for the repeated arbitrary values (text-[13px]
+     ×23, text-[11px] ×21, text-[15px] ×18, text-[19px] ×5 across
+     src — CSS is 38 kB, so this is maintainability, not size).
+     xs2 sits between xs (12px) and sm (14px), sm2 between sm and
+     base (16px), lg2 between lg (18px) and xl (20px), 2xs below xs.
+     Line-height is intentionally unset, exactly like the arbitrary
+     values they replace. */
+  --text-2xs: 11px;
+  --text-xs2: 13px;
+  --text-sm2: 15px;
+  --text-lg2: 19px;
 
   /* Radius scale — the website's real scale is 4/6/10 (rounded-md 4px,
      rounded-lg 6px, rounded-xl 10px); nothing above xl. */
@@ -175,8 +191,14 @@ html.light .skel-panel {
 html.light .skel {
   background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.7) 50%, transparent 80%);
 }
-/* "You" / next-session tint: dark red wash -> light red wash. */
+/* Next-session tint: dark red wash -> light red wash.
+   Red tint means "next/upcoming" ONLY (UX-05) — the YOU row uses
+   the neutral .row-you below. */
 html.light .row-next { background: #fbe4e4; }
+/* YOU row in light mode: html.light .tower-row (gradient) outranks
+   plain .row-you, so the neutral wash needs the same specificity
+   here, placed after it. 8% ink on the warm paper = #e9e6de-ish. */
+html.light .row-you { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
 /* White-on-dark hairlines become dark-on-light hairlines. */
 html.light .btn-quiet, html.light .icon-btn, html.light .field-input { border-color: rgba(33, 29, 24, 0.14); }
 /* The white Google button needs a visible edge on white. */
@@ -468,12 +490,34 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .countdown-hero-sm .cd-sep { font-size: clamp(1.75rem, 9vw, 2.25rem); }
 .countdown-hero-sm .cd-unit { text-transform: none; }
 
+/* Two-font lockup (user pick 2026-12-04): first name / first word in
+   Allura, surname / rest in Exo 2 700 italic. Display-only — hero GP
+   name + featured driver names, never tables. The script word is NOT
+   uppercased (Allura is a script face); the surname keeps the
+   display italic at 700, lighter than the 900 headings so it sits
+   next to the script without overpowering it. */
+.lockup-script {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 1.25em;
+  line-height: 1;
+}
+.lockup-surname {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+}
 /* Paddock race hero (preview design, 2026-12-02): the hero keeps its
    dark treatment in BOTH themes — the preview never lightens it, so
    the ghost outline, gold eyebrow and muted meta stay legible. Radius
-   stays at the app cap (10px), not the preview's 12px. The gold
-   "NEXT RACE" eyebrow is the preview's own look (open question: the
-   design system reserves gold for P1/winner only). */
+   stays at the app cap (10px), not the preview's 12px. UX-02: the
+   gold "NEXT RACE" eyebrow is gone — gold is P1/winner only, so the
+   eyebrow is red text now (fixed #ff5a4d, as with .countdown-hot:
+   the hero is dark in both themes, while the --color-f1red-text
+   token flips to dark red in light mode). */
 .race-hero {
   position: relative;
   overflow: hidden;
@@ -502,17 +546,22 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #ffd230;
+  color: #ff5a4d;
 }
 .race-hero .hero-meta { color: #aeb4c2; font-size: 13.5px; }
 /* Boxed countdown (preview): one box per unit, tabular numerals. Unit
    labels use the app's 11px floor, not the preview's 10px. Under 2h
-   the numbers turn text-red and pulse, as the old hero did. */
+   the numbers turn text-red and pulse, as the old hero did.
+   UX-07: the box background is OPAQUE (#1f2433, the hero's mid-tone)
+   — the old translucent rgba(255,255,255,0.07) let the ghost track
+   line show through the DAYS/HRS/MIN/SEC boxes. .count-boxes is
+   already `relative` in App.tsx, so the opaque boxes also paint
+   above the absolute .hero-track. */
 .count-boxes { display: flex; gap: 8px; margin-top: 14px; }
 .count-box {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: #1f2433;
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 10px;
   padding: 7px 0;
@@ -562,8 +611,14 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 /* Keyboard-highlighted row in the picker sheet (arrow-key navigation):
    an ink tint, distinct from .row-selected (red tint + red border). */
 .row-kb-highlight { background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
-/* Next session row: red-tinted fill. */
+/* Next session row: red-tinted fill. Red tint means "next/upcoming"
+   ONLY (UX-05) — the YOU row gets the neutral .row-you instead. */
 .row-next { background: #512326; }
+/* YOU row: neutral ink tint + ink left border (the border colour is
+   set inline in StandingsRows). The existing "YOU" pill carries the
+   identity, so no red is needed here. color-mix flips with the theme:
+   ~8% ink wash on dark (#fafafa) and on light (#211d18). */
+.row-you { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
 
 /* Header wordmark (logo lockup, FROZEN brand): DOWN ink + FORCE red,
    Exo 2 900 roman. */

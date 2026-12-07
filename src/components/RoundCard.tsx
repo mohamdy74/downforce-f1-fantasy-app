@@ -8,25 +8,31 @@
 // still fully readable. Tapping the card (not the bell) opens the
 // race-detail view.
 
+import { memo } from 'react'
 import type { Race2027 } from '../data/season2027'
 import { fmtDay } from '../lib/utils'
 import { IconBell } from './icons'
 import { StatusPill } from './StatusPill'
 import { TrackOutline } from './TrackOutline'
 
-export function RoundCard({ race, isNext, isCompleted, reminderOn, onToggleReminder, onOpen }: {
+/* FE-11: memoized — the 24 thumbnails already read the FE-01 layout
+   cache, but the card itself re-rendered on every filter change and
+   bell toggle. The callbacks take (round)/(race) instead of closing
+   over the row, so WeekendScreen can pass stable useCallback
+   identities and memo() actually skips the untouched cards. */
+export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, reminderOn, onToggleReminder, onOpen }: {
   race: Race2027
   isNext: boolean
   isCompleted: boolean
   reminderOn: boolean
-  onToggleReminder: () => void
-  onOpen: () => void
+  onToggleReminder: (round: number) => void
+  onOpen: (race: Race2027) => void
 }) {
   return (
     <article className={`carbon-panel flex min-h-16 items-center gap-3 p-3 ${isNext ? 'border-f1red' : ''}`}>
       <button
         type="button"
-        onClick={onOpen}
+        onClick={() => onOpen(race)}
         aria-label={`${race.gp}, ${fmtDay(race.date)}${isCompleted ? ', completed' : isNext ? ', next race' : ''}`}
         className="press tap-target flex min-w-0 flex-1 items-center gap-3 text-left"
       >
@@ -35,9 +41,9 @@ export function RoundCard({ race, isNext, isCompleted, reminderOn, onToggleRemin
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-base font-semibold text-ink" title={race.gp}>{race.shortName} GP</div>
-          <div className="truncate text-[13px] text-muted">{race.circuit}</div>
+          <div className="truncate text-xs2 text-muted">{race.circuit}</div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <span className="text-[13px] text-muted">{fmtDay(race.date)}</span>
+            <span className="text-xs2 text-muted">{fmtDay(race.date)}</span>
             {race.sprint && <StatusPill tone="red-outline">SPRINT</StatusPill>}
             {isCompleted && <StatusPill tone="green">COMPLETED</StatusPill>}
             {isNext && <StatusPill tone="red-outline">NEXT</StatusPill>}
@@ -51,11 +57,11 @@ export function RoundCard({ race, isNext, isCompleted, reminderOn, onToggleRemin
         type="button"
         aria-label={`Reminder for ${race.gp}`}
         aria-pressed={reminderOn}
-        onClick={onToggleReminder}
+        onClick={() => onToggleReminder(race.round)}
         className={`press tap-target flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${reminderOn ? 'bg-f1red text-on-accent' : 'border border-line bg-surface-raised text-muted'}`}
       >
         <IconBell filled={reminderOn} />
       </button>
     </article>
   )
-}
+})

@@ -17,11 +17,11 @@ import { DEMO_USER_POINTS } from '../data/season2027'
 import { avatarColorFor } from '../lib/avatar'
 import { AvatarCircle } from '../components/AvatarCircle'
 import { supabaseConfigured } from '../lib/supabase'
-import type { UpdateInfo } from '../lib/updates'
+import type { UpdateInfo, UpdateStatus } from '../lib/updates'
 import { Notice } from '../components/ui'
 import { IconGoogleG } from '../components/icons'
 
-export function ProfileTab({ session, sessionLoading, displayName, identityKey, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
+export function ProfileTab({ session, sessionLoading, displayName, identityKey, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, lastUpdateStatus, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
   session: Session | null
   sessionLoading: boolean
   displayName: string
@@ -35,6 +35,9 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
   onSignOut: () => void
   onCancelSignIn: () => void
   updateInfo: UpdateInfo | null
+  /** Outcome of the last manual update check (PROD-09) — null when no
+      manual check has run yet. */
+  lastUpdateStatus: UpdateStatus | null
   checkingUpdate: boolean
   manualUpdateCheckDone: boolean
   downloadingUpdate: boolean
@@ -87,9 +90,13 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
   return (
     <div className="space-y-4">
       <section className="carbon-panel p-4 text-center">
-        <img src="icon.png" alt="Downforce logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
+        <img src="icon.svg" alt="Downforce logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
         <h2 className="mt-4 text-[22px]">Your profile</h2>
-        <p className="mt-1 text-[15px] leading-relaxed text-muted">Sign in to save predictions to the league, join the leaderboard and get lock reminders.</p>
+        {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
+            It roams the display name only — predictions still stay on
+            this device, and there are no lock reminders yet (the
+            league backend arrives in January 2027). */}
+        <p className="mt-1 text-[15px] leading-relaxed text-muted">Sign in so your display name follows you across devices. Predictions still stay on this device only, and lock reminders aren&apos;t available yet.</p>
         <div className="my-4 border-t border-line" aria-hidden="true" />
         {!supabaseConfigured ? (
           <>
@@ -152,10 +159,14 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
               }}
               className="field-input mt-2"
               aria-invalid={nameError !== null}
-              aria-describedby={nameError ? 'display-name-error' : undefined}
+              aria-describedby={nameError ? 'display-name-error display-name-count' : 'display-name-count'}
             />
-            <p className="mt-2 text-xs leading-relaxed text-muted">
-              Max {DISPLAY_NAME_MAX} characters. {session ? 'Saved to your account.' : 'Saved on this device.'}
+            {/* QA-04: live character counter — the 25th keystroke used
+                to do nothing with no announcement. The counter is
+                part of the input's description, so SR users hear the
+                limit and their position in it. */}
+            <p id="display-name-count" className="mt-2 text-xs leading-relaxed text-muted">
+              {nameDraft.length}/{DISPLAY_NAME_MAX} characters. {session ? 'Saved to your account.' : 'Saved on this device.'}
             </p>
             {nameError && (
               <p id="display-name-error" className="mt-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger" role="alert">
@@ -203,9 +214,18 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
             <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>
             <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
           </>
-        ) : (
-          manualUpdateCheckDone && <p className="mt-3 text-sm text-muted" role="status">You&apos;re up to date.</p>
-        )}
+        ) : manualUpdateCheckDone ? (
+          /* PROD-09: three states, never "up to date" when no check
+             ran. A failed check (web, offline, bad response) says so
+             instead of claiming the app is current. */
+          lastUpdateStatus === 'up-to-date' ? (
+            <p className="mt-3 text-sm text-muted" role="status">You&apos;re up to date.</p>
+          ) : lastUpdateStatus === 'check-failed' ? (
+            <p className="mt-3 text-sm text-muted" role="status">Couldn&apos;t check for updates — check your connection and try again.</p>
+          ) : (
+            <p className="mt-3 text-sm text-muted" role="status">The update check didn&apos;t return a result — try again.</p>
+          )
+        ) : null}
         <button type="button" onClick={onCheckForUpdates} disabled={checkingUpdate} className="press tap-target btn-quiet mt-3 w-full px-4 disabled:opacity-60">
           {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
         </button>

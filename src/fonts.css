@@ -1,5 +1,5 @@
-/* Bundled fonts, woff2 only (no runtime CDN): TWO families (user pick
-   2026-12-02, refined the same day) —
+/* Bundled fonts, woff2 only (no runtime CDN): THREE families (user pick
+   2026-12-02, refined the same day; Allura added 2026-12-04) —
    - Exo 2 (OFL, Google Fonts) for big/display type: screen titles,
      race names, big countdown digits, big stats/points numbers,
      podium numbers. Exo 2 HAS true italic faces up to 900, so
@@ -9,22 +9,28 @@
      NO true italic face and max weight 700; small italic text (e.g.
      rank numerals) renders synthesized oblique, which is expected
      for that family.
+   - Allura (OFL, Google Fonts) for the two-font lockup only: the
+     first name / first word of a hero GP name, paired with an Exo 2
+     700 italic surname. Display-only (hero + featured names), never
+     tables. Allura has a single 400 normal face.
    Only the weights the app uses, latin subset only. The @fontsource
    latin-*.css files also emit a legacy .woff fallback per weight,
    which no modern Android WebView ever fetches — dead files shipped
    in every build. These rules are identical to the @fontsource ones
    except the .woff fallback is dropped, so only the .woff2 files land
    in dist.
-   WEIGHTS: Exo 2 — 900 normal + 900 italic only (the faces display
-   type requests; the 800 faces were dropped — the old
-   .countdown-hero rules that requested 800 are unused since the
-   race hero replaced them). Rajdhani — 500/600/700 normal only.
+   WEIGHTS: Exo 2 — 900 normal + 900 italic + 700 italic (the 700
+   italic face is the lockup surname; the 800 faces were dropped —
+   the old .countdown-hero rules that requested 800 are unused since
+   the race hero replaced them). Rajdhani — 500/600/700 normal only.
+   Allura — 400 normal only.
    Body is 500, not 400: Rajdhani 400 is very thin for body text at
    phone sizes. Requests for 800/900 on Rajdhani text fall to the
-   nearest face, 700, by CSS font matching. (Preload intentionally
-   skipped: Vite hashes the font assets, so a <link rel="preload">
-   in index.html would point at a stale name; the browser fetches
-   only the faces rendered text actually uses.) */
+   nearest face, 700, by CSS font matching. (Preload: the two Exo 2
+   900 faces are preloaded from main.tsx via Vite `?url` imports —
+   the hashed URLs match these src URLs exactly. A static <link> in
+   index.html can't do this: Vite hashes the font assets at build
+   time.) */
 @font-face {
   font-family: 'Exo 2';
   font-style: normal;
@@ -38,6 +44,20 @@
   font-display: swap;
   font-weight: 900;
   src: url('@fontsource/exo-2/files/exo-2-latin-900-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Exo 2';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/exo-2/files/exo-2-latin-700-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Allura';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/allura/files/allura-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Rajdhani';

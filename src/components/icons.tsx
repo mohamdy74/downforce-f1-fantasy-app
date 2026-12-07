@@ -122,13 +122,6 @@ export const IconTrophy = ({ filled = false }: { filled?: boolean } = {}) => (
     <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
   </Svg>
 )
-export const IconMedal = () => (
-  <Svg size={20}>
-    <path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15" />
-    <circle cx="12" cy="15" r="6" />
-    <path d="m9 15 2 2 4-4" />
-  </Svg>
-)
 export const IconCalendar = ({ filled = false }: { filled?: boolean } = {}) => (
   <Svg size={20} filled={filled}>
     <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />

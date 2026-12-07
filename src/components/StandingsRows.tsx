@@ -70,8 +70,11 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
           </div>
           {/* Re-audit P2: the sub-line at opacity-80 was 4.31:1 on
               bronze (fails AA); full-strength gold-ink is 5.71:1. */}
+          {/* UX-03: one label, one meaning. P1's number is its LEAD
+              over P2; everyone else's is their DEFICIT to the leader
+              — the old "GAP +4" read the same for both. */}
           <div className="mt-0.5 text-[13px] font-semibold">
-            {player.points} PTS · GAP +{gapToSecond}
+            {player.points} PTS · {player.rank === 1 ? `LEADS BY ${gapToSecond}` : `${gapToSecond} BEHIND`}
           </div>
         </div>
         <ExpandToggle expanded={expanded} label="round points" />
@@ -96,7 +99,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
 }) {
   const gap = leaderPoints - player.points
   return (
-    <li className={`tower-row ${isYou ? 'row-next' : ''}`} style={isYou ? { borderLeftColor: 'var(--color-f1red)' } : undefined}>
+    <li className={`tower-row ${isYou ? 'row-you' : ''}`} style={isYou ? { borderLeftColor: 'var(--color-ink)' } : undefined}>
       <button
         type="button"
         onClick={onToggle}
@@ -113,8 +116,10 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
             </span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}
           </div>
-          <div className="text-[13px] text-muted">
-            {player.exactTop10} exact Top 10s · {player.poles} poles · {player.roundsPlayed} rounds
+          {/* UX-06: shortened + one line — the old "14 exact Top 10s ·
+              2 poles · 6 rounds" wrapped with orphan "rounds" at 390px. */}
+          <div className="whitespace-nowrap truncate text-[13px] text-muted">
+            {player.exactTop10} exact · {player.poles} poles · {player.roundsPlayed} rnds
           </div>
         </div>
         <div className="shrink-0 text-right">

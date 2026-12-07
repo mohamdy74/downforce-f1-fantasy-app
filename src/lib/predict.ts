@@ -17,13 +17,6 @@ export type PredictMode = 'sprintPole' | 'sprint' | 'pole' | 'race'
 export const DNF_EXCLUDED_TEAMS = ['Cadillac', 'Aston Martin']
 export const DNF_EXCLUDED = DRIVERS_2027.filter((d) => DNF_EXCLUDED_TEAMS.includes(d.team)).map((d) => d.id)
 
-export const PREDICT_MODES: { id: PredictMode; label: string }[] = [
-  { id: 'sprintPole', label: 'Sprint Pole' },
-  { id: 'sprint', label: 'Sprint' },
-  { id: 'pole', label: 'Pole' },
-  { id: 'race', label: 'Race' },
-]
-
 export interface SessionInfo {
   key: string
   name: string
@@ -32,21 +25,44 @@ export interface SessionInfo {
   mode: PredictMode
 }
 
+/* ARCH-06: the shared weekend-day derivation. `sessionsFor` (pickable
+   sessions, this file) and WeekendScreen's `sessionsForDetail`
+   (schedule rows) used to derive the same Fri/Sat/Sun dates from
+   `race.weekendStart` independently — a sprint-format change had to
+   be made twice. Both lists now share this helper; only the session
+   lists themselves stay separate (pickable vs schedule). */
+export interface WeekendDays {
+  /** Friday — `race.weekendStart`. */
+  fri: string
+  /** Saturday — weekend start + 1 day. */
+  sat: string
+  /** Sunday — race day (`race.date`). */
+  sun: string
+}
+
+export function weekendDays(race: Race2027): WeekendDays {
+  return {
+    fri: race.weekendStart,
+    sat: addDaysIso(race.weekendStart, 1),
+    sun: race.date,
+  }
+}
+
 /** Weekend sessions for a race, in order. Sprint weekends have 4
     (Sprint Pole Fri, Sprint Race Sat, Quali Pole Sat, GP Sun);
     non-sprint weekends have 2 (Quali Pole Sat, GP Sun). */
 export function sessionsFor(race: Race2027): SessionInfo[] {
-  const sat = addDaysIso(race.weekendStart, 1)
+  const { fri, sat, sun } = weekendDays(race)
   if (race.sprint) {
     return [
-      { key: 'sprintPole', name: 'Sprint Pole', date: race.weekendStart, mode: 'sprintPole' },
+      { key: 'sprintPole', name: 'Sprint Pole', date: fri, mode: 'sprintPole' },
       { key: 'sprint', name: 'Sprint Race', date: sat, mode: 'sprint' },
       { key: 'pole', name: 'Quali Pole', date: sat, mode: 'pole' },
-      { key: 'race', name: 'Grand Prix', date: race.date, mode: 'race' },
+      { key: 'race', name: 'Grand Prix', date: sun, mode: 'race' },
     ]
   }
   return [
     { key: 'pole', name: 'Quali Pole', date: sat, mode: 'pole' },
-    { key: 'race', name: 'Grand Prix', date: race.date, mode: 'race' },
+    { key: 'race', name: 'Grand Prix', date: sun, mode: 'race' },
   ]
 }
