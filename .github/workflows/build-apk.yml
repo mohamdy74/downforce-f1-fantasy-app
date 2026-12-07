@@ -1,9 +1,24 @@
-# Downforce F1 Fantasy — free GitHub Actions workflow: build a debug APK.
+# Downforce F1 Fantasy — free GitHub Actions workflow: build a RELEASE APK.
 # Adapted for Capacitor from ~/workspace/android-app-starter/build-apk.yml
 # (which assumed a plain Gradle project). Place at .github/workflows/build-apk.yml.
 # Free on a public repo (GitHub Actions free tier); a private repo also gets
-# 2,000 free minutes/month. DEBUG APK only — signed with the shared debug keystore (android/debug.keystore), no Play Store.
-name: Build debug APK
+# 2,000 free minutes/month. RELEASE APK — signed with the release keystore
+# held only in CI secrets (SEC-02), never committed. The in-app updater
+# verifies the published .sha256 file before offering the build (SEC-01).
+#
+# MANUAL STEP: GitHub Apps cannot update workflow files — apply this file
+# via the web editor or GitHub Desktop. Secrets required (repo Settings →
+# Secrets and variables → Actions):
+#   RELEASE_KEYSTORE_BASE64  base64 of the release keystore file
+#   RELEASE_STORE_PASSWORD   keystore password
+#   RELEASE_KEY_ALIAS        key alias
+#   RELEASE_KEY_PASSWORD     key password
+#   VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY (already set)
+#
+# Action SHAs below were resolved 2026-12-04 from the GitHub API
+# (api.github.com/repos/<action>/git/ref/tags/<tag>); re-check them
+# before bumping a major version. Pinned to SHAs, not tags (SEC-14).
+name: Build release APK
 
 on:
   push:
@@ -16,7 +31,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # Unique, increasing build identity for every run: VERSION_CODE is the
       # workflow run number, VERSION_NAME is package.json's version. The
@@ -30,9 +45,9 @@ jobs:
           echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies
@@ -48,7 +63,7 @@ jobs:
         run: npx cap sync android
 
       - name: Setup Java (Temurin 21)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "21"
@@ -56,38 +71,54 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
-      - name: Build debug APK
+      # Release keystore, decoded from the CI secret into the runner's temp
+      # dir (never in the repo, never in the log). android/app/build.gradle
+      # reads it via the STORE_FILE / STORE_PASSWORD / KEY_ALIAS /
+      # KEY_PASSWORD env vars (SEC-02).
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Build release APK
         env:
           VERSION_CODE: ${{ env.VERSION_CODE }}
           VERSION_NAME: ${{ env.VERSION_NAME }}
-        run: ./gradlew assembleDebug
+          STORE_FILE: ${{ runner.temp }}/release.keystore
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
         working-directory: android
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: app-release
+          path: android/app/build/outputs/apk/release/app-release.apk
 
       # Publish the APK as a GitHub Release so the in-app updater can find
       # it without a login (Actions artifacts need a GitHub login and expire
       # after 90 days). The artifact upload above stays as a fallback.
       # Tag is unique per run; on a re-run the release already exists, so
-      # fall back to re-uploading (clobbering) the asset.
+      # fall back to re-uploading (clobbering) the assets.
       # The asset carries a branded, versioned filename
       # (Downforce-2027-v0.2.0-15.apk) so each build downloads as a new
-      # file instead of the browser prompting to download "app-debug.apk"
+      # file instead of the browser prompting to download "app-release.apk"
       # again. The in-app updater finds the asset by its .apk suffix, so
       # the rename is safe for it.
+      # SEC-01: a "<apk>.sha256" file (sha256sum output) is published
+      # next to the APK; the updater refuses the build when the hash
+      # file is missing or the bytes don't match it.
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${VERSION_NAME}-${VERSION_CODE}"
           APK_NAME="Downforce-2027-${TAG}.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          sha256sum "$APK_NAME" > "${APK_NAME}.sha256"
           gh release create "$TAG" \
             --title "Downforce 2027 · ${TAG}" \
-            --notes "Downforce 2027 F1 Fantasy — debug APK built from commit ${{ github.sha }}." \
-            "$APK_NAME" \
-          || gh release upload "$TAG" "$APK_NAME" --clobber
+            --notes "Downforce 2027 F1 Fantasy — release APK built from commit ${{ github.sha }}. Signed with the release key; the in-app updater verifies ${APK_NAME}.sha256 before offering this build." \
+            "$APK_NAME" "${APK_NAME}.sha256" \
+          || gh release upload "$TAG" "$APK_NAME" "${APK_NAME}.sha256" --clobber
