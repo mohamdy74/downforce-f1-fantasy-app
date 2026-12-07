@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- SEC-12: backups OFF. Supabase persists the session
+         (incl. the refresh token) in WebView localStorage, which
+         Android backup captures by default — `adb backup` on an
+         unlocked device would extract it. No backup rules file
+         exists; disabling backup outright is the audit's fix. -->
     <application
-        <!-- SEC-12: backups OFF. Supabase persists the session
-             (incl. the refresh token) in WebView localStorage, which
-             Android backup captures by default — `adb backup` on an
-             unlocked device would extract it. No backup rules file
-             exists; disabling backup outright is the audit's fix. -->
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
