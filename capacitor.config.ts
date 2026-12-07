@@ -11,7 +11,7 @@ const config: CapacitorConfig = {
   // The native splash stays up until the app's first real paint:
   // launchAutoHide false + SplashScreen.hide() in main.tsx after the
   // first frame. Without this the system splash hides at the WebView's
-  // first frame — the bare page (prism gradient, empty #root, 504KB JS
+  // first frame — the bare page (prism gradient, empty #root, 86 kB JS
   // still parsing) — and the gradient flashes before content appears.
   // The splash image itself (splash.png) is untouched.
   plugins: {
@@ -19,8 +19,9 @@ const config: CapacitorConfig = {
       launchAutoHide: false,
     },
   },
-  // Package name can be changed here (and in android/app/build.gradle)
-  // before the first release build if the user prefers another id.
+  // Package name: com.downforce.fantasy, live since the first release
+  // build (v0.2.0-43) — changing it now would break updates for
+  // installed users, so it stays.
   server: { androidScheme: 'https' },
 }
 

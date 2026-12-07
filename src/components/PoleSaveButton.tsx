@@ -1,4 +1,4 @@
-// Dedicated pole-save button (audit §1): inside the pole card, under
+// Dedicated pole-save button (audit §1): inside the pole section, under
 // the picker. PROD-06: this is a QUIET secondary action — the sticky
 // save bar is the screen's one primary save, so a pole-only save must
 // never look like it. The saved state is a green tint + green text

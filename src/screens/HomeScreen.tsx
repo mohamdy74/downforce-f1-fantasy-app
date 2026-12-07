@@ -2,30 +2,29 @@
 // the app root owned auth + theme + updates + nav AND this ~170-line
 // screen. Home edits no longer touch the app root. Props are
 // unchanged from the inline version.
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
-  DEMO_H2H,
-  DEMO_LEADERBOARD,
-  DEMO_USER_NAME,
-  DEMO_USER_POINTS,
   RACES_2027,
   type Race2027,
 } from '../data/season2027'
 import { useCountdown, isRacePast } from '../lib/utils'
-import { sessionsFor, type PredictMode } from '../lib/predict'
-import { AvatarCircle } from '../components/AvatarCircle'
+import { sessionsFor, weekendChecklist, type PredictMode } from '../lib/predict'
+import { maxPointsForWeekend } from '../lib/scoring'
+import { PICKS_CHANGED_EVENT, store } from '../lib/store'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { SessionRow } from '../components/SessionRow'
 import { trackOutlinePath, trackOutlineViewBox } from '../components/TrackOutline'
+import { IconCheck } from '../components/icons'
 
 /* --- Home (Paddock) ------------------------------------------------------
    Race-first Home: the preview's race hero (round kicker, next-race
-   card with the round's ghost track outline, boxed countdown, stat
-   tiles, red CTA, league snapshot) in the app's Exo 2 / Rajdhani fonts with
-   real data — then, exactly as before, the season progress bar, the
-   weekend sessions and the rules link. The scoring grid was removed
-   2026-12-02 (it duplicated the Rules screen). The countdown turns
-   red and pulses under 2h (website Countdown). */
+   card with the round's ghost track outline, boxed countdown, red CTA)
+   in the app's Exo 2 / Rajdhani fonts with real data — then, exactly
+   as before, the season progress bar, the weekend sessions and the
+   rules link. The scoring grid was removed 2026-12-02 (it duplicated
+   the Rules screen). The countdown turns red and pulses under 2h
+   (website Countdown). B-01 (2026-12-07): the stat tiles and league
+   snapshot were demo data — dropped; the league lives on Standings. */
 function weekendRange(startIso: string, endIso: string): string {
   const s = new Date(`${startIso}T12:00:00Z`)
   const e = new Date(`${endIso}T12:00:00Z`)
@@ -37,15 +36,31 @@ function weekendRange(startIso: string, endIso: string): string {
   return `${startPart} – ${wd(e)} ${e.getUTCDate()} ${mo(e)} ${e.getUTCFullYear()}`
 }
 
-export function HomeScreen({ upcoming, active, goPredict, onResults, onRules, displayName, userKey, onStandings }: {
+/** One row of the "Your weekend" checklist (PDF takeaway #4): a green
+    check square when done, the value on the right. */
+function ChecklistRow({ label, done, value }: { label: string; done: boolean; value: string }) {
+  return (
+    <li className="flex items-center justify-between gap-2">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded ${done ? 'bg-success text-on-accent' : 'border border-line'}`}
+          aria-hidden="true"
+        >
+          {done ? <IconCheck /> : null}
+        </span>
+        <span className="text-sm font-bold uppercase tracking-wide text-ink">{label}</span>
+      </span>
+      <span className="shrink-0 font-numbers text-sm font-bold text-ink">{value}</span>
+    </li>
+  )
+}
+
+export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: {
   upcoming: Race2027 | null
   active: boolean
   goPredict: (mode: PredictMode) => void
   onResults: () => void
   onRules: () => void
-  displayName: string
-  userKey: string
-  onStandings: () => void
 }) {
   // The countdown lives here, not in the App root: it used to re-render
   // the whole tree every second on every tab. It only ticks while Home
@@ -58,18 +73,25 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules, di
      tick. All three are memoized on [upcoming] — a tick now only
      recomputes the countdown digits. */
   const sessions = useMemo(() => (upcoming ? sessionsFor(upcoming) : []), [upcoming])
-  /* Hero stats + snapshot come from the app's demo leaderboard — never
-     the preview's invented numbers (Momo 168 / P3 / 38). The demo user
-     is Momo; the row shows the signed-in display name, as Standings
-     does. Best round is the max of the demo user's per-round scores. */
-  const youRank = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.rank ?? '—'
-  const youRounds = DEMO_H2H[DEMO_USER_NAME]?.rounds ?? []
-  const bestRound = youRounds.length > 0 ? Math.max(...youRounds) : '—'
   const ghostPath = useMemo(() => (upcoming ? trackOutlinePath(upcoming.circuit) : null), [upcoming])
   const ghostViewBox = useMemo(() => (upcoming ? trackOutlineViewBox(upcoming.circuit) : '0 0 100 100'), [upcoming])
   const rangeLabel = useMemo(
     () => (upcoming ? weekendRange(upcoming.weekendStart, upcoming.weekendEnd) : null),
     [upcoming],
+  )
+  /* PDF takeaway #4 — "Your weekend" checklist, derived from the SAVED
+     pick for the upcoming round (a draft on Predict does not count).
+     Re-reads on picks-changed as well as on the 1 s tick, so a save
+     on Predict shows here the moment you come back. */
+  const [picksTick, setPicksTick] = useState(0)
+  useEffect(() => {
+    const onChange = () => setPicksTick((t) => t + 1)
+    window.addEventListener(PICKS_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(PICKS_CHANGED_EVENT, onChange)
+  }, [])
+  const checklist = useMemo(
+    () => (upcoming ? weekendChecklist(store.gpPick(upcoming.round)) : null),
+    [upcoming, picksTick],
   )
   const kicker = !upcoming
     ? 'Season complete'
@@ -94,7 +116,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules, di
         <section className="race-hero mt-2" aria-labelledby="next-gp-heading">
           {ghostPath && (
             <svg className="hero-track" viewBox={ghostViewBox} fill="none" aria-hidden="true">
-              <path d={ghostPath} stroke="rgba(255,255,255,0.07)" strokeWidth={1.5} strokeLinejoin="round" />
+              <path d={ghostPath} strokeWidth={1.5} strokeLinejoin="round" />
             </svg>
           )}
           <div className="relative flex items-center justify-between gap-2">
@@ -141,58 +163,40 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules, di
         </section>
       </div>
 
-      {/* PROD-07: these stats are demo-league numbers, not the
-          signed-in user's — labelled DEMO so nobody reads them as
-          their own points or rank. */}
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Your season stats — demo data">
-        <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num num-display text-lg2 font-black leading-tight">{DEMO_USER_POINTS}</div>
-          <div className="micro-label mt-1">Your pts · Demo</div>
-        </div>
-        <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num num-display text-lg2 font-black leading-tight">P{youRank}</div>
-          <div className="micro-label mt-1">League · Demo</div>
-        </div>
-        <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num num-display text-lg2 font-black leading-tight">{bestRound}</div>
-          <div className="micro-label mt-1">Best round · Demo</div>
-        </div>
-      </div>
+      {/* B-01: the stat tiles (Your pts / League rank / Best round)
+          and the league snapshot below were demo-league numbers — they
+          are dropped entirely. The hero stays: its identity is its
+          layout, not the numbers under it. The league lives on the
+          Standings tab (empty until the backend wires it). */}
 
       <button type="button" onClick={() => goPredict('race')} className="hero-cta press tap-target">
         Make your prediction
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
 
-      <section aria-labelledby="snapshot-heading">
-        <div className="mb-2 flex items-baseline justify-between px-0.5">
-          <h3 id="snapshot-heading" className="text-sm2 font-bold">League snapshot <span className="micro-label">· Demo data</span></h3>
-          {/* UX-11: was ~43 px tall (py-3 + 13 px text), below the 48 dp
-              minimum every neighbouring control meets. */}
-          <button type="button" onClick={onStandings} className="press tap-target rounded px-2 py-3 text-xs2 font-bold text-f1red-text">Full standings</button>
-        </div>
-        <div className="carbon-panel divide-y divide-line overflow-hidden">
-          {DEMO_LEADERBOARD.slice(0, 3).map((p) => {
-            const isYou = p.name === DEMO_USER_NAME
-            return (
-              <div
-                key={p.rank}
-                /* UX-05: the YOU row used to wear the same red `.row-next`
-                   wash as the next session — one tint, two meanings. It
-                   now gets a neutral ink left border (pl-2 keeps the text
-                   aligned with the other rows); the "· YOU" text is the
-                   marker. Red tint is next-session only. */
-                className={`flex items-center gap-2.5 py-2.5 ${isYou ? 'border-l-4 border-l-ink pl-2 pr-3' : 'px-3'}`}
-              >
-                <span className={`num w-[22px] shrink-0 text-center text-sm2 font-black italic ${p.rank === 1 ? 'text-gold-text' : 'text-ink'}`}>{p.rank}</span>
-                <AvatarCircle name={isYou ? displayName : p.name} identityKey={isYou ? userKey : p.name} size="sm" />
-                <span className="truncate text-sm font-semibold">{isYou ? `${displayName} · YOU` : p.name}</span>
-                <span className="num ml-auto text-sm2 font-bold">{p.points}</span>
-              </div>
-            )
-          })}
-        </div>
-      </section>
+      {upcoming && checklist && (
+        <section className="carbon-panel p-4" aria-label="Your weekend picks">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base">Your weekend</h3>
+            <button type="button" onClick={() => goPredict('race')} className="press tap-target text-sm font-bold text-f1red-text">
+              Edit picks →
+            </button>
+          </div>
+          {/* Second PDF: weekend target — what the weekend is worth. */}
+          <p className="mt-2 text-xs2 leading-relaxed text-muted">
+            <span className="font-bold uppercase tracking-wide text-ink">Weekend target · {maxPointsForWeekend(upcoming.sprint)} points available</span>
+            <br />
+            {upcoming.sprint
+              ? 'Ten GP positions, pole, fastest lap and DNF, plus sprint grid and sprint pole.'
+              : 'Ten GP positions, pole, fastest lap and DNF.'}
+          </p>
+          <ul className="mt-3 space-y-2.5">
+            <ChecklistRow label="Top 10" done={checklist.top10Count === 10} value={`${checklist.top10Count} / 10`} />
+            <ChecklistRow label="Pole" done={checklist.poleCode !== null} value={checklist.poleCode ?? '—'} />
+            <ChecklistRow label="Fastest lap" done={checklist.flCode !== null} value={checklist.flCode ?? '—'} />
+          </ul>
+        </section>
+      )}
 
       <section aria-label="Season progress">
         <div className="flex items-center justify-between">

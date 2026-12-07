@@ -39,6 +39,7 @@ import {
   loadPendingSignout,
   markCustomNameSetBy,
   resolvePredictRace,
+  resolvePredictRoundSelection,
   roundOptionLabel,
   savePendingSignout,
   shouldApplyServerName,
@@ -67,6 +68,16 @@ describe('PROD-08 resolvePredictRace', () => {
 
   it('returns null after the finale when nothing is picked', () => {
     expect(resolvePredictRace(null, null)).toBeNull()
+  })
+})
+
+describe('resolvePredictRoundSelection (M-02)', () => {
+  it('clears the explicit choice when the upcoming round is picked', () => {
+    expect(resolvePredictRoundSelection(1, 1)).toBeNull()
+  })
+
+  it('keeps an explicit round otherwise', () => {
+    expect(resolvePredictRoundSelection(7, 1)).toBe(7)
   })
 })
 

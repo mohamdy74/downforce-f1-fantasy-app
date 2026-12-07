@@ -190,12 +190,21 @@ function stampResult(result: UpdateInfo): UpdateInfo {
   return result
 }
 
+/** True only inside the installed Android app (Capacitor native shell).
+    The manual "Check for updates" button and the back-button listener
+    both gate on this — the web build has no updater and no hardware
+    back button. */
+export function isNativePlatform(): boolean {
+  return Capacitor.isNativePlatform()
+}
+
 export async function checkForUpdate(force = false): Promise<UpdateInfo> {
   const now = Date.now()
   try {
     // Web has no updater: report it as a failed check, never "up to date".
-    // (Profile hides the manual check on web; App ignores non-available.)
-    if (!Capacitor.isNativePlatform()) return checkFailed
+    // (Profile hides the manual check on web — see isNativePlatform()
+    // below; App ignores non-available.)
+    if (!isNativePlatform()) return checkFailed
     if (!force) {
       const last = Number(localStorage.getItem(LAST_CHECK_KEY) ?? 0)
       if (Number.isFinite(last) && now - last < CHECK_INTERVAL_MS) {

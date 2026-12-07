@@ -84,9 +84,10 @@ function save(key: string, value: unknown): boolean {
 }
 
 /** Event fired (synchronously, in the browser) after a successful pick
-    save, so a second screen showing the same pick (Paddock pole card
-    vs Predict) can re-read the store — the store stays the single
-    source of truth; the event is only the nudge. */
+    save, so a second screen showing the same pick (the Paddock
+    "Your weekend" checklist row vs Predict) can re-read the store —
+    the store stays the single source of truth; the event is only the
+    nudge. */
 export const PICKS_CHANGED_EVENT = 'downforce:picks-changed'
 
 function notifyPicksChanged() {

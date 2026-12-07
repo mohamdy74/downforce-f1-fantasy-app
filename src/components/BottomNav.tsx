@@ -39,14 +39,14 @@ export function BottomNav({ tab, onNavigate }: {
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`press tap-target relative flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
+              className={`press tap-target relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 py-1 text-2xs font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
             >
               {active && <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-f1red-text" />}
               <Icon filled={active} />
               {/* The span forces the 11px label size: the global
                   `button { font-size: 16px }` rule (no-iOS-zoom) would
-                  otherwise override the button's own text-[11px]. */}
-              <span className="text-[11px]">{item.label}</span>
+                  otherwise override the button's own text-2xs. */}
+              <span className="text-2xs">{item.label}</span>
             </button>
           )
         })}

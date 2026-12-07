@@ -14,7 +14,8 @@ import { useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { Notice } from './ui'
-import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle, IconX } from './icons'
+import { BottomSheet } from './BottomSheet'
+import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle } from './icons'
 
 /** The league admin's account (the user's primary email). SEC-13:
     client-side visibility ONLY — this hides the Admin entry point
@@ -50,81 +51,64 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
         <IconDotsVertical />
       </button>
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center">
-          <button type="button" aria-label="Close menu" onClick={close} className="absolute inset-0 bg-black/70" />
-          <div
-            ref={sheetRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Menu"
-            tabIndex={-1}
-            className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
-          >
-            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
-            <div className="flex items-center justify-between px-4 pb-1 pt-3">
-              <h3 className="text-base">Menu</h3>
-              <button type="button" onClick={close} aria-label="Close menu" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
-                <IconX />
-              </button>
+        <BottomSheet label="Menu" onClose={close} sheetRef={sheetRef} closeLabel="Close menu" dismissLabel="Close menu">
+          {view === 'menu' ? (
+            <ul className="space-y-1 px-2 pb-4 pt-1">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => { close(); onProfile() }}
+                  className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
+                >
+                  <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconUserCircle /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold text-ink">Profile</span>
+                    <span className="block text-xs2 text-muted">Your account &amp; display name</span>
+                  </span>
+                  <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => { close(); onRules() }}
+                  className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
+                >
+                  <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconShield /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-semibold text-ink">Rules</span>
+                    <span className="block text-xs2 text-muted">How scoring, bonuses and locks work</span>
+                  </span>
+                  <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
+                </button>
+              </li>
+              {isAdmin && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setView('admin')}
+                    className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
+                  >
+                    <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconSettings /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-semibold text-ink">Admin</span>
+                      <span className="block text-xs2 text-muted">League controls</span>
+                    </span>
+                    <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
+                  </button>
+                </li>
+              )}
+            </ul>
+          ) : (
+            <div className="space-y-3 px-4 pb-5 pt-1">
+              <Notice>Admin — coming soon</Notice>
+              <p className="text-sm2 leading-relaxed text-muted">
+                League controls (results, scores and members) will live here. Nothing to manage yet.
+              </p>
+              <button type="button" onClick={close} className="press tap-target btn-quiet w-full px-4">Got it</button>
             </div>
-            {view === 'menu' ? (
-              <ul className="space-y-1 px-2 pb-4 pt-1">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => { close(); onProfile() }}
-                    className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
-                  >
-                    <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconUserCircle /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold text-ink">Profile</span>
-                      <span className="block text-xs2 text-muted">Your account &amp; display name</span>
-                    </span>
-                    <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => { close(); onRules() }}
-                    className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
-                  >
-                    <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconShield /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold text-ink">Rules</span>
-                      <span className="block text-xs2 text-muted">How scoring, bonuses and locks work</span>
-                    </span>
-                    <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
-                  </button>
-                </li>
-                {isAdmin && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => setView('admin')}
-                      className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
-                    >
-                      <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconSettings /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-semibold text-ink">Admin</span>
-                        <span className="block text-xs2 text-muted">League controls</span>
-                      </span>
-                      <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
-                    </button>
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <div className="space-y-3 px-4 pb-5 pt-1">
-                <Notice>Admin — coming soon</Notice>
-                <p className="text-sm2 leading-relaxed text-muted">
-                  League controls (results, scores and members) will live here. Nothing to manage yet.
-                </p>
-                <button type="button" onClick={close} className="press tap-target btn-quiet w-full px-4">Got it</button>
-              </div>
-            )}
-          </div>
-        </div>
+          )}
+        </BottomSheet>
       )}
     </>
   )

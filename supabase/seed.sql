@@ -1,4 +1,6 @@
--- Downforce 2027 seed — generated from src/data/season2027.ts (28 Nov 2026).
+-- Downforce 2027 seed — HAND-WRITTEN from src/data/season2027.ts (28 Nov 2026).
+-- NOT generated: keep the two in sync by hand, and run `npm run check:seed`
+-- (scripts/check-seed.mjs) after any driver/race edit — it fails on a count drift.
 -- Run in Supabase SQL Editor AFTER schema.sql + GRANT fix. Idempotent: ON CONFLICT DO NOTHING.
 -- Counts: 24 races, 22 drivers. Verify with the SELECTs at the end.
 

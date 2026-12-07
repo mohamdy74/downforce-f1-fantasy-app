@@ -4,8 +4,9 @@
 // open state, the Escape close, focus in on open / back to the trigger
 // on close, and the body scroll lock — so the three sheets can never
 // drift apart again. The sheet shell markup (backdrop + drag handle +
-// dialog) stays in each component: their contents differ (listbox /
-// menu views / plain list), and the backdrop click is a plain onClick.
+// dialog) lives in the shared BottomSheet component; the contents
+// differ (listbox / menu views / plain list), and the backdrop click
+// is a plain onClick.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 

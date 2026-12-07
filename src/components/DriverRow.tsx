@@ -1,9 +1,12 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
+import { DRIVERS_2027, TEAMS_2027, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
 import { useBottomSheet } from '../lib/useBottomSheet'
+import { smoothScrollBehavior } from '../lib/motion'
+import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { OptionCheck } from './OptionCheck'
+import { BottomSheet } from './BottomSheet'
 import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
 
 /** Driver row with a 4px team-colour rail (website: 4px left border).
@@ -20,11 +23,11 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
       <span aria-hidden="true" className="team-rail absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: teamTextVar(driver.team) }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-semibold text-ink" title={driver.name + (driver.rookie ? ' · Rookie' : '')}>{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
+        <div className="text-base font-semibold break-words text-ink">{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="truncate whitespace-nowrap text-[13px] text-muted">{driver.team}</span>
+          <span className="truncate whitespace-nowrap text-xs2 text-muted">{driver.team}</span>
           {driver.numberNote && (
-            <span className="min-w-0 rounded-full border border-line px-1.5 py-px text-[11px] font-semibold leading-4 break-words text-muted">{driver.numberNote}</span>
+            <span className="min-w-0 rounded-full border border-line px-1.5 py-px text-2xs font-semibold leading-4 break-words text-muted">{driver.numberNote}</span>
           )}
         </div>
       </div>
@@ -39,40 +42,46 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
     team line, then three compact 36px action buttons whose hit area is
     expanded to the full 48dp via .hit-48. The buttons sit 12px apart
     (gap-3) so the 6px-per-side hit expansions exactly touch and never
-    overlap. Fixed h-14 so every row is the same height and buttons stay
-    vertically centred. P1 keeps the gold numeral + subtle gold tint —
+    overlap. M-04: min-h-14 (not fixed h-14) so the row grows instead of
+    clipping at a larger system font scale; the surname wraps instead of
+    truncating. P1 keeps the gold numeral + subtle gold tint —
     gold is P1/winner only, and this is P1. */
-export function OrderedPickRow({ driver, position, isLast = false, onMove, onRemove }: {
+export function OrderedPickRow({ driver, position, isLast = false, isNew = false, onMove, onRemove }: {
   driver: Driver2027
   position: number
   /** True on the list's last row — its Move-down button is disabled. */
   isLast?: boolean
+  /** True on the row that was just added — it plays the pick-row-enter
+      animation once (Dec 7 P3-2), so the add reads as motion, not a jump. */
+  isNew?: boolean
   onMove: (dir: -1 | 1) => void
   onRemove: () => void
 }) {
   const isP1 = position === 1
   const lastName = driver.name.split(' ').slice(-1)[0]!
   return (
-    <li className={`flex h-14 items-center gap-2 rounded-lg px-1 ${isP1 ? 'bg-gold/[0.07]' : ''}`}>
-      <span className={`num w-6 shrink-0 text-center text-xl font-bold ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{position}</span>
+    <li className={`flex min-h-14 items-center gap-2 rounded-sm px-1 py-1 ${isP1 ? 'bg-gold/[0.07]' : ''} ${isNew ? 'pick-row-enter' : ''}`}>
+      <span className={`num-display w-9 shrink-0 text-center text-2xl font-black ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{String(position).padStart(2, '0')}</span>
       <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-semibold text-ink" title={driver.name}>{lastName}</div>
+        <div className="text-base font-semibold break-words text-ink">{lastName}</div>
         <div className="flex min-w-0 items-center gap-1">
-          <span className="truncate whitespace-nowrap text-[11px] text-muted">{driver.team} · #{driver.number}</span>
+          <span className="truncate whitespace-nowrap text-2xs text-muted">{driver.team} · #{driver.number}</span>
           {driver.numberNote && (
-            <span title={driver.numberNote} className="shrink-0 rounded-full border border-line px-1 py-px text-[11px] font-semibold leading-4 text-muted">TBD</span>
+            <span className="min-w-0 rounded-full border border-line px-1 py-px text-2xs font-semibold leading-4 break-words text-muted">{driver.numberNote}</span>
           )}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {/* A11Y-08: move buttons are disabled at the list edges (with
             visible dimming) — pressing Move-up on P1 used to do
-            nothing with no feedback. */}
-        <button type="button" aria-label={`Move ${driver.name} up`} disabled={position === 1} onClick={() => onMove(-1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center disabled:opacity-40">
+            nothing with no feedback. m-03: the dimming is the shared
+            `.icon-btn:disabled` rule — a per-button opacity-40 would
+            composite the whole control and fail contrast. */}
+        <button type="button" aria-label={`Move ${driver.name} up`} disabled={position === 1} onClick={() => onMove(-1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
           <IconChevronUp />
         </button>
-        <button type="button" aria-label={`Move ${driver.name} down`} disabled={isLast} onClick={() => onMove(1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center disabled:opacity-40">
+        <button type="button" aria-label={`Move ${driver.name} down`} disabled={isLast} onClick={() => onMove(1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
           <IconChevronDown />
         </button>
         <button type="button" aria-label={`Remove ${driver.name}`} onClick={onRemove} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center text-danger">
@@ -133,7 +142,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
     else { setQuery(''); setHi(-1) }
   }, [open])
   useEffect(() => {
-    if (hi >= 0) rowRefs.current[hi]?.scrollIntoView({ block: 'nearest' })
+    if (hi >= 0) rowRefs.current[hi]?.scrollIntoView({ block: 'nearest', behavior: smoothScrollBehavior() })
   }, [hi])
 
   function close() {
@@ -187,7 +196,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                 however long the name is. */}
             <span id={valueId} className="min-w-0 flex-1">
               <span className="block truncate text-base font-semibold leading-snug text-ink">#{selected.number} {selected.name}</span>
-              <span className="block truncate text-[13px] font-semibold leading-snug text-muted">{selected.team}</span>
+              <span className="block truncate text-xs2 font-semibold leading-snug text-muted">{selected.team}</span>
             </span>
           </>
         ) : (
@@ -196,74 +205,56 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
         <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronDown /></span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center">
-          <button type="button" aria-label={`Close ${label} picker`} onClick={close} className="absolute inset-0 bg-black/70" />
-          <div
-            ref={sheetRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={label}
-            tabIndex={-1}
-            onKeyDown={onSheetKeyDown}
-            className="relative w-full max-w-xl rounded-t-xl border border-line bg-surface-elevated shadow-elevated"
-          >
-            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 rounded-full bg-ink/25" />
-            <div className="flex items-center justify-between px-4 pb-1 pt-3">
-              <h3 className="text-base">{label}</h3>
-              <button type="button" onClick={close} aria-label="Close picker" className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
-                <IconX />
+        <BottomSheet label={label} onClose={close} sheetRef={sheetRef} onKeyDown={onSheetKeyDown}>
+          <div className="px-4 pb-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setHi(-1) }}
+              placeholder="Search drivers or teams"
+              aria-label="Search drivers"
+              autoComplete="off"
+              className="field-input placeholder:text-muted"
+            />
+          </div>
+          <ul role="listbox" aria-label={label} aria-activedescendant={hi >= 0 ? `${listId}-opt-${hi}` : undefined} onMouseMove={() => { mouseActiveRef.current = true }} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
+            <li>
+              <button
+                type="button"
+                role="option"
+                id={`${listId}-opt-0`}
+                ref={(el) => { rowRefs.current[0] = el }}
+                aria-selected={value === null}
+                onClick={() => pick(null)}
+                onMouseEnter={() => { if (mouseActiveRef.current) setHi(0) }}
+                className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-2 text-left ${value === null ? 'row-selected border-f1red' : 'border-transparent'} ${hi === 0 ? 'row-kb-highlight' : ''}`}
+              >
+                <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
+                <OptionCheck selected={value === null} />
               </button>
-            </div>
-            <div className="px-4 pb-2">
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => { setQuery(e.target.value); setHi(-1) }}
-                placeholder="Search drivers or teams"
-                aria-label="Search drivers"
-                autoComplete="off"
-                className="w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-base text-ink placeholder:text-muted"
-              />
-            </div>
-            <ul role="listbox" aria-label={label} aria-activedescendant={hi >= 0 ? `${listId}-opt-${hi}` : undefined} onMouseMove={() => { mouseActiveRef.current = true }} className="max-h-[62dvh] overflow-y-auto px-2 pb-4 pt-1">
-              <li>
+            </li>
+            {visibleDrivers.map((d, idx) => (
+              <li key={d.id}>
                 <button
                   type="button"
                   role="option"
-                  id={`${listId}-opt-0`}
-                  ref={(el) => { rowRefs.current[0] = el }}
-                  aria-selected={value === null}
-                  onClick={() => pick(null)}
-                  onMouseEnter={() => { if (mouseActiveRef.current) setHi(0) }}
-                  className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-2 text-left ${value === null ? 'row-selected border-f1red' : 'border-transparent'} ${hi === 0 ? 'row-kb-highlight' : ''}`}
+                  id={`${listId}-opt-${idx + 1}`}
+                  ref={(el) => { rowRefs.current[idx + 1] = el }}
+                  aria-selected={value === d.id}
+                  onClick={() => pick(d.id)}
+                  onMouseEnter={() => { if (mouseActiveRef.current) setHi(idx + 1) }}
+                  className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${value === d.id ? 'row-selected border-f1red' : 'border-transparent'} ${hi === idx + 1 ? 'row-kb-highlight' : ''}`}
                 >
-                  <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
-                  <OptionCheck selected={value === null} />
+                  <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
+                  <OptionCheck selected={value === d.id} />
                 </button>
               </li>
-              {visibleDrivers.map((d, idx) => (
-                <li key={d.id}>
-                  <button
-                    type="button"
-                    role="option"
-                    id={`${listId}-opt-${idx + 1}`}
-                    ref={(el) => { rowRefs.current[idx + 1] = el }}
-                    aria-selected={value === d.id}
-                    onClick={() => pick(d.id)}
-                    onMouseEnter={() => { if (mouseActiveRef.current) setHi(idx + 1) }}
-                    className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${value === d.id ? 'row-selected border-f1red' : 'border-transparent'} ${hi === idx + 1 ? 'row-kb-highlight' : ''}`}
-                  >
-                    <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
-                    <OptionCheck selected={value === d.id} />
-                  </button>
-                </li>
-              ))}
-              {visibleDrivers.length === 0 && (
-                <li><p className="py-3 text-center text-sm text-muted">No drivers match “{query.trim()}”.</p></li>
-              )}
-            </ul>
-          </div>
-        </div>
+            ))}
+            {visibleDrivers.length === 0 && (
+              <li><p className="py-3 text-center text-sm text-muted">No drivers match “{query.trim()}”.</p></li>
+            )}
+          </ul>
+        </BottomSheet>
       )}
     </div>
   )
@@ -273,15 +264,17 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
     Team filter (Top 10 / Top 8 add lists only): a horizontal chip row —
     "All" first, then one chip per team with its colour dot — above the
     list, FilterChips pattern/style (48 dp chips, horizontal scroll).
-    Selected = red fill, the one active-state language everywhere.
-    Filtering only: pick/reorder/save/localStorage untouched. The
-    single-pick lists and the bonus-picker sheet do NOT get this filter. */
+    Selected = red fill (the filter-chip active language — nav and tabs
+    use their own, see index.css). Filtering only: pick/reorder/save/
+    localStorage untouched. The single-pick lists and the bonus-picker
+    sheet do NOT get this filter. */
 export function AddDriversList({ remaining, full, onAdd }: {
   remaining: Driver2027[]
   full: boolean
   onAdd: (id: string) => void
 }) {
   const [teamFilter, setTeamFilter] = useState<string | null>(null)
+  const { ref: chipsRef, scrolled: chipsScrolled } = useScrollFade()
   /* Re-audit P2: search across the drivers (name or team), combined
      with the team chips — scrolling 22 rows to find one driver was
      the slow part of picking. */
@@ -304,15 +297,15 @@ export function AddDriversList({ remaining, full, onAdd }: {
           placeholder="Search drivers or teams"
           aria-label="Search drivers"
           autoComplete="off"
-          className="w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-base text-ink placeholder:text-muted"
+          className="field-input placeholder:text-muted"
         />
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-2 pt-2" role="group" aria-label="Filter drivers by team">
+      <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex gap-2 overflow-x-auto pb-2 pt-2`} role="group" aria-label="Filter drivers by team">
         <button
           type="button"
           onClick={() => setTeamFilter(null)}
           aria-pressed={teamFilter === null}
-          className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3 font-numbers text-[11px] font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
+          className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
         >
           All
         </button>
@@ -324,9 +317,13 @@ export function AddDriversList({ remaining, full, onAdd }: {
               type="button"
               onClick={() => setTeamFilter(t)}
               aria-pressed={active}
-              className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3 font-numbers text-[11px] font-bold uppercase tracking-wider ${active ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
+              className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${active ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
             >
-              <span className="team-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
+              {/* Dec 7 P2-4: the dot uses the RAIL colour, not the raw team
+                  colour — on the active red fill the raw dot failed 3:1
+                  for 10 of 11 teams (Ferrari 1.02:1); the rail colour is
+                  the 3:1-safe variant. */}
+              <span className="team-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_RAIL_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
               {t}
             </button>
           )

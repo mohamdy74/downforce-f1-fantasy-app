@@ -90,6 +90,15 @@ describe('store shape validation (QA-01)', () => {
     expect(store.reminders()).toEqual([])
   })
 
+  it('toggleReminder round-trips the reminder intent (M-05)', () => {
+    expect(store.reminders()).toEqual([])
+    expect(store.toggleReminder(1)).toEqual(['1'])
+    expect(store.reminders()).toEqual(['1'])
+    expect(store.toggleReminder(2)).toEqual(['1', '2'])
+    expect(store.toggleReminder(1)).toEqual(['2'])
+    expect(store.reminders()).toEqual(['2'])
+  })
+
   it('round-trips a valid GP pick unchanged', () => {
     expect(store.saveGpPick(1, validGp)).toBe(true)
     expect(store.gpPick(1)).toEqual(validGp)

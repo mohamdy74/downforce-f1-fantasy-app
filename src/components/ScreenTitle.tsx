@@ -2,9 +2,8 @@
 // Black italic 900 uppercase — true italic face).
 // The old GP/AT split is deleted.
 // A11Y-02: the screen title IS the page h1 — one per screen.
-// (Predict/Weekend also render a race-name <h1> in their own files;
-// those must be demoted to h2 for a correct outline — flagged, not
-// touched here.)
+// (Predict/Weekend's race-name headings were demoted to h2, so the
+// outline is h1 → h2 throughout.)
 
 import type { ReactNode } from 'react'
 

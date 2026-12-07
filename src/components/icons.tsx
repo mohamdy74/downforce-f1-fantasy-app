@@ -122,14 +122,34 @@ export const IconTrophy = ({ filled = false }: { filled?: boolean } = {}) => (
     <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
   </Svg>
 )
-export const IconCalendar = ({ filled = false }: { filled?: boolean } = {}) => (
-  <Svg size={20} filled={filled}>
-    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-    <path d="M16 2v4" />
-    <path d="M8 2v4" />
-    <path d="M3 10h18" />
-  </Svg>
-)
+export const IconCalendar = ({ filled = false }: { filled?: boolean } = {}) => {
+  if (!filled) {
+    return (
+      <Svg size={20}>
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+        <path d="M16 2v4" />
+        <path d="M8 2v4" />
+        <path d="M3 10h18" />
+      </Svg>
+    )
+  }
+  // Filled variant (active nav tab): the rect fills currentColor and the
+  // binder tabs + divider are cut out in the nav background colour
+  // (--color-carbon is the BottomNav bg in both themes), so the calendar
+  // stays readable instead of a solid red square (Dec 7 audit P1-6).
+  // The hanger strokes above the rect are the same colour as the nav
+  // background, so only the notches inside the rect read.
+  return (
+    <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden={true} focusable="false">
+      <rect width="18" height="18" x="3" y="4" rx="2" ry="2" fill="currentColor" />
+      <g stroke="var(--color-carbon)" strokeWidth="2" strokeLinecap="round">
+        <path d="M16 2v4" />
+        <path d="M8 2v4" />
+        <path d="M3 10h18" />
+      </g>
+    </svg>
+  )
+}
 export const IconUserCircle = () => (
   <Svg size={16}>
     <circle cx="12" cy="12" r="10" />

@@ -29,6 +29,9 @@ export interface Race2027 {
   note?: string
   /** True for Rounds 1, 2, 23, 24 — see research §1 caveats. */
   middleEastContingency?: boolean
+  /** Confirmed race start (UTC ISO) — unset until FIA publishes the
+      official 2027 session times. Never invent a time. */
+  raceStartUtc?: string
 }
 
 export interface Driver2027 {
@@ -123,9 +126,9 @@ export const TEAM_COLORS: Record<string, string> = {
 export const TEAM_RAIL_COLORS: Record<string, string> = {
   McLaren: '#ff8918',
   Ferrari: '#e3121e',
-  'Red Bull': '#708cd4',
+  'Red Bull': '#7792d6',
   Mercedes: '#36d2ba',
-  'Aston Martin': '#409d83',
+  'Aston Martin': '#4aa289',
   Alpine: '#0099e0',
   Haas: '#fcfcfc',
   'Racing Bulls': '#5e78d9',
@@ -134,24 +137,11 @@ export const TEAM_RAIL_COLORS: Record<string, string> = {
   Cadillac: '#8e8f90',
 }
 
-/** Team colour darkened until it passes 4.5:1 as text on LIGHT
-    surfaces (white card AND #efede7 raised). Mirrored as CSS vars
-    (--team-<slug>-text) in index.css so components flip with the
-    theme via teamTextVar() instead of branching. Ratios computed
-    2026-12-01 on white / #efede7. */
-export const TEAM_TEXT_COLORS_LIGHT: Record<string, string> = {
-  McLaren: '#9c5200', // 5.80 / 4.95
-  Ferrari: '#c81e28', // 5.72 / 4.88
-  'Red Bull': '#2f4fb0', // 7.33 / 6.26
-  Mercedes: '#0b6e5e', // 6.17 / 5.27
-  'Aston Martin': '#14684f', // 6.72 / 5.74
-  Alpine: '#00648f', // 6.52 / 5.57
-  Haas: '#4b5563', // 7.56 / 6.46 — white cannot be text on white
-  'Racing Bulls': '#3d56b8', // 6.52 / 5.57
-  Williams: '#1c5cb8', // 6.42 / 5.48
-  Audi: '#5f6063', // 6.29 / 5.37
-  Cadillac: '#55565a', // 7.33 / 6.26
-}
+/* Dec 7 P2-8: TEAM_TEXT_COLORS_LIGHT is deleted — it was exported but
+   never imported anywhere (0 imports). The light team-text values
+   live only as CSS vars (--team-<slug>-text) in index.css, and
+   teamTextVar() reads those vars. The dark values live only as CSS
+   vars in :root too. */
 
 const TEAM_SLUGS: Record<string, string> = {
   McLaren: 'mclaren',
@@ -186,50 +176,26 @@ export function driverById(id: string): Driver2027 | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// DEMO data — clearly labelled in the UI. Replace with Supabase data once
-// wired (see docs/SUPABASE.md). No real 2027 results exist yet.
+// League data (Arena B-01) — the demo leaderboard used to live here
+// (DEMO_LEADERBOARD / DEMO_H2H, eight fictional players). It is gone:
+// the league is empty until the backend wires it (see
+// src/lib/league.ts), and the screens render honest "No league yet"
+// states. `LeaguePlayer` is the shape the backend will fill — the
+// optional `rounds` array feeds the per-round cells in StandingsRows.
 // ---------------------------------------------------------------------------
-export interface DemoPlayer {
+export interface LeaguePlayer {
   rank: number
   name: string
   points: number
   exactTop10: number
   poles: number
   roundsPlayed: number
+  /** Per-round scores, rounds[i] is the score in RACES_2027[i]. */
+  rounds?: number[]
 }
 
-export const DEMO_LEADERBOARD: DemoPlayer[] = [
-  { rank: 1, name: 'Momo', points: 142, exactTop10: 18, poles: 4, roundsPlayed: 6 },
-  { rank: 2, name: 'Sara', points: 138, exactTop10: 16, poles: 5, roundsPlayed: 6 },
-  { rank: 3, name: 'Omar', points: 131, exactTop10: 15, poles: 3, roundsPlayed: 6 },
-  { rank: 4, name: 'Layla', points: 124, exactTop10: 14, poles: 2, roundsPlayed: 6 },
-  { rank: 5, name: 'Karim', points: 117, exactTop10: 12, poles: 3, roundsPlayed: 6 },
-  { rank: 6, name: 'Nour', points: 109, exactTop10: 11, poles: 1, roundsPlayed: 6 },
-  { rank: 7, name: 'Youssef', points: 98, exactTop10: 9, poles: 2, roundsPlayed: 6 },
-  { rank: 8, name: 'Hana', points: 91, exactTop10: 8, poles: 1, roundsPlayed: 6 },
-]
-
-/** The signed-in user's demo persona (demo leaderboard "Momo") — the
-    display-name resolution falls back to this name. Lives here with
-    the other demo data (F-3.15: lib/ must not import components). */
+/** The display-name resolution falls back to this name (custom →
+    Google → 'Momo'). It is the user's fallback name, not demo data:
+    it stays even though the demo leaderboard is gone. Lives here with
+    the season data (F-3.15: lib/ must not import components). */
 export const DEMO_USER_NAME = 'Momo'
-export const DEMO_USER_POINTS = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.points ?? 0
-
-/* Per-round demo scores for the H2H duel. `rounds[i]` is the player's
-   score in RACES_2027[i] (round i+1) — demo only, 6 rounds played so
-   far. Each array sums to the same player's DEMO_LEADERBOARD points
-   (Momo 142, Sara 138, Omar 131, Layla 124, Karim 117, Nour 109,
-   Youssef 98, Hana 91); WINS / POINTS / BEST
-   are computed live from these rounds in H2HTab, so a duel's wins
-   are the rounds that player outscored the other side — same
-   semantics as the 2026 website's H2H. */
-export const DEMO_H2H: Record<string, { rounds: number[] }> = {
-  Momo: { rounds: [24, -10, 31, 28, 27, 42] },
-  Sara: { rounds: [21, 25, 19, 28, 24, 21] },
-  Omar: { rounds: [19, 22, 26, 17, 23, 24] },
-  Layla: { rounds: [20, -15, 28, 24, 31, 36] },
-  Karim: { rounds: [18, 21, 17, 22, 19, 20] },
-  Nour: { rounds: [16, 19, 21, 15, 20, 18] },
-  Youssef: { rounds: [14, 17, 15, 19, 16, 17] },
-  Hana: { rounds: [12, 15, 18, 14, 17, 15] },
-}

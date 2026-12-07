@@ -1,7 +1,7 @@
 // Shared selected-state indicator: the red filled check in a selected
-// option row, or the empty ring when unselected. Used by PickSelect,
-// DriverSelectRow and the H2H PlayerPicker so the selected state looks
-// identical everywhere. (Website: selection is red, not gold — gold is
+// option row, or the empty ring when unselected. Used by PickSelect
+// and the H2H PlayerPicker so the selected state looks identical
+// everywhere. (Website: selection is red, not gold — gold is
 // P1/winner only.)
 
 import { IconCheck } from './icons'

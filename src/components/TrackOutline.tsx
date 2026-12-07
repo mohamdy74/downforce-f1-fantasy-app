@@ -575,6 +575,9 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
         <g>
           <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-ink)" strokeWidth="1.2" />
           {label && (
+            /* START label uses --color-f1red-text (5.56:1 dark), not raw
+               --color-f1red (3.48:1 — fails AA at this size, Dec 7 P1-3).
+               The dot below stays raw red: it is non-text (3:1 is enough). */
             <text
               x={label.x}
               y={label.y}
@@ -584,7 +587,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
               fontSize={START_FS}
               fontWeight="700"
               letterSpacing="0.5"
-              fill="var(--color-f1red)"
+              fill="var(--color-f1red-text)"
               stroke="var(--color-carbon)"
               strokeWidth="1.1"
               paintOrder="stroke"

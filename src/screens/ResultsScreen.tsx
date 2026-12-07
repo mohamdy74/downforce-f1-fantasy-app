@@ -35,7 +35,7 @@ export function ResultsScreen({ onBack }: { onBack?: () => void }) {
       <section className="carbon-panel p-4">
         <h3 className="text-base">What you&apos;ll see here</h3>
         <div className="my-3 border-t border-line" aria-hidden="true" />
-        <ul className="space-y-3 text-[15px] leading-relaxed text-ink">
+        <ul className="space-y-3 text-sm2 leading-relaxed text-ink">
           <li className="flex gap-2"><SquareBullet /><span>Top 3 finishers for every Grand Prix, with pole and fastest lap.</span></li>
           <li className="flex gap-2"><SquareBullet /><span>Your fantasy points earned for that round.</span></li>
           <li className="flex gap-2"><SquareBullet /><span>Results come from the official F1 feed once racing starts.</span></li>

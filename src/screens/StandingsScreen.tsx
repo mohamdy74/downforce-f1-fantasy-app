@@ -1,28 +1,35 @@
 // Standings — League (podium blocks + expandable player rows) and
 // Drivers (the 2027 grid with its TBD notice). Head-to-Head lives on
 // its own 1v1 tab now, not as a sub-tab here.
+//
+// B-01: the League view used to render a fictional leaderboard. It
+// now renders the real league — which is empty until the backend
+// wires it (src/lib/league.ts) — as an honest "No league yet" state
+// with an invite card. The podium is gated on leaderboard.length >= 3.
 
 import { useState } from 'react'
-import { DEMO_LEADERBOARD, DEMO_USER_NAME, DRIVERS_2027 } from '../data/season2027'
+import { DRIVERS_2027 } from '../data/season2027'
+import { loadLeaguePlayers } from '../lib/league'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { DriverRow } from '../components/DriverRow'
 import { PlayerRow, PodiumBlock } from '../components/StandingsRows'
+import { InviteCard } from '../components/InviteCard'
 
 type StandingsView = 'league' | 'drivers'
 
 export function StandingsScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
   const [view, setView] = useState<StandingsView>('league')
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
-  const leader = DEMO_LEADERBOARD[0]!
-  const podium = DEMO_LEADERBOARD.slice(0, 3)
-  const rest = DEMO_LEADERBOARD.slice(3)
-  const gapToSecond = leader.points - DEMO_LEADERBOARD[1]!.points
-  /* The demo leaderboard's "Momo" row IS the user — show their display
-     name there (custom → Google → Momo) and keep the YOU tag on it.
-     Other demo players keep their names. */
-  const shownName = (name: string) => (name === DEMO_USER_NAME ? displayName : name)
+  const leaderboard = loadLeaguePlayers()
+  const leader = leaderboard[0]
+  const podium = leaderboard.slice(0, 3)
+  const rest = leaderboard.slice(3)
+  const gapToSecond = leader && leaderboard[1] ? leader.points - leaderboard[1].points : 0
+  /* The leaderboard's own row IS the user — show their display name
+     there (custom → Google → Momo) and keep the YOU tag on it. */
+  const shownName = (name: string) => (name === displayName ? displayName : name)
   const toggle = (rank: number) =>
     setExpanded((prev) => {
       const next = new Set(prev)
@@ -47,31 +54,47 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
           scroll position survives switching views. */}
       <div className={view === 'league' ? undefined : 'hidden'}>
         <div className="space-y-2">
-          <Notice>DEMO DATA — sample players only.</Notice>
-          {podium.map((p) => (
-            <PodiumBlock
-              key={p.rank}
-              player={{ ...p, name: shownName(p.name) }}
-              identityKey={p.name === DEMO_USER_NAME ? userKey : p.name}
-              gapToSecond={p.rank === 1 ? gapToSecond : leader.points - p.points}
-              isYou={p.name === DEMO_USER_NAME}
-              expanded={expanded.has(p.rank)}
-              onToggle={() => toggle(p.rank)}
-            />
-          ))}
-          <ol className="space-y-2">
-            {rest.map((p) => (
-              <PlayerRow
-                key={p.rank}
-                player={{ ...p, name: shownName(p.name) }}
-                identityKey={p.name === DEMO_USER_NAME ? userKey : p.name}
-                leaderPoints={leader.points}
-                isYou={p.name === DEMO_USER_NAME}
-                expanded={expanded.has(p.rank)}
-                onToggle={() => toggle(p.rank)}
-              />
-            ))}
-          </ol>
+          {leaderboard.length === 0 ? (
+            <div className="space-y-4">
+              <section className="carbon-panel empty-state p-6 text-center">
+                <p className="empty-state-title">No league yet</p>
+                <p className="empty-state-copy">
+                  Nobody has joined your league, so there are no standings to show. Invite friends
+                  and the leaderboard fills up as soon as they join.
+                </p>
+              </section>
+              <InviteCard identityKey={userKey} />
+            </div>
+          ) : (
+            <>
+              {/* The podium is gated on leaderboard.length >= 3 — a
+                  one- or two-player league shows plain rows only. */}
+              {podium.map((p) => (
+                <PodiumBlock
+                  key={p.rank}
+                  player={{ ...p, name: shownName(p.name) }}
+                  identityKey={p.name === displayName ? userKey : p.name}
+                  gapToSecond={p.rank === 1 ? gapToSecond : leader!.points - p.points}
+                  isYou={p.name === displayName}
+                  expanded={expanded.has(p.rank)}
+                  onToggle={() => toggle(p.rank)}
+                />
+              ))}
+              <ol className="space-y-2">
+                {rest.map((p) => (
+                  <PlayerRow
+                    key={p.rank}
+                    player={{ ...p, name: shownName(p.name) }}
+                    identityKey={p.name === displayName ? userKey : p.name}
+                    leaderPoints={leader!.points}
+                    isYou={p.name === displayName}
+                    expanded={expanded.has(p.rank)}
+                    onToggle={() => toggle(p.rank)}
+                  />
+                ))}
+              </ol>
+            </>
+          )}
         </div>
       </div>
       <div className={view === 'drivers' ? undefined : 'hidden'}>

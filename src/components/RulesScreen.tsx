@@ -18,7 +18,7 @@ import { IconChevronLeft } from './icons'
 function PointsRow({ label, pts }: { label: string; pts: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-      <span className="text-[15px] text-muted">{label}</span>
+      <span className="text-sm2 text-muted">{label}</span>
       <span className="num shrink-0 text-base font-bold text-ink">{pts}</span>
     </div>
   )
@@ -26,7 +26,7 @@ function PointsRow({ label, pts }: { label: string; pts: string }) {
 
 function RulesCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="panel p-4">
+    <section className="carbon-panel p-4">
       <SectionHead>{title}</SectionHead>
       {children}
     </section>
@@ -47,10 +47,10 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
         </button>
       </div>
       <ScreenTitle>Rules</ScreenTitle>
-      <p className="text-[15px] leading-relaxed text-muted">
+      <p className="text-sm2 leading-relaxed text-muted">
         Predict the Top 10, plus three bonus picks — pole, fastest lap and DNF. Points are awarded after the chequered flag.
       </p>
-      <p className="text-[15px] leading-relaxed text-muted">2027 season: 24 rounds · 10 sprint weekends.</p>
+      <p className="text-sm2 leading-relaxed text-muted">2027 season: 24 rounds · 10 sprint weekends.</p>
 
       <RulesCard title="Top 10 accuracy">
         <div className="divide-y divide-line">
@@ -66,11 +66,11 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
             <PointsRow key={row.rules} label={row.rules} pts={row.pts} />
           ))}
         </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-muted">DNF pick excludes Cadillac and Aston Martin drivers.</p>
+        <p className="mt-3 text-xs2 leading-relaxed text-muted">DNF pick excludes Cadillac and Aston Martin drivers.</p>
       </RulesCard>
 
       <RulesCard title="Lock deadlines">
-        <div className="space-y-3 text-[15px] leading-relaxed text-muted">
+        <div className="space-y-3 text-sm2 leading-relaxed text-muted">
           <p>Pole position pick closes when qualifying starts.</p>
           <p>Top 10, fastest lap and DNF picks close when the race starts.</p>
           <p>Locking is automatic — late or missing picks are not accepted.</p>
@@ -78,19 +78,19 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
       </RulesCard>
 
       <RulesCard title="Max points per weekend">
-        <p className="text-[15px] leading-relaxed text-muted">
+        <p className="text-sm2 leading-relaxed text-muted">
           30 from a perfect top 10, 3 for pole, 3 for fastest lap, 1 for a DNF and 15 for a perfect weekend — {MAX_GP_POINTS} in total. The +{PERFECT_WEEKEND_POINTS} perfect-weekend bonus replaces the +{PERFECT_TOP10_POINTS} perfect-Top-10 bonus — they never stack. Not submitting the Top 10 costs −{NO_TOP10_PENALTY}.
         </p>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted">
+        <p className="mt-2 text-sm2 leading-relaxed text-muted">
           On a sprint weekend the maximum is {MAX_SPRINT_WEEKEND_POINTS} ({MAX_GP_POINTS} + {MAX_SPRINT_POINTS} sprint points).
         </p>
       </RulesCard>
 
-      <h2 className="pt-2 text-[22px] leading-tight">Sprint weekends</h2>
-      <p className="text-[15px] leading-relaxed text-muted">
+      <h2 className="pt-2 text-xl2 leading-tight">Sprint weekends</h2>
+      <p className="text-sm2 leading-relaxed text-muted">
         On sprint weekends, Sprint mode appears in Predict. You predict the first 8 sprint positions (a position only scores when it is exactly right) plus the sprint pole. Sprint points are added to that round&apos;s total.
       </p>
-      <p className="text-[15px] leading-relaxed text-muted">2027 has 10 sprint weekends — the most ever.</p>
+      <p className="text-sm2 leading-relaxed text-muted">2027 has 10 sprint weekends — the most ever.</p>
 
       <RulesCard title="Sprint points">
         <div className="divide-y divide-line">
@@ -101,7 +101,7 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
       </RulesCard>
 
       <RulesCard title="Sprint lock deadlines">
-        <div className="space-y-3 text-[15px] leading-relaxed text-muted">
+        <div className="space-y-3 text-sm2 leading-relaxed text-muted">
           <p>Sprint pole pick closes when sprint qualifying starts.</p>
           <p>Sprint top 8 picks close when the sprint starts.</p>
           <p>The sprint pole is a separate pick, saved on its own.</p>

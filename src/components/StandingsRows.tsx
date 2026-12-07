@@ -1,14 +1,15 @@
 // Standings rows (website: podium blocks are SOLID gold/silver/bronze,
 // not bordered cards with coloured text). P1–P3 are podium blocks;
 // P4+ are tower rows. Every row expands to per-round mini cells
-// (R1–R6 points from DEMO_H2H where the demo data has them; "—" where
-// it doesn't — never invented). Points are ink, never gold: gold is
-// P1/winner only, and the podium block itself is the winner's gold.
-// Data is the app's DEMO_LEADERBOARD — never the mockup's 2026
-// names/points. Movement arrows and the FL pill are omitted: the demo
-// data has no rank-change or fastest-lap values to drive them.
+// (R1–R6 points from the player's `rounds` where the league has
+// them; "—" where it doesn't — never invented). Points are ink, never
+// gold: gold is P1/winner only, and the podium block itself is the
+// winner's gold. Data is the real league leaderboard (empty until the
+// backend wires it) — never fictional players. Movement arrows and the
+// FL pill are omitted: the league data has no rank-change or
+// fastest-lap values to drive them.
 
-import { DEMO_H2H, type DemoPlayer } from '../data/season2027'
+import type { LeaguePlayer } from '../data/season2027'
 import { AvatarCircle } from './AvatarCircle'
 import { StatusPill } from './StatusPill'
 import { IconChevronDown, IconChevronUp } from './icons'
@@ -20,13 +21,12 @@ const PODIUM: Record<number, string> = {
 }
 
 /** Per-round mini cells (R1–R6). */
-function RoundCells({ name }: { name: string }) {
-  const rounds = DEMO_H2H[name]?.rounds
+function RoundCells({ rounds }: { rounds?: number[] }) {
   return (
     <div className="grid grid-cols-6 gap-1.5">
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="rounded-sm border border-line bg-surface-raised px-1 py-2 text-center">
-          <div className="num text-[11px] font-semibold text-muted">R{i + 1}</div>
+          <div className="num text-2xs font-semibold text-muted">R{i + 1}</div>
           <div className="num text-sm font-bold text-ink">{rounds ? rounds[i] : '—'}</div>
         </div>
       ))}
@@ -35,8 +35,12 @@ function RoundCells({ name }: { name: string }) {
 }
 
 function ExpandToggle({ expanded, label }: { expanded: boolean; label: string }) {
+  // No colour class here on purpose: the chevron inherits the row's ink
+  // — gold-ink (#1a1405) on the podium fills, ink on dark tower rows —
+  // so it passes 3:1 non-text contrast on all three fills (Dec 7 audit
+  // P1-2: text-muted was 1.30–1.71:1 on gold/silver/bronze).
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center text-muted" aria-hidden="true">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
       {expanded ? <IconChevronUp /> : <IconChevronDown />}
       <span className="sr-only">{expanded ? `Hide ${label}` : `Show ${label}`}</span>
     </span>
@@ -44,7 +48,7 @@ function ExpandToggle({ expanded, label }: { expanded: boolean; label: string })
 }
 
 export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded, onToggle }: {
-  player: DemoPlayer
+  player: LeaguePlayer
   /** Stable identity key for the avatar colour (user key for YOU, raw name otherwise). */
   identityKey: string
   gapToSecond: number
@@ -65,7 +69,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-base font-bold uppercase">{player.name}</span>
+            <span className="truncate text-base font-bold uppercase" title={player.name}>{player.name}</span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}
           </div>
           {/* Re-audit P2: the sub-line at opacity-80 was 4.31:1 on
@@ -73,7 +77,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
           {/* UX-03: one label, one meaning. P1's number is its LEAD
               over P2; everyone else's is their DEFICIT to the leader
               — the old "GAP +4" read the same for both. */}
-          <div className="mt-0.5 text-[13px] font-semibold">
+          <div className="mt-0.5 text-xs2 font-semibold">
             {player.points} PTS · {player.rank === 1 ? `LEADS BY ${gapToSecond}` : `${gapToSecond} BEHIND`}
           </div>
         </div>
@@ -81,7 +85,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
       </button>
       {expanded && (
         <div className="px-3 pb-3">
-          <RoundCells name={player.name} />
+          <RoundCells rounds={player.rounds} />
         </div>
       )}
     </div>
@@ -89,7 +93,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
 }
 
 export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, onToggle }: {
-  player: DemoPlayer
+  player: LeaguePlayer
   /** Stable identity key for the avatar colour (user key for YOU, raw name otherwise). */
   identityKey: string
   leaderPoints: number
@@ -111,15 +115,15 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-[15px] font-semibold text-ink">
+            <span className="truncate text-sm2 font-semibold text-ink" title={player.name}>
               {player.name}{isYou ? ' (You)' : ''}
             </span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}
           </div>
           {/* UX-06: shortened + one line — the old "14 exact Top 10s ·
               2 poles · 6 rounds" wrapped with orphan "rounds" at 390px. */}
-          <div className="whitespace-nowrap truncate text-[13px] text-muted">
-            {player.exactTop10} exact · {player.poles} poles · {player.roundsPlayed} rnds
+          <div className="whitespace-nowrap truncate text-xs2 text-muted">
+            {player.exactTop10} exact · {player.poles} poles · {player.roundsPlayed} rounds
           </div>
         </div>
         <div className="shrink-0 text-right">
@@ -130,7 +134,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
       </button>
       {expanded && (
         <div className="px-3 pb-3">
-          <RoundCells name={player.name} />
+          <RoundCells rounds={player.rounds} />
         </div>
       )}
     </li>

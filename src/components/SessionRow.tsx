@@ -43,8 +43,8 @@ export function SessionRow({ index, session, status, onPick, onResults, now }: {
       >
         <span className="num w-6 shrink-0 text-center text-base font-bold text-muted">{index + 1}.</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-ink">{session.name}</span>
-          <span className="block text-[13px] text-muted">
+          <span className="block truncate text-sm2 font-semibold text-ink">{session.name}</span>
+          <span className="block text-xs2 text-muted">
             {dayLabel}{countdownText ? ` · ${countdownText}` : ''}
           </span>
         </span>
