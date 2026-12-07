@@ -22,29 +22,12 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    buildTypes {
-        debug {
-            // Debug builds use the committed debug keystore ONLY while
-            // android/debug.keystore still exists (SEC-02: that keystore
-            // is public and must be removed from the repo + history).
-            // Once it is gone, Gradle falls back to its auto-generated
-            // debug key and this block is a no-op.
-            if (file('../debug.keystore').exists()) {
-                signingConfig signingConfigs.debug
-            }
-        }
-        release {
-            // Release builds are signed with the release keystore, whose
-            // credentials live ONLY in CI secrets (SEC-02) — never in
-            // this file or the repo. A checkout without the env vars
-            // below still configures; the build just stays unsigned.
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (signingConfigs.findByName('release')) {
-                signingConfig signingConfigs.release
-            }
-        }
-    }
+    // NOTE: signingConfigs MUST come before buildTypes — the release
+    // block looks up signingConfigs.release with findByName(), which
+    // only sees configs created above it. (This ordering bug made CI
+    // run #42 build an UNSIGNED apk: assembleRelease "succeeded" but
+    // wrote app-release-unsigned.apk, so the publish step found no
+    // app-release.apk.)
     signingConfigs {
         debug {
             storeFile file('../debug.keystore')
@@ -66,6 +49,34 @@ android {
                 storePassword System.getenv('STORE_PASSWORD')
                 keyAlias System.getenv('KEY_ALIAS')
                 keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // Debug builds use the committed debug keystore ONLY while
+            // android/debug.keystore still exists (SEC-02: that keystore
+            // is public and must be removed from the repo + history).
+            // Once it is gone, Gradle falls back to its auto-generated
+            // debug key and this block is a no-op.
+            if (file('../debug.keystore').exists()) {
+                signingConfig signingConfigs.debug
+            }
+        }
+        release {
+            // Release builds are signed with the release keystore, whose
+            // credentials live ONLY in CI secrets (SEC-02) — never in
+            // this file or the repo. A checkout without the env vars
+            // below still configures; the build just stays unsigned.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (signingConfigs.findByName('release')) {
+                signingConfig signingConfigs.release
+            } else if (System.getenv('CI')) {
+                // Fail loudly in CI instead of silently producing an
+                // unsigned APK that the publish step then can't find
+                // (that's what killed run #42 attempt #2).
+                throw new GradleException('Release signing config missing: STORE_FILE is not set — check the RELEASE_* CI secrets.')
             }
         }
     }
