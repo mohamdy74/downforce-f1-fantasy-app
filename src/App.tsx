@@ -2,7 +2,7 @@
 // smoked-slate #10121a + prism backdrop, F1 red #e30003, gold #ffd230
 // for P1/winner only, Exo 2 Black 900 headings (true italic faces
 // to 900), Rajdhani body + tabular data, carbon panels + tower rows, kerb strip under
-// the header, start lights on Home, season progress bar. Tabs (website
+// the header, season progress bar. Tabs (website
 // order): Paddock, Predict, Standings, 1v1, Weekend. Profile lives in
 // the header user chip (no avatar circle); Rules in the header menu;
 // Results is a sub-view from Weekend/Home. Logo + splash are FROZEN.
@@ -10,7 +10,6 @@
 // were NOT copied.
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChangeEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import type { PluginListenerHandle } from '@capacitor/core'
 import {
@@ -32,11 +31,14 @@ import { Browser } from '@capacitor/browser'
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
-import { checkForUpdate, downloadUpdate, type UpdateInfo, type UpdateStatus } from './lib/updates'
+import { checkForUpdate, downloadUpdate, isNativePlatform, type UpdateInfo, type UpdateStatus } from './lib/updates'
 import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
+import { resolveBackAction } from './lib/backNav'
+import { scrollToTop } from './lib/motion'
 import type { PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
+import { RoundPicker } from './components/RoundPicker'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
@@ -95,6 +97,13 @@ export function roundOptionLabel(race: Race2027, upcomingRound: number | null, t
   if (race.round === upcomingRound) return `${base} — next race`
   if (race.date <= todayIso) return `${base} — locked`
   return base
+}
+
+/** Sheet selection → predictRound: picking the upcoming round clears
+    the explicit choice, so the picker keeps following the next race
+    across rollovers. */
+export function resolvePredictRoundSelection(round: number, upcomingRound: number | null): number | null {
+  return round === upcomingRound ? null : round
 }
 
 /* --- PROD-10: a local display name must not shadow the server name
@@ -227,7 +236,9 @@ export default function App() {
      on the nav button and nothing was announced. On every tab change
      (skipping the first mount) focus moves to <main> and a polite live
      region announces the new screen, so keyboard and screen-reader
-     users land on the screen they asked for. */
+     users land on the screen they asked for. M-03: the scroll position
+     resets to the top of the new screen — it used to reset only as a
+     side effect of focusing <main>. */
   const mainRef = useRef<HTMLElement | null>(null)
   const [navAnnouncement, setNavAnnouncement] = useState('')
   const prevTabRef = useRef<Tab>(tab)
@@ -235,6 +246,7 @@ export default function App() {
     if (prevTabRef.current === tab) return
     prevTabRef.current = tab
     setNavAnnouncement(TAB_LABELS[tab])
+    scrollToTop()
     mainRef.current?.focus()
   }, [tab])
 
@@ -250,9 +262,12 @@ export default function App() {
     setTab('results')
   }, [tab])
   const goProfile = useCallback(() => setTab('profile'), [])
-  const goStandings = useCallback(() => setTab('standings'), [])
   const goBackFromRules = useCallback(() => setTab(rulesFrom), [rulesFrom])
   const goBackFromResults = useCallback(() => setTab(resultsFrom), [resultsFrom])
+  /* Profile back goes home — same target as the system-back
+     'back-profile' branch in resolveBackAction (no "profileFrom"
+     state: the profile is always reached from the header chip). */
+  const goBackFromProfile = useCallback(() => setTab('home'), [])
   const clearPredictTarget = useCallback(() => setPredictTarget(null), [])
   const handleNavigate = useCallback((t: NavTab) => setTab(t), [])
   /* The next race is re-derived when the day changes (the app notices on
@@ -291,9 +306,8 @@ export default function App() {
   const todayIso = new Date().toISOString().slice(0, 10)
   /* Picking the next race again clears the explicit choice so the
      picker keeps following the next race across rollovers. */
-  const handlePredictRoundChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-    const round = Number(e.target.value)
-    setPredictRound(round === upcoming?.round ? null : round)
+  const handlePredictRoundSelect = useCallback((round: number) => {
+    setPredictRound(resolvePredictRoundSelection(round, upcoming?.round ?? null))
   }, [upcoming])
 
   const goPredict = useCallback((mode: PredictMode) => {
@@ -425,12 +439,15 @@ export default function App() {
     }
   }, [])
 
-  /* Android system back button: close an open sheet first, then WebView
-     history, then the Rules/Profile/Results sub-screens and the Weekend
-     race detail, then exit. Registering the listener disables the OS
-     default, so every branch is handled explicitly (per @capacitor/app:
-     exit via App.exitApp()). Android-only; on the web there is no
-     hardware back button. */
+  /* Android system back button (M-06): sheet → weekend detail →
+     sub-screen → WebView history → exit. The old order checked
+     WebView history before the detail/sub-screens, so after the skip
+     link (or the OAuth return) pushed a history entry, back removed
+     the hash instead of closing the screen the user was standing in.
+     Registering the listener disables the OS default, so every branch
+     is handled explicitly (per @capacitor/app: exit via
+     App.exitApp()). Android-only; on the web there is no hardware
+     back button. */
   const tabRef = useRef(tab)
   const rulesFromRef = useRef(rulesFrom)
   const resultsFromRef = useRef(resultsFrom)
@@ -446,29 +463,33 @@ export default function App() {
     let handle: PluginListenerHandle | undefined
     let cleanedUp = false
     void CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-      if (closeTopSheet()) return
-      if (canGoBack) {
-        window.history.back()
-        return
+      const action = resolveBackAction({
+        sheetOpen: closeTopSheet(),
+        weekendRaceOpen: weekendRaceRef.current !== null,
+        tab: tabRef.current,
+        canGoBack,
+      })
+      switch (action) {
+        case 'close-sheet':
+          return
+        case 'close-weekend':
+          setWeekendRace(null)
+          return
+        case 'back-rules':
+          setTab(rulesFromRef.current)
+          return
+        case 'back-results':
+          setTab(resultsFromRef.current)
+          return
+        case 'back-profile':
+          setTab('home')
+          return
+        case 'history-back':
+          window.history.back()
+          return
+        case 'exit':
+          void CapacitorApp.exitApp()
       }
-      if (weekendRaceRef.current) {
-        setWeekendRace(null)
-        return
-      }
-      const t = tabRef.current
-      if (t === 'rules') {
-        setTab(rulesFromRef.current)
-        return
-      }
-      if (t === 'results') {
-        setTab(resultsFromRef.current)
-        return
-      }
-      if (t === 'profile') {
-        setTab('home')
-        return
-      }
-      void CapacitorApp.exitApp()
     }).then((h) => {
       if (cleanedUp) void h.remove()
       else handle = h
@@ -528,6 +549,9 @@ export default function App() {
   }, [])
 
   const handleCheckForUpdates = useCallback(async () => {
+    /* P3-23: the manual check is native-only — on web checkForUpdate
+       would just report "check-failed", so don't even run it. */
+    if (!isNativePlatform()) return
     setCheckingUpdate(true)
     setManualUpdateCheckDone(false)
     const r = await checkForUpdate(true)
@@ -757,19 +781,37 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl pb-24 text-ink">
-      <a href="#main" className="skip-link">Skip to main content</a>
+      {/* M-06: the skip link used to write a history entry (href="#main")
+          that the back handler then consumed — back removed the hash
+          instead of closing the open screen. It now focuses <main>
+          without touching history. */}
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault()
+          mainRef.current?.focus()
+        }}
+      >
+        Skip to main content
+      </a>
       {/* A11Y-04: polite announcement of the current screen on tab change. */}
       <div aria-live="polite" role="status" className="sr-only">{navAnnouncement}</div>
       <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={goProfile} onRules={openRules} />
 
       {updateInfo?.available && !updateDismissed && (
-        <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-line border-l-4 border-l-f1red bg-surface-elevated px-3 py-3 shadow-elevated" role="status" aria-live="polite">
-          <div className="min-w-0 flex-1">
-            <p className="font-bold text-ink">Update available — {updateInfo.version}</p>
-            <p className="text-sm text-muted">A newer build is ready to download.</p>
+        /* p-04: the banner used to pack headline + copy + button + icon
+           into one row — at 360dp it pushed the hero below the fold on
+           a launch-with-update. The copy now stacks above the actions. */
+        <div className="mx-4 mt-4 rounded-lg border border-line border-l-4 border-l-f1red bg-surface-elevated px-3 py-3 shadow-elevated" role="status" aria-live="polite">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-ink">Update available — {updateInfo.version}</p>
+              <p className="text-sm text-muted">A newer build is ready to download.</p>
+            </div>
+            <button type="button" onClick={dismissUpdateBanner} aria-label="Dismiss update notice" className="press tap-target icon-btn flex shrink-0 items-center justify-center"><IconX /></button>
           </div>
-          <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary shrink-0 px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
-          <button type="button" onClick={dismissUpdateBanner} aria-label="Dismiss update notice" className="press tap-target icon-btn flex shrink-0 items-center justify-center"><IconX /></button>
+          <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
         </div>
       )}
 
@@ -785,31 +827,29 @@ export default function App() {
         {/* QA-01: the boundary wraps only the screens — a screen crash
             degrades to its fallback while the header/nav stay mounted. */}
         <ErrorBoundary>
-        <div className={tab === 'home' ? undefined : 'hidden'}>
-          <HomeScreen upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} displayName={displayName} userKey={userKey} onStandings={goStandings} />
+        <div className={tab === 'home' ? 'tab-enter' : 'hidden'}>
+          <HomeScreen upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} />
         </div>
         {visited.has('predict') && (
-          <div className={tab === 'predict' ? undefined : 'hidden'}>
+          <div className={tab === 'predict' ? 'tab-enter' : 'hidden'}>
             {/* PROD-08: the round picker lives here because PredictScreen
                 takes a single `race` prop and cannot choose one itself.
                 Default = next race; past rounds are selectable and open
                 read-only with their saved picks (PROD-01 lock). After
                 the finale this is the only way back to a saved round —
-                without it Predict showed only "season complete". */}
-            <div className="mb-3 flex items-center gap-2">
-              <label htmlFor="predict-round" className="shrink-0 text-sm font-bold text-muted">Round</label>
-              <select
-                id="predict-round"
-                aria-label="Choose round to predict"
-                value={predictRace?.round ?? ''}
-                onChange={handlePredictRoundChange}
-                className="tap-target min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-2 text-sm font-semibold text-ink"
-              >
-                {predictRace == null && <option value="" disabled>Season complete — choose a past round</option>}
-                {RACES_2027.map((r) => (
-                  <option key={r.round} value={r.round}>{roundOptionLabel(r, upcoming?.round ?? null, todayIso)}</option>
-                ))}
-              </select>
+                without it Predict showed only "season complete".
+                M-02: the native <select> is gone — the picker is now a
+                bottom sheet (RoundPicker) on the shared PlayerPicker
+                pattern, so it shows the "— next race"/"— locked" copy
+                and the red active state the OS dialog never did. */}
+            <div className="mb-3">
+              <RoundPicker
+                label="Round"
+                value={predictRace?.round ?? null}
+                options={RACES_2027.map((r) => ({ round: r.round, label: roundOptionLabel(r, upcoming?.round ?? null, todayIso) }))}
+                emptyLabel="Season complete — choose a past round"
+                onChange={handlePredictRoundSelect}
+              />
             </div>
             <Suspense fallback={<PredictSkeleton />}>
               {/* ARCH-15 (done 2026-12-04, P2B): the key is gone —
@@ -825,7 +865,7 @@ export default function App() {
           </div>
         )}
         {visited.has('weekend') && (
-          <div className={tab === 'weekend' ? undefined : 'hidden'}>
+          <div className={tab === 'weekend' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<WeekendSkeleton />}>
               <WeekendScreen
                 goPredict={goPredictRace}
@@ -838,35 +878,35 @@ export default function App() {
           </div>
         )}
         {visited.has('standings') && (
-          <div className={tab === 'standings' ? undefined : 'hidden'}>
+          <div className={tab === 'standings' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<StandingsSkeleton />}>
               <StandingsScreen displayName={displayName} userKey={userKey} />
             </Suspense>
           </div>
         )}
         {visited.has('h2h') && (
-          <div className={tab === 'h2h' ? undefined : 'hidden'}>
+          <div className={tab === 'h2h' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<H2HSkeleton />}>
               <H2HScreen displayName={displayName} userKey={userKey} />
             </Suspense>
           </div>
         )}
         {visited.has('results') && (
-          <div className={tab === 'results' ? undefined : 'hidden'}>
+          <div className={tab === 'results' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<ResultsSkeleton />}>
               <ResultsScreen onBack={goBackFromResults} />
             </Suspense>
           </div>
         )}
         {visited.has('rules') && (
-          <div className={tab === 'rules' ? undefined : 'hidden'}>
+          <div className={tab === 'rules' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<RulesSkeleton />}>
               <RulesScreen onBack={goBackFromRules} />
             </Suspense>
           </div>
         )}
         {visited.has('profile') && (
-          <div className={tab === 'profile' ? undefined : 'hidden'}>
+          <div className={tab === 'profile' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<ProfileSkeleton />}>
               <ProfileTab
                 session={session}
@@ -887,6 +927,7 @@ export default function App() {
                 downloadingUpdate={downloadingUpdate}
                 onCheckForUpdates={onCheckForUpdates}
                 onDownloadUpdate={onDownloadUpdate}
+                onBack={goBackFromProfile}
               />
             </Suspense>
           </div>

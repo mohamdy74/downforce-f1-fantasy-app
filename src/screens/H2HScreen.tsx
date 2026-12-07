@@ -4,22 +4,30 @@
 // WINS / POINTS / BEST card under each player, then one card per round
 // — most recent first — "R6 · MIAMI GP" with each player's round score.
 // The round winner's score is gold, the other side ink; a tied round is
-// ink on both sides. Stats are computed live from the per-round demo
+// ink on both sides. Stats are computed live from the players' per-round
 // scores: WINS is the rounds this player outscored the other side,
 // POINTS the sum, BEST the best single round. A duel is still never
 // against yourself (same swap logic as before), and the display-name
 // mapping is untouched.
+//
+// B-01: the pickers used to compare fictional players. Until the
+// league exists they are disabled with a "Pick an opponent from your
+// league" empty state + invite card. p-05: the stat values are ink
+// with a red ▲/▼ delta — gold stays on the round winner only, so a
+// screen no longer carries 6–7 gold numerals.
 
 import { useState } from 'react'
-import { DEMO_H2H, DEMO_USER_NAME, RACES_2027 } from '../data/season2027'
+import { RACES_2027, type LeaguePlayer } from '../data/season2027'
+import { loadLeagueMembers, loadLeaguePlayers } from '../lib/league'
 import { ScreenTitle } from '../components/ScreenTitle'
-import { Notice } from '../components/ui'
 import { PlayerPicker } from '../components/PlayerPicker'
+import { InviteCard } from '../components/InviteCard'
 
 export function H2HScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
-  const names = Object.keys(DEMO_H2H)
-  const [a, setA] = useState(names[0]!)
-  const [b, setB] = useState(names[1]!)
+  const players = loadLeaguePlayers()
+  const names = loadLeagueMembers()
+  const [a, setA] = useState(names[0] ?? '')
+  const [b, setB] = useState(names[1] ?? '')
   /* A player can never face themselves: each picker lists every player
      except the one on the other side, and the setters swap instead of
      duplicating — if a pick would collide with the other side, the other
@@ -33,56 +41,81 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
     if (v === a) setA(b)
     setB(v)
   }
-  const shownName = (name: string) => (name === DEMO_USER_NAME ? displayName : name)
-  const ra = DEMO_H2H[a]!.rounds
-  const rb = DEMO_H2H[b]!.rounds
+  const byName = (name: string): LeaguePlayer | undefined => players.find((p) => p.name === name)
+  const shownName = (name: string) => (name === displayName ? displayName : name)
+  const ra = byName(a)?.rounds ?? []
+  const rb = byName(b)?.rounds ?? []
   const n = Math.min(ra.length, rb.length)
   const sum = (xs: number[]) => xs.reduce((t, x) => t + x, 0)
   const pointsA = sum(ra)
   const pointsB = sum(rb)
   const winsA = ra.slice(0, n).filter((x, i) => x > rb[i]!).length
   const winsB = rb.slice(0, n).filter((x, i) => x > ra[i]!).length
-  const bestA = Math.max(...ra)
-  const bestB = Math.max(...rb)
+  const bestA = ra.length > 0 ? Math.max(...ra) : 0
+  const bestB = rb.length > 0 ? Math.max(...rb) : 0
   const statsA = [ ['WINS', winsA], ['POINTS', pointsA], ['BEST', bestA] ] as const
   const statsB = [ ['WINS', winsB], ['POINTS', pointsB], ['BEST', bestB] ] as const
   /* Most recent round first, like the website: R6 at the top. */
   const rounds = RACES_2027.slice(0, n).map((r, i) => ({ race: r, sa: ra[i]!, sb: rb[i]! })).reverse()
+  const leagueEmpty = names.length === 0
   return (
     <div className="space-y-4">
       <ScreenTitle>1v1</ScreenTitle>
-      <div className="space-y-3">
-        <Notice>DEMO DATA — sample players only.</Notice>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <PlayerPicker label="Player A" value={a} options={names.filter((x) => x !== b)} displayName={shownName} avatarKey={(raw) => (raw === DEMO_USER_NAME ? userKey : raw)} onChange={pickA} variant="hero" />
-          <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
-          <PlayerPicker label="Player B" value={b} options={names.filter((x) => x !== a)} displayName={shownName} avatarKey={(raw) => (raw === DEMO_USER_NAME ? userKey : raw)} onChange={pickB} variant="hero" />
+      {leagueEmpty ? (
+        <div className="space-y-4">
+          <section className="carbon-panel empty-state p-6 text-center">
+            <p className="empty-state-title">Pick an opponent from your league</p>
+            <p className="empty-state-copy">
+              There is nobody in your league yet, so there is nobody to race against. Invite
+              friends and the duel unlocks as soon as they join.
+            </p>
+          </section>
+          <InviteCard identityKey={userKey} />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {([statsA, statsB] as const).map((stats, side) => (
-            <div key={side} className="carbon-panel grid grid-cols-3 px-1 py-3 text-center">
-              {stats.map(([label, v], j) => {
-                const other = (side === 0 ? statsB : statsA)[j]![1]
-                return (
-                  <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
-                    <p className="text-[11px] font-bold tracking-[0.12em] text-muted">{label}</p>
-                    <p className={`num num-display mt-1 text-2xl font-bold ${v > other ? 'text-gold-text' : 'text-ink'}`}>{v}</p>
-                  </div>
-                )
-              })}
-            </div>
-          ))}
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <PlayerPicker label="Player A" value={a} options={names.filter((x) => x !== b)} displayName={shownName} avatarKey={(raw) => (raw === displayName ? userKey : raw)} onChange={pickA} variant="hero" />
+            <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
+            <PlayerPicker label="Player B" value={b} options={names.filter((x) => x !== a)} displayName={shownName} avatarKey={(raw) => (raw === displayName ? userKey : raw)} onChange={pickB} variant="hero" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {([statsA, statsB] as const).map((stats, side) => (
+              <div key={side} className="carbon-panel grid grid-cols-3 px-1 py-3 text-center">
+                {stats.map(([label, v], j) => {
+                  const other = (side === 0 ? statsB : statsA)[j]![1]
+                  const delta = v - other
+                  return (
+                    <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
+                      <p className="text-2xs font-bold tracking-[0.12em] text-muted">{label}</p>
+                      <p className="num num-display mt-1 text-2xl font-bold text-ink">{v}</p>
+                      <p className="num mt-0.5 text-2xs font-bold text-f1red-text" aria-hidden="true">
+                        {delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '—'}
+                      </p>
+                      <span className="sr-only">
+                        {delta > 0 ? `${delta} ahead` : delta < 0 ? `${-delta} behind` : 'tied'}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+          <ol className="space-y-2">
+            {rounds.map(({ race, sa, sb }) => (
+              <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">
+                <span className={`num num-display text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : 'text-ink'}`}>{sa}</span>
+                <span className="text-center text-xs2 font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
+                <span className={`num num-display text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : 'text-ink'}`}>{sb}</span>
+              </li>
+            ))}
+          </ol>
+          {/* P3-25: a round total can be negative — the −15 no-submission
+              penalty (and per-place negatives) mean a low or minus score
+              is a real result, not a bug. */}
+          <p className="mt-2 text-sm leading-relaxed text-muted">A round can score below zero — missing the Top 10 costs −15 points, and wrong places lose points too.</p>
         </div>
-        <ol className="space-y-2">
-          {rounds.map(({ race, sa, sb }) => (
-            <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">
-              <span className={`num num-display text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : 'text-ink'}`}>{sa}</span>
-              <span className="text-center text-[13px] font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
-              <span className={`num num-display text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : 'text-ink'}`}>{sb}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      )}
     </div>
   )
 }

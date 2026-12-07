@@ -32,7 +32,7 @@ function TitleBar({ width = 'w-40' }: { width?: string }) {
   return <Bar className={`h-7 ${width}`} />
 }
 
-/** Predict: GP/Sprint tabs, Action Needed banner, pole card, grid rows. */
+/** Predict: GP/Sprint tabs, Action Needed banner, pole section, grid rows. */
 export function PredictSkeleton() {
   return (
     <ScreenSkeleton label="Loading prediction screen">
@@ -41,12 +41,12 @@ export function PredictSkeleton() {
         <Bar className="h-12 flex-1" />
         <Bar className="h-12 flex-1" />
       </div>
-      <div className="skel-panel space-y-3 p-4">
+      <div className="carbon-panel space-y-3 p-4">
         <Bar className="h-5 w-48" />
         <Bar className="h-8 w-3/4" />
         <Bar className="h-12 w-full" />
       </div>
-      <div className="skel-panel space-y-3 p-4">
+      <div className="carbon-panel space-y-3 p-4">
         <Bar className="h-4 w-32" />
         <Bar className="h-6 w-56" />
         <Row className="h-12" />
@@ -63,12 +63,12 @@ export function WeekendSkeleton() {
     <ScreenSkeleton label="Loading weekend screen">
       <TitleBar width="w-40" />
       <div className="flex gap-2">
-        <Bar className="h-8 w-14 rounded-full" />
-        <Bar className="h-8 w-14 rounded-full" />
-        <Bar className="h-8 w-14 rounded-full" />
-        <Bar className="h-8 w-14 rounded-full" />
+        <Bar className="h-12 w-14 rounded-full" />
+        <Bar className="h-12 w-14 rounded-full" />
+        <Bar className="h-12 w-14 rounded-full" />
+        <Bar className="h-12 w-14 rounded-full" />
       </div>
-      <div className="skel-panel space-y-3 p-4">
+      <div className="carbon-panel space-y-3 p-4">
         <Bar className="h-64 w-full" />
         <Bar className="h-4 w-24" />
         <Bar className="h-4 w-3/4" />
@@ -87,8 +87,8 @@ export function StandingsSkeleton() {
     <ScreenSkeleton label="Loading standings screen">
       <TitleBar width="w-48" />
       <div className="flex gap-2">
-        <Bar className="h-11 w-28 rounded-full" />
-        <Bar className="h-11 w-28 rounded-full" />
+        <Bar className="h-12 w-28 rounded-full" />
+        <Bar className="h-12 w-28 rounded-full" />
       </div>
       <div className="space-y-2">
         <Bar className="h-[76px] w-full rounded-lg" />
@@ -131,7 +131,7 @@ export function ResultsSkeleton() {
   return (
     <ScreenSkeleton label="Loading results screen">
       <TitleBar width="w-36" />
-      <div className="skel-panel space-y-3 p-4">
+      <div className="carbon-panel space-y-3 p-4">
         <Bar className="h-5 w-56" />
         <Bar className="h-4 w-full" />
         <Bar className="h-4 w-2/3" />
@@ -151,19 +151,19 @@ export function ResultsSkeleton() {
 export function ProfileSkeleton() {
   return (
     <ScreenSkeleton label="Loading profile screen">
-      <div className="skel-panel space-y-3 p-4 text-center">
-        <Bar className="mx-auto h-24 w-24 rounded-2xl" />
+      <div className="carbon-panel space-y-3 p-4 text-center">
+        <Bar className="mx-auto h-24 w-24 rounded-lg" />
         <Bar className="mx-auto h-7 w-48" />
         <Bar className="mx-auto h-4 w-3/4" />
         <Bar className="mx-auto h-4 w-2/3" />
         <Bar className="mx-auto h-12 w-full" />
       </div>
-      <div className="skel-panel space-y-3 p-4">
+      <div className="carbon-panel space-y-3 p-4">
         <Bar className="h-5 w-40" />
         <Bar className="h-12 w-full" />
         <Bar className="h-4 w-full" />
       </div>
-      <div className="skel-panel space-y-3 p-4">
+      <div className="carbon-panel space-y-3 p-4">
         <Bar className="h-5 w-36" />
         <Bar className="h-4 w-full" />
         <Bar className="h-4 w-2/3" />
@@ -178,7 +178,7 @@ export function RulesSkeleton() {
     <ScreenSkeleton label="Loading rules screen">
       <TitleBar width="w-28" />
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="skel-panel space-y-3 p-4">
+        <div key={i} className="carbon-panel space-y-3 p-4">
           <Bar className="h-6 w-52" />
           <Bar className="h-4 w-full" />
           <Bar className="h-4 w-full" />

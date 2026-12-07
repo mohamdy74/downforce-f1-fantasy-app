@@ -20,17 +20,15 @@
    except the .woff fallback is dropped, so only the .woff2 files land
    in dist.
    WEIGHTS: Exo 2 — 900 normal + 900 italic + 700 italic (the 700
-   italic face is the lockup surname; the 800 faces were dropped —
-   the old .countdown-hero rules that requested 800 are unused since
-   the race hero replaced them). Rajdhani — 500/600/700 normal only.
-   Allura — 400 normal only.
+   italic face is the lockup surname; the 800 faces were dropped).
+   Rajdhani — 500/600/700 normal only. Allura — 400 normal only.
    Body is 500, not 400: Rajdhani 400 is very thin for body text at
    phone sizes. Requests for 800/900 on Rajdhani text fall to the
    nearest face, 700, by CSS font matching. (Preload: the two Exo 2
-   900 faces are preloaded from main.tsx via Vite `?url` imports —
-   the hashed URLs match these src URLs exactly. A static <link> in
-   index.html can't do this: Vite hashes the font assets at build
-   time.) */
+   900 faces + Rajdhani 500 are preloaded from main.tsx via Vite
+   `?url` imports — the hashed URLs match these src URLs exactly. A
+   static <link> in index.html can't do this: Vite hashes the font
+   assets at build time.) */
 @font-face {
   font-family: 'Exo 2';
   font-style: normal;

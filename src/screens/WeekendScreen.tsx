@@ -14,6 +14,8 @@ import { useCallback, useState } from 'react'
 import { RACES_2027, type Race2027 } from '../data/season2027'
 import { trackData } from '../data/tracks2027'
 import { store } from '../lib/store'
+import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
+import { reminderStatus, toggleReminder } from '../lib/notifications'
 import { isRacePast, fmtDate, fmtDay, useVisibleNow } from '../lib/utils'
 import { weekendDays } from '../lib/predict'
 import { ScreenTitle } from '../components/ScreenTitle'
@@ -24,7 +26,7 @@ import { StatusPill } from '../components/StatusPill'
 import { TrackOutline, DETAIL_STROKE } from '../components/TrackOutline'
 import { TrackFacts } from '../components/TrackFacts'
 import { TrackStatus } from '../components/TrackStatus'
-import { IconChevronLeft } from '../components/icons'
+import { IconChevronLeft, IconX } from '../components/icons'
 
 type WeekendFilter = 'upcoming' | 'all' | 'completed'
 
@@ -66,6 +68,24 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
 }) {
   const [filter, setFilter] = useState<WeekendFilter>('upcoming')
   const [reminders, setReminders] = useState<string[]>(() => store.reminders())
+  /* P3-27: the "tap a race / tap the bell" hint repeats what the
+     detail bell already labels — it shows once and dismisses for
+     good (localStorage), instead of sitting under the filter forever. */
+  const [hintVisible, setHintVisible] = useState(() => {
+    try {
+      return localStorage.getItem('weekend-hint-dismissed') !== '1'
+    } catch {
+      return true
+    }
+  })
+  const dismissHint = useCallback(() => {
+    try {
+      localStorage.setItem('weekend-hint-dismissed', '1')
+    } catch {
+      /* storage unavailable — the hint just shows again next visit */
+    }
+    setHintVisible(false)
+  }, [])
   /* ARCH-07: `now` refreshes on return to foreground/focus
      (useVisibleNow) instead of freezing at render — a mounted
      Weekend list left open past midnight no longer shows yesterday's
@@ -75,9 +95,15 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
   const nextRound = RACES_2027.find((r) => !isRacePast(r, now))?.round
   /* FE-11/FE-12: stable callbacks so memo(RoundCard) actually skips
      the 23 untouched cards on a filter change or bell toggle — the
-     old inline arrows were fresh identities every render. */
-  const handleToggleReminder = useCallback((round: number) => {
-    setReminders(store.toggleReminder(round))
+     old inline arrows were fresh identities every render. M-05: the
+     bell now schedules a real local notification when a confirmed
+     race time exists (none do yet — session times are unpublished),
+     otherwise it stores the intent and stays pending. */
+  const handleToggleReminder = useCallback(async (round: number) => {
+    const race = RACES_2027.find((r) => r.round === round)
+    if (!race) return
+    await toggleReminder(race)
+    setReminders(store.reminders())
   }, [])
   const handleOpenRace = useCallback((race: Race2027) => {
     onOpenRace(race)
@@ -90,7 +116,10 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
         isNext={weekendRace.round === nextRound}
         isCompleted={isRacePast(weekendRace, now)}
         reminderOn={reminders.includes(String(weekendRace.round))}
-        onToggleReminder={() => setReminders(store.toggleReminder(weekendRace.round))}
+        onToggleReminder={async () => {
+          await toggleReminder(weekendRace)
+          setReminders(store.reminders())
+        }}
         onBack={onCloseRace}
         onOpenRace={onOpenRace}
         onPredict={goPredict}
@@ -113,7 +142,14 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
         ariaLabel="Weekend filter"
       />
       <p className="micro-label">Weekend · 2027</p>
-      <p className="text-sm leading-relaxed text-muted">Tap a race for its track, turns and session times. Tap the bell to set a local reminder on this device.</p>
+      {hintVisible && (
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted">Tap a race for its track, turns and session times. Tap the bell to set a reminder on this device — it notifies you 1 hour before the race once the session time is confirmed.</p>
+          <button type="button" onClick={dismissHint} aria-label="Dismiss hint" className="press hit-48 flex h-9 w-9 shrink-0 items-center justify-center text-muted">
+            <IconX />
+          </button>
+        </div>
+      )}
       {rounds.length === 0 ? (
         <Notice>No completed rounds yet — the 2027 season starts {fmtDate(RACES_2027[0]!.date)}. Results will appear here once racing starts.</Notice>
       ) : (
@@ -151,12 +187,16 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   /* ARCH-07: same shared past check + foreground-refreshed `now`
      as the list above — the detail is a separate render root. */
   const now = useVisibleNow()
+  const { ref: chipsRef, scrolled: chipsScrolled } = useScrollFade()
   const nextRound = RACES_2027.find((r) => !isRacePast(r, now))?.round
   // Website RoundChips rule: rounds with results + the current weekend,
   // last 6, most recent first.
   const chips = RACES_2027.filter((r) => isRacePast(r, now) || r.round === nextRound).slice(-6).reverse()
   const data = trackData(race.circuit)
   const sessions = sessionsForDetail(race)
+  /* P3-22: stable chip handler factory — the old inline arrow was a
+     fresh identity per chip per render. */
+  const handleOpenChip = useCallback((r: Race2027) => () => onOpenRace(r), [onOpenRace])
 
   return (
     <div className="space-y-4">
@@ -171,14 +211,14 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         </button>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Rounds">
+      <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex gap-1.5 overflow-x-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`} role="group" aria-label="Rounds">
         {chips.map((r) => {
           const on = r.round === race.round
           return (
             <button
               key={r.round}
               type="button"
-              onClick={() => onOpenRace(r)}
+              onClick={handleOpenChip(r)}
               aria-pressed={on}
               className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3.5 font-numbers text-2xs font-bold uppercase tracking-widest ${on ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
             >
@@ -246,13 +286,20 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         </div>
       </section>
 
+      {/* M-05: a real reminder now. Without a confirmed race time the
+          intent is stored and the button says so — the notification
+          is scheduled only once the session time is published. */}
       <button
         type="button"
         onClick={onToggleReminder}
         aria-pressed={reminderOn}
         className="press tap-target btn-quiet w-full px-4"
       >
-        {reminderOn ? 'Local reminder on ✓ — tap to turn off (this device only, no notification is sent)' : 'Set a local reminder for this race (on this device only)'}
+        {!reminderOn
+          ? 'Set a reminder for this race (on this device only)'
+          : reminderStatus(race) === 'scheduled'
+            ? 'Reminder set — you will be notified 1 hour before the race ✓'
+            : 'Reminder saved — it will be set once the race time is confirmed (session times not published yet) ✓'}
       </button>
       {isNext && (
         <button type="button" onClick={onPredict} className="press tap-target btn-primary w-full px-4">

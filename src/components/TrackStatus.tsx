@@ -18,7 +18,7 @@ export function TrackStatus({ date, pastLabel = 'Completed' }: {
   // module derives both locks from it (see lib/lock.ts).
   const race = { date, weekendStart: date, sprint: false }
   const now = Date.now()
-  const base = 'inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 font-numbers text-[11px] font-bold uppercase tracking-widest'
+  const base = 'inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 font-numbers text-2xs font-bold uppercase tracking-widest'
   if (isLocked(race, now)) {
     return pastLabel === 'Locked' ? (
       <span className={`${base} border-f1red bg-f1red text-on-accent`}>{pastLabel}</span>

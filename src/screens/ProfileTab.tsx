@@ -5,23 +5,27 @@
 // and structure are unchanged. Two small updates from the 2026-12-01
 // header decision: the avatar circle is now the user's own colour
 // (was fixed red — same colour as the header circle), and the points
-// line ("142 pts · DEMO") moved here from the header pill, which the
-// avatar circle replaced. Only the website TOKENS are applied
+// line moved here from the header pill, which the avatar circle
+// replaced. B-01 (2026-12-07): the demo points line is gone — the
+// league is empty until the backend wires it, so the line reads
+// "No points yet". Only the website TOKENS are applied
 // (backgrounds, borders, buttons, accent colours). Reached from the
 // header user chip at the top — never from the bottom nav.
 
 import { useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { DISPLAY_NAME_MAX } from '../lib/displayName'
-import { DEMO_USER_POINTS } from '../data/season2027'
 import { avatarColorFor } from '../lib/avatar'
 import { AvatarCircle } from '../components/AvatarCircle'
 import { supabaseConfigured } from '../lib/supabase'
 import type { UpdateInfo, UpdateStatus } from '../lib/updates'
+import { isNativePlatform } from '../lib/updates'
 import { Notice } from '../components/ui'
-import { IconGoogleG } from '../components/icons'
+import { AlertBox } from '../components/AlertBox'
+import { ScreenTitle } from '../components/ScreenTitle'
+import { IconChevronLeft, IconGoogleG } from '../components/icons'
 
-export function ProfileTab({ session, sessionLoading, displayName, identityKey, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, lastUpdateStatus, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate }: {
+export function ProfileTab({ session, sessionLoading, displayName, identityKey, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, lastUpdateStatus, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate, onBack }: {
   session: Session | null
   sessionLoading: boolean
   displayName: string
@@ -43,6 +47,8 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
   downloadingUpdate: boolean
   onCheckForUpdates: () => void
   onDownloadUpdate: () => void
+  /** Back to the previous screen (RulesScreen pattern, Dec 7 P3-26). */
+  onBack: () => void
 }) {
   const email = session?.user?.email ?? null
   /* Display name editing: inline edit mode with Save/Cancel. The input
@@ -89,14 +95,24 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
   ]
   return (
     <div className="space-y-4">
+      <div>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to previous screen"
+          className="press tap-target btn-quiet flex items-center gap-1 px-3"
+        >
+          <IconChevronLeft /> Back
+        </button>
+      </div>
+      <ScreenTitle>Profile</ScreenTitle>
       <section className="carbon-panel p-4 text-center">
         <img src="icon.svg" alt="Downforce logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
-        <h2 className="mt-4 text-[22px]">Your profile</h2>
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
             this device, and there are no lock reminders yet (the
             league backend arrives in January 2027). */}
-        <p className="mt-1 text-[15px] leading-relaxed text-muted">Sign in so your display name follows you across devices. Predictions still stay on this device only, and lock reminders aren&apos;t available yet.</p>
+        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Predictions still stay on this device only, and lock reminders aren&apos;t available yet.</p>
         <div className="my-4 border-t border-line" aria-hidden="true" />
         {!supabaseConfigured ? (
           <>
@@ -111,7 +127,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
             </div>
             <p className="mt-3 text-base font-semibold text-ink">{email}</p>
             <p className="mt-0.5 text-sm text-muted">Signed in with Google</p>
-            <p className="mt-0.5 text-sm font-semibold text-f1red-text">{DEMO_USER_POINTS} pts · DEMO</p>
+            <p className="mt-0.5 text-sm text-muted">No points yet — the league starts with the season.</p>
             <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-5 w-full px-4">Sign out</button>
           </>
         ) : sessionLoading ? (
@@ -124,7 +140,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
               type="button"
               onClick={onSignIn}
               disabled={signingIn}
-              className="press tap-target btn-white flex w-full items-center justify-center gap-3 px-4 disabled:opacity-60"
+              className="press tap-target btn-white flex w-full items-center justify-center gap-3 px-4"
             >
               <IconGoogleG />
               {signingIn ? 'Opening Google sign-in…' : 'Continue with Google'}
@@ -133,9 +149,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
               <button type="button" onClick={onCancelSignIn} className="press tap-target btn-quiet mt-2 w-full px-4">Cancel sign-in</button>
             )}
             {authError && (
-              <p className="mt-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-left text-sm text-danger" role="alert">
-                Sign-in failed: {authError}
-              </p>
+              <div className="mt-3"><AlertBox role="alert">Sign-in failed: {authError}</AlertBox></div>
             )}
             <p className="mt-3 text-xs leading-relaxed text-muted">You will be taken to Google in your browser, then returned to the app to finish signing in.</p>
           </>
@@ -169,15 +183,13 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
               {nameDraft.length}/{DISPLAY_NAME_MAX} characters. {session ? 'Saved to your account.' : 'Saved on this device.'}
             </p>
             {nameError && (
-              <p id="display-name-error" className="mt-2 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-sm text-danger" role="alert">
-                {nameError}
-              </p>
+              <div className="mt-2"><AlertBox id="display-name-error" role="alert">{nameError}</AlertBox></div>
             )}
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => void saveName()} disabled={savingName} className="press tap-target btn-primary flex-1 px-4 disabled:opacity-60">
+              <button type="button" onClick={() => void saveName()} disabled={savingName} className="press tap-target btn-primary flex-1 px-4">
                 {savingName ? 'Saving…' : 'Save'}
               </button>
-              <button type="button" onClick={() => setEditingName(false)} disabled={savingName} className="press tap-target btn-quiet flex-1 px-4 disabled:opacity-60">
+              <button type="button" onClick={() => setEditingName(false)} disabled={savingName} className="press tap-target btn-quiet flex-1 px-4">
                 Cancel
               </button>
             </div>
@@ -208,11 +220,14 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
       <section className="carbon-panel p-4" aria-labelledby="updates-heading">
         <h3 id="updates-heading" className="text-base">App updates</h3>
         <div className="my-3 border-t border-line" aria-hidden="true" />
-        <p className="text-sm leading-relaxed text-muted">The app checks for new builds once a day. You can also check right now — nothing downloads without your tap.</p>
+        {/* P3-23: the manual check exists only in the installed app —
+            the web build has no updater (checkForUpdate returns
+            "check-failed" there), so the button stays hidden on web. */}
+        <p className="text-sm leading-relaxed text-muted">{isNativePlatform() ? 'The app checks for new builds once a day. You can also check right now — nothing downloads without your tap.' : 'The app checks for new builds once a day on your phone.'}</p>
         {updateInfo?.available ? (
           <>
             <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>
-            <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
+            <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
           </>
         ) : manualUpdateCheckDone ? (
           /* PROD-09: three states, never "up to date" when no check
@@ -226,9 +241,11 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
             <p className="mt-3 text-sm text-muted" role="status">The update check didn&apos;t return a result — try again.</p>
           )
         ) : null}
-        <button type="button" onClick={onCheckForUpdates} disabled={checkingUpdate} className="press tap-target btn-quiet mt-3 w-full px-4 disabled:opacity-60">
-          {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
-        </button>
+        {isNativePlatform() && (
+          <button type="button" onClick={onCheckForUpdates} disabled={checkingUpdate} className="press tap-target btn-quiet mt-3 w-full px-4">
+            {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
+          </button>
+        )}
       </section>
     </div>
   )

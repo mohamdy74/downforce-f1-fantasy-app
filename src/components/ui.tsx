@@ -5,13 +5,17 @@ import { IconInfo } from './icons'
 
 /** Small red square bullet for info lists. */
 export function SquareBullet() {
-  return <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-[2px] bg-f1red" aria-hidden="true" />
+  return <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-sm bg-f1red" aria-hidden="true" />
 }
 
-/** Neutral notice / empty state — intentional panel, not a plain box. */
+/** Neutral notice / empty state — intentional panel, not a plain box.
+    m-12: no role="status" — the notice is a permanently present
+    empty state, not a live update; announcing it on every visit was
+    wrong. Genuine live regions (save flash, update banner) keep
+    their own role="status" where they are written. */
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <p className="notice flex items-start gap-2 rounded-lg px-3 py-3 text-sm leading-relaxed" role="status">
+    <p className="notice flex items-start gap-2 rounded-lg px-3 py-3 text-sm leading-relaxed">
       <span className="mt-0.5 shrink-0"><IconInfo /></span>
       <span>{children}</span>
     </p>

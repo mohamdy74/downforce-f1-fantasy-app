@@ -68,3 +68,45 @@ export function isSprintLocked(race: LockRace | null, now: number = Date.now()):
 export function isSprintPoleLocked(race: LockRace | null, now: number = Date.now()): boolean {
   return race !== null && race.sprint && now >= sprintPoleLockAt(race)
 }
+
+/** "Sat 13 Mar" for a UTC start-of-day timestamp. */
+export function lockDayLabel(ts: number): string {
+  return new Date(ts).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  })
+}
+
+export interface LockCell {
+  label: string
+  /** Lock day, e.g. "Sun 14 Mar". */
+  value: string
+  sub: string
+}
+
+/** Lock-grid cells for the Predict header (PDF takeaway #2). The days
+    come from the confirmed race/weekend dates + the interim rule
+    above — the app literally locks at those 00:00 UTC instants, so
+    stating the DAY is honest, not invented. What is NOT known is the
+    exact session time, so every lock cell says so ("locks · time
+    TBD"); January's server `lock_at` replaces the day with the real
+    time. Never put a clock time in a cell. */
+export function lockCells(race: LockRace, tab: 'race' | 'sprint'): LockCell[] {
+  const weekend: LockCell = race.sprint
+    ? { label: 'Weekend', value: 'Sprint', sub: 'sprint weekend' }
+    : { label: 'Weekend', value: 'Standard', sub: 'standard weekend' }
+  if (tab === 'sprint') {
+    return [
+      { label: 'Sprint lock', value: lockDayLabel(sprintLockAt(race)), sub: 'locks · time TBD' },
+      { label: 'Sprint pole lock', value: lockDayLabel(sprintPoleLockAt(race)), sub: 'locks · time TBD' },
+      weekend,
+    ]
+  }
+  return [
+    { label: 'Grand Prix lock', value: lockDayLabel(raceLockAt(race)), sub: 'locks · time TBD' },
+    { label: 'Pole lock', value: lockDayLabel(poleLockAt(race)), sub: 'locks · time TBD' },
+    weekend,
+  ]
+}

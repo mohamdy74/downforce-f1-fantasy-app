@@ -30,6 +30,9 @@
 // working end-to-end on the phone (28 Nov 2026). When the vars are
 // absent, the client is null and the app runs in local/demo mode
 // (picks saved to localStorage only, auth button disabled).
+// B-02: that silent demo mode is why production builds fail without
+// the vars (vite.config.ts requireSupabaseEnv) — a clean-checkout
+// build without them used to compile sign-in out of the app entirely.
 // Never commit real keys; use a .env file (gitignored) or CI secrets.
 import type { SupabaseClient } from '@supabase/supabase-js'
 

@@ -2,17 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Favicon is a 303-byte SVG (was the 758KB icon.png — the PNG
-         stays as the in-app logo, untouched). -->
+    <!-- Favicon is icon.svg — the new gradient-D artwork (white D on the
+         #0c0c0c → #ea0608 diagonal gradient), the same artwork as the
+         launcher icon and public/icon.png (Dec 7 audit P1-5). -->
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Theme before first paint: the stored choice (dark default)
          sets the `light` class and the page background here, so a
          light-mode user never sees a dark flash (and vice versa).
-         main.tsx re-applies the same value after mount. -->
+         With no stored choice the OS preference is followed once
+         (m-08). main.tsx re-applies the same value after mount. -->
     <script>
       try {
-        if (localStorage.getItem('downforce:theme') === 'light') {
+        var stored = localStorage.getItem('downforce:theme');
+        if (stored === 'light' || (stored === null && window.matchMedia('(prefers-color-scheme: light)').matches)) {
           document.documentElement.classList.add('light');
           document.documentElement.style.background = '#faf9f6';
         }

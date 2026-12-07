@@ -4,16 +4,20 @@
 // top padding (solid background, so no gap for content to scroll
 // through above it).
 //
-// HEADER LAYOUT (user decision 2026-12-01): logo + wordmark, then the
-// first-letter avatar circle (M — the profile entry point, in the
-// user's own colour), then the light-mode toggle (sun in dark, moon
-// in light), then the ⋮ menu. The old name+points pill is GONE — the
-// pill + circle + toggle + menu could not fit 360px together; the
-// points moved to the Profile screen (and are also on the Standings
-// YOU row). Signed out, the circle is replaced by the "Sign in" pill.
-// Fit at 390px: px-3 (24) + logo 36 + wordmark (~110 at 19px
-// Exo 2 Black) + circle 36 + toggle 36 + menu 36 + gaps 3×8
-// (24) ≈ 302px — fits 360px too, with room.
+// HEADER LAYOUT (user decision 2026-12-01, logo removed 2026-12-07):
+// wordmark only ("DOWNFORCE"), then the first-letter avatar circle
+// (M — the profile entry point, in the user's own colour), then the
+// light-mode toggle (sun in dark, moon in light), then the ⋮ menu.
+// The old name+points pill is GONE — the pill + circle + toggle +
+// menu could not fit 360px together; the points moved to the Profile
+// screen (and are also on the Standings YOU row). Signed out, the
+// circle is replaced by the "Sign in" pill. The logo mark was removed
+// from the header on the user's order (2026-12-07: first the wordmark
+// was removed by mistake, then he said "رجع كلمة داونفورس وشيل اللوجو
+// من الهيدر خالص فقط" — wordmark back, logo gone entirely). The
+// wordmark is flex-1 min-w-0 WITH truncate — at 360dp and at Android
+// text zoom 1.3 it ellipsises instead of painting over the Sign-in
+// pill (Dec 7 audit P1-1: +13px overlap at 1.3x, +8px at 360dp).
 
 import type { Session } from '@supabase/supabase-js'
 import type { Theme } from '../lib/theme'
@@ -100,16 +104,14 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
       <div className="flex items-center gap-2 px-3 pb-3 pt-3">
-        {/* FE-05: the 303-byte icon.svg (same artwork as icon.png, verified
-            visually — dark rounded square, white/red D, gold bar) replaces
-            the 758 KB icon.png for the 36 px header logo. icon.png stays
-            on disk (STALE local copy — never push it) and ProfileTab still
-            uses it; this header is the one fetched on first load. */}
-        <img src="icon.svg" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-md border border-line bg-surface-raised object-cover" />
-        {/* Re-audit: the wordmark was an <h1> on every screen while
-            Predict/Weekend render their own <h1> — one <h1> per
-            screen, so the brand mark is a <p> with the same style. */}
-        <p className="wordmark min-w-0 flex-1 text-[19px] leading-none">
+        {/* Brand mark: icon.svg is the new gradient-D artwork (white bold
+            italic D on the #0c0c0c → #ea0608 diagonal gradient), the same
+            artwork as the launcher icon and public/icon.png — no gold bar,
+            gold stays P1/winner-only (Dec 7 audit P1-5). */}
+        {/* Wordmark (one <h1> per screen rule: Predict/Weekend render
+            their own <h1>, so the brand text is a <p> with the same
+            style). */}
+        <p className="wordmark min-w-0 flex-1 truncate text-lg2 leading-none">
           <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
         </p>
         <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />

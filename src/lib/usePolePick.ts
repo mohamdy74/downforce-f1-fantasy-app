@@ -1,8 +1,9 @@
 // Shared pole-pick state for Predict's pole sections and the Paddock
-// pole card (audit §1/§3): one state, backed by the store
-// (localStorage) — the Paddock card is a second trigger, NOT a second
-// source of truth. Saving from either screen updates both via the
-// picks-changed event the store fires after every successful save.
+// "Your weekend" checklist row (audit §1/§3): one state, backed by
+// the store (localStorage) — the checklist row reads the same state,
+// it is NOT a second source of truth. Saving from either screen
+// updates both via the picks-changed event the store fires after
+// every successful save.
 
 import { useEffect, useRef, useState } from 'react'
 import { PICKS_CHANGED_EVENT, store, type GpPick, type ScanPicks, type SprintPick } from './store'

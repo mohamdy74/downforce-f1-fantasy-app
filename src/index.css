@@ -8,8 +8,12 @@
    gold #ffd230 for P1/winner ONLY), with the Assessment B corrections:
    radius 4/6/10 (not 6/8/12), lighter text-red for small text
    (#ff5a4d — site red fails AA at 11–12px), team-text tokens live in
-   src/data/season2027.ts, one active-state language (filled red),
-   hit-slop in the Button base, title fallbacks on truncated names.
+   src/data/season2027.ts, three INTENTIONAL active-state languages
+   (nav: red text + filled icon + 2px top bar; tabs/round chips:
+   red tint + red border + red text; filter chips: filled red +
+   white text — Dec 7 P2-6), hit-slop in the Button base, truncated
+   names wrap instead of clipping (m-13: no `title` hover fallback
+   on touch).
    Type is two families (user pick 2026-12-02): Exo 2 display +
    Rajdhani body/UI — see fonts.css. Logo + splash are FROZEN
    (untouched). */
@@ -42,6 +46,10 @@
   --color-destructive: #d21f3c;
   --color-fl: #c084fc;
   --color-on-accent: #ffffff;
+  /* Next-session row wash — #512326 dark, #fbe4e4 light. Red text must
+     never be put on it (4.22:1 — Dec 7 P3-19 guardrail); the row uses
+     ink/muted text + a white-on-red pill instead. */
+  --color-row-next: #512326;
 
   /* Type — two families (user pick 2026-12-02, refined same day):
      Exo 2 for display (Black 900, true italic faces to 900 — see
@@ -58,33 +66,30 @@
 
   /* FE-13: named sizes for the repeated arbitrary values (text-[13px]
      ×23, text-[11px] ×21, text-[15px] ×18, text-[19px] ×5 across
-     src — CSS is 38 kB, so this is maintainability, not size).
+     src — CSS is 40 kB, so this is maintainability, not size).
      xs2 sits between xs (12px) and sm (14px), sm2 between sm and
-     base (16px), lg2 between lg (18px) and xl (20px), 2xs below xs.
-     Line-height is intentionally unset, exactly like the arbitrary
-     values they replace. */
+     base (16px), lg2 between lg (18px) and xl (20px), 2xs below xs,
+     xl2 between xl (20px) and 2xl (24px). Line-height is intentionally
+     unset, exactly like the arbitrary values they replace. */
   --text-2xs: 11px;
   --text-xs2: 13px;
   --text-sm2: 15px;
   --text-lg2: 19px;
+  --text-xl2: 22px;
 
-  /* Radius scale — the website's real scale is 4/6/10 (rounded-md 4px,
-     rounded-lg 6px, rounded-xl 10px); nothing above xl. */
+  /* Radius scale — the website's real scale is 4/6/10. In Tailwind v4
+     the class names map to the tokens one step up from the doc's
+     wording: rounded-sm 4px, rounded-md 6px, rounded-lg 10px (the doc
+     says "rounded-md 4px" — that mapping is wrong in v4). p-07: the
+     old --radius-xl/--radius-2xl were all 10px — three tokens, one
+     value. Rows use rounded-sm (4px); panels and buttons rounded-md
+     (6px); sheets rounded-lg (10px). */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
-  --radius-xl: 10px;
-  --radius-2xl: 10px;
 
   /* Shadow scale. */
-  --shadow-card: 0 12px 32px -18px rgba(0, 0, 0, 0.85);
   --shadow-elevated: 0 18px 44px -16px rgba(0, 0, 0, 0.9);
-
-  /* Spacing scale (4 / 8 / 12 / 16). Larger steps use Tailwind defaults. */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
 }
 
 /* --- Light theme ------------------------------------------------------
@@ -125,12 +130,13 @@ html.light {
   --color-destructive: #b3122e;
   --color-fl: #7e22ce;
   --color-on-accent: #ffffff;
-  --shadow-card: 0 12px 32px -18px rgba(33, 29, 24, 0.22);
+  --color-row-next: #fbe4e4;
   --shadow-elevated: 0 18px 44px -16px rgba(33, 29, 24, 0.28);
   /* Team text colours, darkened for light surfaces (>= 4.5:1 on
-     white AND on #efede7 — computed 2026-12-01; the dark values are
-     TEAM_TEXT_COLORS in src/data/season2027.ts). Components use
-     teamTextVar(team) so they flip with the theme. */
+     white AND on #efede7 — computed 2026-12-01). Components use
+     teamTextVar(team) so they flip with the theme. The dark values
+     live only as CSS vars in :root below (there is no TEAM_TEXT_COLORS
+     export — Dec 7 P2-8). */
   --team-mclaren-text: #9c5200;
   --team-ferrari-text: #c81e28;
   --team-red-bull-text: #2f4fb0;
@@ -143,17 +149,23 @@ html.light {
   --team-audi-text: #5f6063;
   --team-cadillac-text: #55565a;
 }
-/* Dark values of the team text vars (= TEAM_TEXT_COLORS). */
+/* Dark values of the team text vars. These live ONLY here as CSS vars —
+   there is no TEAM_TEXT_COLORS export in src/data/season2027.ts (the
+   TEAM_TEXT_COLORS_LIGHT export was deleted as dead, Dec 7 P2-8).
+   Ratios are vs the picker-sheet surface #232739 (the lightest dark
+   surface the numbers sit on): Ferrari 4.74, Williams 4.65,
+   Aston Martin 4.80, Red Bull 4.83 — all >= 4.5:1 with margin
+   (Dec 7 P1-4: the old values were 4.32/4.33/4.48/4.50). */
 :root {
   --team-mclaren-text: #ff8918;
-  --team-ferrari-text: #eb5962;
-  --team-red-bull-text: #708cd4;
+  --team-ferrari-text: #ed666f;
+  --team-red-bull-text: #7792d6;
   --team-mercedes-text: #36d2ba;
-  --team-aston-martin-text: #409d83;
+  --team-aston-martin-text: #4aa289;
   --team-alpine-text: #0099e0;
   --team-haas-text: #fcfcfc;
   --team-racing-bulls-text: #768cdf;
-  --team-williams-text: #3f8de5;
+  --team-williams-text: #4993e6;
   --team-audi-text: #97989b;
   --team-cadillac-text: #8e8f90;
 }
@@ -172,7 +184,7 @@ html.light body::before {
     radial-gradient(ellipse at 80% 65%, rgba(149, 91, 227, 0.04), transparent 60%),
     linear-gradient(135deg, #faf9f6, #f5f2ea, #faf9f6);
 }
-html.light .carbon-panel, html.light .panel {
+html.light .carbon-panel {
   background: linear-gradient(145deg, #ffffff, #f7f5f0);
   border-color: rgba(33, 29, 24, 0.09);
   box-shadow:
@@ -184,17 +196,12 @@ html.light .tower-row {
   border-color: rgba(33, 29, 24, 0.09);
 }
 html.light .notice { background: #ffffff; border-color: rgba(33, 29, 24, 0.10); }
-html.light .skel-panel {
-  background: linear-gradient(145deg, #ffffff, #f7f5f0);
-  border-color: rgba(33, 29, 24, 0.09);
-}
 html.light .skel {
   background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.7) 50%, transparent 80%);
 }
 /* Next-session tint: dark red wash -> light red wash.
    Red tint means "next/upcoming" ONLY (UX-05) — the YOU row uses
    the neutral .row-you below. */
-html.light .row-next { background: #fbe4e4; }
 /* YOU row in light mode: html.light .tower-row (gradient) outranks
    plain .row-you, so the neutral wash needs the same specificity
    here, placed after it. 8% ink on the warm paper = #e9e6de-ish. */
@@ -224,6 +231,10 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* p-03: a position:fixed 5-layer gradient behind every scroll was
+     recomposited on each frame — promote the layer instead of
+     re-baking the gradient. */
+  will-change: transform;
   background:
     radial-gradient(circle at 72% 22%, rgba(255, 210, 48, 0.13), rgba(255, 106, 31, 0.08), transparent 52%),
     linear-gradient(125deg, transparent 32%, rgba(255, 242, 226, 0.07) 48%, transparent 62%),
@@ -238,11 +249,17 @@ body {
   line-height: 1.5;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
+  /* m-09: the app is a native-style surface — a long-press on a row
+     used to show WebView selection handles. Text is selectable only
+     where it should be (inputs, see below). */
+  user-select: none;
+  -webkit-user-select: none;
   /* Safe-area clearance for the app shell (bottom only — the sticky
      header carries its own top inset, so it can pin at viewport top 0
      without ever sliding under the status bar or showing a gap above it). */
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+input, textarea, select { user-select: text; -webkit-user-select: text; }
 h1, h2, h3, .display {
   font-family: var(--font-display);
   text-transform: uppercase;
@@ -260,8 +277,9 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 
 /* --- Surfaces --------------------------------------------------------- */
 /* Website .carbon-panel, mobile-solid variant: 145° slate gradient,
-   1px hairline border, top-light inset edge. Radius 6px (rounded-lg). */
-.carbon-panel, .panel {
+   1px hairline border, top-light inset edge. Radius 6px (rounded-md
+   in Tailwind v4). */
+.carbon-panel {
   background: linear-gradient(145deg, #1f2231, #191b27);
   border: 1px solid rgba(255, 255, 255, 0.085);
   border-radius: var(--radius-md);
@@ -286,28 +304,15 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   background-image: linear-gradient(90deg, transparent, var(--color-f1red) 30%, var(--color-gold) 50%, var(--color-f1red) 70%, transparent);
   box-shadow: 0 0 12px var(--color-f1red);
 }
-/* Start lights (website StartLights): five red lamps, staggered
-   5s opacity/scale keyframes, compositor-safe. */
-.start-lights { display: flex; gap: 6px; }
-.start-lights span {
-  display: block;
-  height: 20px;
-  width: 20px;
-  border-radius: 9999px;
-  background: var(--color-f1red);
-  animation: sl 5s infinite;
-}
-.start-lights span:nth-child(1) { animation-delay: 0s; }
-.start-lights span:nth-child(2) { animation-delay: 0.2s; }
-.start-lights span:nth-child(3) { animation-delay: 0.4s; }
-.start-lights span:nth-child(4) { animation-delay: 0.6s; }
-.start-lights span:nth-child(5) { animation-delay: 0.8s; }
-@keyframes sl {
-  0%, 100% { opacity: 0.25; transform: scale(0.9); }
-  10%, 60% { opacity: 1; transform: scale(1); }
-}
-/* Micro-label — the website's signature texture: 11px Barlow Semi
-   Condensed, semibold, uppercase, widest tracking, muted. Never 10px. */
+/* Start lights are gone (m-05): the .start-lights motif shipped with
+   0 references — the retired design system called for it, the app
+   never rendered it. */
+
+/* Countdown hero is gone (m-05): .countdown-hero /
+   .countdown-hero-sm shipped with 0 references — the hero countdown
+   is the boxed .count-boxes below. */
+/* Micro-label — the website's signature texture: 11px Rajdhani,
+   semibold, uppercase, widest tracking, muted. Never 10px. */
 .micro-label {
   font-family: var(--font-numbers);
   font-size: 11px;
@@ -334,13 +339,13 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
    notices are NOT copied (gold is P1/winner only). */
 .notice {
   border: 1px solid rgba(255, 255, 255, 0.09);
-  background: #1f2231;
+  background: var(--color-surface);
   color: var(--color-ink);
 }
 
 /* --- Buttons ---------------------------------------------------------- */
-/* One button type style everywhere (website override): Barlow Semi
-   Condensed, 12px, bold, uppercase, wide tracking. */
+/* One button type style everywhere (website override): Rajdhani,
+   12px, bold, uppercase, wide tracking. */
 .btn-primary, .btn-quiet, .btn-danger-outline, .btn-white, .btn-saved {
   font-family: var(--font-numbers);
   font-size: 12px;
@@ -440,8 +445,19 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .press:active { opacity: 0.72; }
 .press:disabled { opacity: 0.4; }
 .btn-primary.press:disabled { opacity: 1; }
+/* m-03: a disabled .icon-btn dims ONLY its glyph (muted ink, still
+   AA on the raised surface) — the old per-button disabled:opacity-40
+   composited the whole control (border + surface + glyph) and the
+   result failed contrast. */
+.icon-btn:disabled { color: var(--color-muted); }
 
 :focus-visible { outline: 2px solid var(--color-f1red-text); outline-offset: 2px; border-radius: 4px; }
+/* Dec 7 P2-2: the tab-change focus move puts keyboard focus on <main>
+   itself, and the rule above drew a full-page red box around the
+   screen. Suppressed on <main> only — the screen change is already
+   announced via the live region, and every interactive element keeps
+   its own visible outline. */
+main:focus-visible { outline: none; }
 
 /* Skip link: visually hidden until keyboard focus, then a button-like
    chip (white text on red) at the top-left. Mouse/touch users never see it. */
@@ -476,19 +492,7 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   outline-offset: 2px;
 }
 
-/* Countdown hero: huge tabular numbers, muted unit labels, red
-   separators. Under 2h the numbers turn text-red and pulse (website
-   Countdown: under 2h → text-primary animate-pulse). */
-.countdown-hero { font-family: var(--font-display); font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
-.countdown-hero .cd-num { font-size: clamp(3rem, 15vw, 3.5rem); font-weight: 900; color: var(--color-ink); }
-.countdown-hero .cd-unit { font-size: 11px; font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }
-.countdown-hero .cd-sep { font-size: clamp(2.25rem, 11vw, 2.75rem); font-weight: 900; color: var(--color-f1red); padding: 0 0.125rem; }
-.countdown-hero.countdown-hot .cd-num { color: var(--color-f1red-text); }
-
-/* Hero countdown, smaller (36–44px), compact units (d/h/m). */
-.countdown-hero-sm .cd-num { font-size: clamp(2.25rem, 11vw, 2.75rem); }
-.countdown-hero-sm .cd-sep { font-size: clamp(1.75rem, 9vw, 2.25rem); }
-.countdown-hero-sm .cd-unit { text-transform: none; }
+/* Paddock race hero (preview design, 2026-12-02) — see .race-hero. */
 
 /* Two-font lockup (user pick 2026-12-04): first name / first word in
    Allura, surname / rest in Exo 2 700 italic. Display-only — hero GP
@@ -510,14 +514,13 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   font-style: italic;
   font-weight: 700;
 }
-/* Paddock race hero (preview design, 2026-12-02): the hero keeps its
-   dark treatment in BOTH themes — the preview never lightens it, so
-   the ghost outline, gold eyebrow and muted meta stay legible. Radius
-   stays at the app cap (10px), not the preview's 12px. UX-02: the
-   gold "NEXT RACE" eyebrow is gone — gold is P1/winner only, so the
-   eyebrow is red text now (fixed #ff5a4d, as with .countdown-hot:
-   the hero is dark in both themes, while the --color-f1red-text
-   token flips to dark red in light mode). */
+/* Paddock race hero (preview design, 2026-12-02): M-01 — the hero
+   used to keep its dark treatment in BOTH themes, so in light mode it
+   was a ~300px black slab on warm paper (hard-coded #191d29 gradient,
+   #f4f4f1 text, white 9% border invisible on #faf9f6). The hero is
+   now light in light mode — warm paper gradient, ink text, red
+   eyebrow from the token, pale count boxes. Its identity is its
+   layout, not its darkness. */
 .race-hero {
   position: relative;
   overflow: hidden;
@@ -530,8 +533,17 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
     0 10px 30px -10px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
+html.light .race-hero {
+  background: linear-gradient(135deg, #ffffff, #f4f1ea);
+  border-color: rgba(33, 29, 24, 0.10);
+  color: #211d18;
+  box-shadow:
+    0 10px 30px -18px rgba(33, 29, 24, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
 /* Ghost outline of the round's circuit, same subtlety as the preview's
-   (white 7%) — fully inside the card, never cut by its edge. */
+   (white 7%) — fully inside the card, never cut by its edge. M-01:
+   in light mode the hero is light, so the ghost is ink 10%. */
 .race-hero .hero-track {
   position: absolute;
   right: 4px;
@@ -540,15 +552,21 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   width: 250px;
   pointer-events: none;
 }
+.race-hero .hero-track path { stroke: rgba(255, 255, 255, 0.07); }
+html.light .race-hero .hero-track path { stroke: rgba(33, 29, 24, 0.10); }
 .race-hero .hero-eyebrow {
   font-family: var(--font-numbers);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2px;
+  /* p-06: tracking is 0.14em everywhere now — the old 2px here (and
+     1.5px on .count-box span) was a fourth value for the same idea. */
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #ff5a4d;
 }
+html.light .race-hero .hero-eyebrow { color: var(--color-f1red-text); }
 .race-hero .hero-meta { color: #aeb4c2; font-size: 13.5px; }
+html.light .race-hero .hero-meta { color: var(--color-muted); }
 /* Boxed countdown (preview): one box per unit, tabular numerals. Unit
    labels use the app's 11px floor, not the preview's 10px. Under 2h
    the numbers turn text-red and pulse, as the old hero did.
@@ -567,6 +585,10 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   padding: 7px 0;
   text-align: center;
 }
+html.light .count-box {
+  background: #f2efe7;
+  border-color: rgba(33, 29, 24, 0.10);
+}
 .count-box b {
   display: block;
   font-family: var(--font-display);
@@ -578,14 +600,17 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .count-box span {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 1.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #aeb4c2;
 }
-/* Fixed #ff5a4d, NOT the --color-f1red-text token: the hero is dark in
-   both themes, while the token flips to dark red (#a30000) in light
-   mode, which would be unreadable on the dark hero. */
+html.light .count-box span { color: var(--color-muted); }
+/* Fixed #ff5a4d in dark mode, NOT the --color-f1red-text token: the
+   hero is dark in dark mode, while the token flips to dark red
+   (#a30000) in light mode, which would be unreadable on the dark
+   hero. In light mode the hero is light, so the token is right. */
 .count-boxes.countdown-hot .count-box b { color: #ff5a4d; }
+html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-text); }
 /* Hero CTA (preview: "Make your prediction →", sentence case with an
    arrow — not the app's 12px uppercase button style). */
 .hero-cta {
@@ -613,7 +638,7 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .row-kb-highlight { background: color-mix(in srgb, var(--color-ink) 9%, transparent); }
 /* Next session row: red-tinted fill. Red tint means "next/upcoming"
    ONLY (UX-05) — the YOU row gets the neutral .row-you instead. */
-.row-next { background: #512326; }
+.row-next { background: var(--color-row-next); }
 /* YOU row: neutral ink tint + ink left border (the border colour is
    set inline in StandingsRows). The existing "YOU" pill carries the
    identity, so no red is needed here. color-mix flips with the theme:
@@ -644,12 +669,98 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
   animation: skel-sweep 1.8s linear infinite;
   border-radius: var(--radius-sm);
 }
-.skel-panel {
-  background: linear-gradient(145deg, #1f2231, #191b27);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  border-radius: var(--radius-md);
-}
+/* (Dec 7 P3-13: the old .skel-panel duplicated .carbon-panel verbatim
+   — skeletons now use .carbon-panel directly, so the two can never
+   drift apart.) */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* M-03: tab switches cross-fade instead of cutting — a 140ms
+   opacity/translate enter, only when the user has NOT asked for
+   reduced motion. The class is applied by App.tsx to the active
+   screen wrapper. */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-enter { animation: tab-enter 140ms ease-out; }
+  @keyframes tab-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Dec 7 P3-2: adding a driver to the Top 10 re-renders both lists and
+   the rows below jump. The just-added row animates in (fade + slide)
+   so the move reads as intentional motion instead of a jump. Applied
+   only to the newly added row (PredictScreen tracks it) — never to
+   the whole list, or every render would replay the animation. */
+@media (prefers-reduced-motion: no-preference) {
+  .pick-row-enter { animation: pick-row-enter 160ms ease-out; }
+  @keyframes pick-row-enter {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* m-11: horizontal scrollers hide their scrollbars with no fade,
+   chevron or partial-item crop — the user cannot tell there is more.
+   A soft edge fade on the right signals the overflow. The left fade
+   only appears once the scroller has actually scrolled
+   (.scroll-fade-x--scrolled, toggled by useScrollFade in
+   lib/scrollFade.ts) — at scrollLeft = 0 the first chip was faded
+   for nothing and looked clipped. */
+.scroll-fade-x {
+  mask-image: linear-gradient(90deg, black, black calc(100% - 16px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, black, black calc(100% - 16px), transparent);
+}
+.scroll-fade-x--scrolled {
+  mask-image: linear-gradient(90deg, transparent, black 16px, black calc(100% - 16px), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+
+/* B-01: honest empty states + invite card. */
+.empty-state-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 19px;
+  color: var(--color-ink);
+}
+.empty-state-copy {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+.invite-card { padding: 16px; }
+.invite-label {
+  font-family: var(--font-numbers);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.invite-code {
+  margin-top: 8px;
+  font-family: var(--font-numbers);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+}
+.invite-actions { display: flex; gap: 8px; margin-top: 12px; }
+.invite-actions .btn-primary, .invite-actions .btn-secondary { flex: 1; min-height: 48px; }
+.btn-secondary {
+  background: var(--color-surface-raised);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--color-ink);
+  border-radius: var(--radius-md);
+  font-family: var(--font-numbers);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.invite-note { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--color-muted); }
