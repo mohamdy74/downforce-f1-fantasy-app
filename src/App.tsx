@@ -9,14 +9,12 @@
 // All 2027 data is real; the mockups' 2026 rounds/dates/names/points
 // were NOT copied.
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import type { PluginListenerHandle } from '@capacitor/core'
 import {
-  DEMO_H2H,
-  DEMO_LEADERBOARD,
   DEMO_USER_NAME,
-  DEMO_USER_POINTS,
   RACES_2027,
   nextRace,
   type Race2027,
@@ -29,25 +27,22 @@ import {
   saveLocalDisplayName,
   saveProfileDisplayName,
 } from './lib/displayName'
-import { supabase } from './lib/supabase'
+import { getSupabase, hasStoredSession, onSupabaseReady, supabaseConfigured } from './lib/supabase'
 import { Browser } from '@capacitor/browser'
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { cancelGoogleSignIn, registerAuthListener, startGoogleSignIn } from './lib/auth'
-import { checkForUpdate, downloadUpdate, type UpdateInfo } from './lib/updates'
-import { useCountdown } from './lib/utils'
+import { checkForUpdate, downloadUpdate, type UpdateInfo, type UpdateStatus } from './lib/updates'
 import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
-import { sessionsFor, type PredictMode } from './lib/predict'
+import type { PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
-import { AvatarCircle } from './components/AvatarCircle'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
-import { ScreenTitle } from './components/ScreenTitle'
-import { SessionRow } from './components/SessionRow'
-import { trackOutlinePath, trackOutlineViewBox } from './components/TrackOutline'
 import { IconX } from './components/icons'
 import type { PredictTarget } from './screens/PredictScreen'
+import { HomeScreen } from './screens/HomeScreen'
 
 /* Non-Home screens are code-split (React.lazy): each chunk loads on
    first visit, then the screen stays mounted so drafts survive tab
@@ -69,6 +64,145 @@ const RulesScreen = lazy(() => import('./components/RulesScreen').then((m) => ({
    active while one is open. */
 type Tab = NavTab | 'profile' | 'rules' | 'results'
 
+/* A11Y-04: screen names announced (and focused) on tab change. */
+const TAB_LABELS: Record<Tab, string> = {
+  home: 'Home',
+  predict: 'Predict',
+  standings: 'Standings',
+  h2h: '1 versus 1',
+  weekend: 'Weekend',
+  profile: 'Profile',
+  rules: 'Rules',
+  results: 'Results',
+}
+
+/* --- PROD-08: the Predict round picker. PredictScreen takes a single
+   `race` prop and has no way to choose one itself, so the selected
+   round lives here in the app root: null = follow the next race
+   (the old behaviour), a round number = that round, past rounds
+   included — PredictScreen already renders those read-only via the
+   PROD-01 lock, showing the saved picks. --- */
+
+/** The race Predict shows: the explicitly picked round, else the next race. */
+export function resolvePredictRace(upcoming: Race2027 | null, selectedRound: number | null): Race2027 | null {
+  if (selectedRound == null) return upcoming
+  return RACES_2027.find((r) => r.round === selectedRound) ?? upcoming
+}
+
+/** Picker option text: "R1 · Bahrain GP · 2027-03-07 — next race". */
+export function roundOptionLabel(race: Race2027, upcomingRound: number | null, todayIso: string): string {
+  const base = `R${race.round} · ${race.gp} · ${race.date}`
+  if (race.round === upcomingRound) return `${base} — next race`
+  if (race.date <= todayIso) return `${base} — locked`
+  return base
+}
+
+/* --- PROD-10: a local display name must not shadow the server name
+   forever. The local copy is written by three different causes and
+   only one of them is the user choosing a name on THIS device:
+   (a) the user saves a name in Profile — explicit, local wins;
+   (b) a previous sign-in roamed the server name down — not explicit,
+   the server wins next time; (c) demo/shared-device use left a stale
+   name behind — not this user's choice, the server wins.
+   The flag records WHO set the local name (user id, or 'local' when
+   set while signed out), so the profile-load effect can tell (a)
+   from (b)/(c). It is set only by handleSaveDisplayName — never by
+   the roam-down effect itself. --- */
+const CUSTOM_NAME_SET_BY_KEY = 'downforce:display-name-set-by'
+
+export function loadCustomNameSetBy(): string | null {
+  try {
+    const raw = localStorage.getItem(CUSTOM_NAME_SET_BY_KEY)
+    return raw ? raw : null
+  } catch {
+    return null
+  }
+}
+
+export function markCustomNameSetBy(userId: string | null): void {
+  try {
+    localStorage.setItem(CUSTOM_NAME_SET_BY_KEY, userId ?? 'local')
+  } catch {
+    // storage full / private mode — the flag just won't persist
+  }
+}
+
+/** Should the fetched server name replace the local one? True unless
+ *  THIS user explicitly set the local name on this device, and only
+ *  when the local name didn't change while the fetch was in flight
+ *  (a just-saved name must never be clobbered). */
+export function shouldApplyServerName(args: {
+  serverName: string | null
+  localNameAtStart: string | null
+  localNameNow: string | null
+  setBy: string | null
+  userId: string
+}): boolean {
+  if (!args.serverName) return false
+  if (args.setBy === args.userId) return false
+  return args.localNameNow === args.localNameAtStart
+}
+
+/* --- SEC-17: a failed global sign-out leaves the refresh token valid
+   server-side — and the SDK keeps the session in storage too (see
+   _signOut in @supabase/auth-js: a network/5xx error returns early
+   before the local session is removed). The app used to ignore the
+   returned `{ error }` entirely and clear the session locally, so
+   the user looked signed out while the token stayed alive (and the
+   session silently restored on next launch). The pending record below
+   is the retry: the captured access token is revoked when the app is
+   back online. Only the access token is stored — it is already
+   persisted by the SDK in the sb-*-auth-token key, so this adds no
+   new exposure, and the stored JSON is shape-checked on load
+   (QA-01 lesson: never trust stored JSON). --- */
+const PENDING_SIGNOUT_KEY = 'downforce:pending-signout-revoke'
+
+export type PendingSignout = { userId: string; accessToken: string }
+
+export function loadPendingSignout(): PendingSignout | null {
+  try {
+    const raw = localStorage.getItem(PENDING_SIGNOUT_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      typeof (parsed as Record<string, unknown>).userId === 'string' &&
+      typeof (parsed as Record<string, unknown>).accessToken === 'string'
+    ) {
+      return parsed as PendingSignout
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+export function savePendingSignout(pending: PendingSignout): void {
+  try {
+    localStorage.setItem(PENDING_SIGNOUT_KEY, JSON.stringify(pending))
+  } catch {
+    // storage full / private mode — the retry just won't survive a restart
+  }
+}
+
+export function clearPendingSignout(): void {
+  try {
+    localStorage.removeItem(PENDING_SIGNOUT_KEY)
+  } catch {
+    // already gone or storage unavailable — nothing to do
+  }
+}
+
+/** True when a revocation attempt is settled: no error, or the token
+ *  is already dead server-side (401/403/404 — the auth server
+ *  answers those for unknown/expired sessions). Any other error
+ *  (network, 5xx) means "not revoked yet — keep the pending record". */
+export function isRevocationSettled(error: { status?: number } | null): boolean {
+  if (!error) return true
+  return error.status === 401 || error.status === 403 || error.status === 404
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   /* Where the Rules / Results screens' back button returns to. */
@@ -89,20 +223,53 @@ export default function App() {
     })
   }, [tab])
 
-  function openRules() {
+  /* A11Y-04: a tab/screen change used to move nothing — focus stayed
+     on the nav button and nothing was announced. On every tab change
+     (skipping the first mount) focus moves to <main> and a polite live
+     region announces the new screen, so keyboard and screen-reader
+     users land on the screen they asked for. */
+  const mainRef = useRef<HTMLElement | null>(null)
+  const [navAnnouncement, setNavAnnouncement] = useState('')
+  const prevTabRef = useRef<Tab>(tab)
+  useEffect(() => {
+    if (prevTabRef.current === tab) return
+    prevTabRef.current = tab
+    setNavAnnouncement(TAB_LABELS[tab])
+    mainRef.current?.focus()
+  }, [tab])
+
+  /* FE-12: the navigators are useCallback'd so a future memo() on
+     the screens actually holds — fresh arrow props on every render
+     would silently void it. No user-visible change on their own. */
+  const openRules = useCallback(() => {
     if (tab !== 'rules') setRulesFrom(tab)
     setTab('rules')
-  }
-  function openResults() {
+  }, [tab])
+  const openResults = useCallback(() => {
     if (tab !== 'results') setResultsFrom(tab)
     setTab('results')
-  }
+  }, [tab])
+  const goProfile = useCallback(() => setTab('profile'), [])
+  const goStandings = useCallback(() => setTab('standings'), [])
+  const goBackFromRules = useCallback(() => setTab(rulesFrom), [rulesFrom])
+  const goBackFromResults = useCallback(() => setTab(resultsFrom), [resultsFrom])
+  const clearPredictTarget = useCallback(() => setPredictTarget(null), [])
+  const handleNavigate = useCallback((t: NavTab) => setTab(t), [])
   /* The next race is re-derived when the day changes (the app notices on
      return to foreground / focus) — it must not stay frozen at the launch
      day when the app sits open past midnight or race day. */
   const [today, setToday] = useState(() => new Date().toDateString())
+  /* FE-03: mounted screens keep a render-frozen `now` (WeekendScreen
+     captures Date.now() at render and never refreshes it). The day
+     string alone only re-renders across midnight — this tick forces a
+     re-render of the whole (unmemoized) tree on every return to
+     foreground / focus, so hidden screens' dates refresh too. */
+  const [visibleTick, setVisibleTick] = useState(0)
   useEffect(() => {
-    const refresh = () => setToday(new Date().toDateString())
+    const refresh = () => {
+      setToday(new Date().toDateString())
+      setVisibleTick((t) => t + 1)
+    }
     const onVis = () => {
       if (!document.hidden) refresh()
     }
@@ -113,10 +280,23 @@ export default function App() {
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  const upcoming = useMemo(() => nextRace(), [today])
-  const gpRound = upcoming?.round ?? 1
+  const upcoming = useMemo(() => nextRace(), [today, visibleTick])
 
-  function goPredict(mode: PredictMode) {
+  /* PROD-08: the round Predict shows. Null = follow the next race;
+     a round number = that round (past rounds are read-only in
+     PredictScreen via the PROD-01 lock). A Home session-row jump
+     always resets to the next race. */
+  const [predictRound, setPredictRound] = useState<number | null>(null)
+  const predictRace = resolvePredictRace(upcoming, predictRound)
+  const todayIso = new Date().toISOString().slice(0, 10)
+  /* Picking the next race again clears the explicit choice so the
+     picker keeps following the next race across rollovers. */
+  const handlePredictRoundChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
+    const round = Number(e.target.value)
+    setPredictRound(round === upcoming?.round ? null : round)
+  }, [upcoming])
+
+  const goPredict = useCallback((mode: PredictMode) => {
     const sprintWeekend = upcoming?.sprint === true
     const target: PredictTarget =
       mode === 'sprintPole'
@@ -127,22 +307,28 @@ export default function App() {
             ? { tab: 'race', section: 'pole-section' }
             : { tab: 'race', section: 'grid-section' }
     setPredictTarget(target)
+    setPredictRound(null)
     setTab('predict')
-  }
+  }, [upcoming])
+  /* WeekendScreen's "predict this race" jump is the same target as
+     goPredict('race') — a stable wrapper, not a fresh arrow per render. */
+  const goPredictRace = useCallback(() => goPredict('race'), [goPredict])
+  const openWeekendRace = useCallback((r: Race2027) => setWeekendRace(r), [])
+  const closeWeekendRace = useCallback(() => setWeekendRace(null), [])
 
   /* --- Theme: dark default, light via the header toggle, persisted
      in localStorage. main.tsx applies the stored value before React
      renders, so there is no flash; this state only drives the toggle
      icon and re-applies on tap. */
   const [theme, setTheme] = useState<Theme>(() => loadTheme())
-  function handleToggleTheme() {
+  const handleToggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next = prev === 'dark' ? 'light' : 'dark'
       saveTheme(next)
       applyTheme(next)
       return next
     })
-  }
+  }, [])
 
   /* --- Auth session: restored on start, kept live via onAuthStateChange,
      and completed via the deep-link listener (see lib/auth.ts). --- */
@@ -155,20 +341,58 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!supabase) {
+    if (!supabaseConfigured) {
       setSessionLoading(false)
       return
     }
     let mounted = true
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) {
-        setSession(data.session)
-        setSessionLoading(false)
-      }
-    })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (mounted) setSession(next)
-    })
+    /* FE-04: the client loads lazily. At startup there is only
+       something to restore when a session is persisted locally — so
+       without one the client is NOT fetched (zero Supabase bytes on
+       first load) and the subscription below is established via
+       onSupabaseReady() the moment auth is used (sign-in tap or
+       deep-link callback). getSession() after load still returns the
+       current session, so no auth event is missed in the gap. (The
+       lazy `supabase` proxy cannot serve onAuthStateChange: it returns
+       its subscription synchronously, and a proxy cannot do that —
+       hence getSupabase() here.) */
+    let subscription: { unsubscribe: () => void } | undefined
+    const subscribe = (client: SupabaseClient) => {
+      client.auth.getSession().then(({ data }) => {
+        if (mounted) {
+          setSession(data.session)
+          setSessionLoading(false)
+        }
+      }).catch(() => {
+        // ARCH-14: a rejection (network/storage failure) used to leave
+        // sessionLoading true forever — the app looked hung on launch.
+        if (mounted) setSessionLoading(false)
+      })
+      const {
+        data: { subscription: sub },
+      } = client.auth.onAuthStateChange((_event, next) => {
+        if (mounted) setSession(next)
+      })
+      subscription = sub
+    }
+    let offReady: (() => void) | undefined
+    if (hasStoredSession()) {
+      void getSupabase()
+        .then((client) => {
+          if (client && mounted) subscribe(client)
+        })
+        .catch(() => {
+          // Chunk failed to load (or client creation failed) — do not
+          // leave the header/Profile stuck on loading forever.
+          if (mounted) setSessionLoading(false)
+        })
+    } else {
+      // Nothing to restore — stay signed-out until auth is used.
+      setSessionLoading(false)
+      offReady = onSupabaseReady((client) => {
+        if (mounted) subscribe(client)
+      })
+    }
     let handle: PluginListenerHandle | undefined
     let cleanedUp = false
     void registerAuthListener((result) => {
@@ -194,7 +418,8 @@ export default function App() {
     return () => {
       mounted = false
       cleanedUp = true
-      subscription.unsubscribe()
+      offReady?.()
+      subscription?.unsubscribe()
       void handle?.remove()
       void browserHandle?.remove()
     }
@@ -254,7 +479,7 @@ export default function App() {
     }
   }, [])
 
-  async function handleGoogleSignIn() {
+  const handleGoogleSignIn = useCallback(async () => {
     if (signingIn) return
     setAuthError(null)
     setSigningIn(true)
@@ -265,12 +490,14 @@ export default function App() {
     }
     // On success the browser opened; signingIn clears when the deep-link
     // callback returns (or the user taps Cancel).
-  }
+  }, [signingIn])
+  const onSignIn = useCallback(() => { void handleGoogleSignIn() }, [handleGoogleSignIn])
 
-  async function handleCancelSignIn() {
+  const handleCancelSignIn = useCallback(async () => {
     await cancelGoogleSignIn()
     setSigningIn(false)
-  }
+  }, [])
+  const onCancelSignIn = useCallback(() => { void handleCancelSignIn() }, [handleCancelSignIn])
 
   /* --- In-app updates: checked once per launch (throttled to one check
      per day inside lib/updates.ts). The banner is dismissible and the
@@ -279,6 +506,10 @@ export default function App() {
   const [updateDismissed, setUpdateDismissed] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [manualUpdateCheckDone, setManualUpdateCheckDone] = useState(false)
+  /* PROD-09: the outcome of the last manual check, so Profile can
+     say "couldn't check" instead of "up to date" when the check
+     failed (web, offline, bad response). */
+  const [lastUpdateStatus, setLastUpdateStatus] = useState<UpdateStatus | null>(null)
   /* Download busy state: Browser.open is fire-and-forget, so without it
      a double-tap opens the browser twice. The ref guards the in-flight
      window; the timeout re-enables the button (Browser.open may never
@@ -296,19 +527,21 @@ export default function App() {
     }
   }, [])
 
-  async function handleCheckForUpdates() {
+  const handleCheckForUpdates = useCallback(async () => {
     setCheckingUpdate(true)
     setManualUpdateCheckDone(false)
     const r = await checkForUpdate(true)
     setCheckingUpdate(false)
     setManualUpdateCheckDone(true)
+    setLastUpdateStatus(r.status)
     if (r.available) {
       setUpdateInfo(r)
       setUpdateDismissed(false)
     }
-  }
+  }, [])
+  const onCheckForUpdates = useCallback(() => { void handleCheckForUpdates() }, [handleCheckForUpdates])
 
-  async function handleDownloadUpdate() {
+  const handleDownloadUpdate = useCallback(async () => {
     if (!updateInfo?.url || downloadingRef.current) return
     downloadingRef.current = true
     setDownloadingUpdate(true)
@@ -322,17 +555,124 @@ export default function App() {
         setDownloadingUpdate(false)
       }, 1500)
     }
-  }
+  }, [updateInfo])
+  const onDownloadUpdate = useCallback(() => { void handleDownloadUpdate() }, [handleDownloadUpdate])
+  const dismissUpdateBanner = useCallback(() => setUpdateDismissed(true), [])
 
-  async function handleSignOut() {
-    if (!supabase) return
+  /* SEC-17: signOut() RETURNS its failure as `{ error }` (it only
+     throws for subscriber errors) — the old code awaited it in a
+     try/catch and never read the result, so an offline sign-out
+     silently left the server token alive. On failure the pending
+     record is saved so the retry effect below revokes the token when
+     the app is back online. The local session is still cleared
+     regardless (local-first, as before). */
+  const handleSignOut = useCallback(async () => {
+    const client = await getSupabase()
+    if (!client) return
+    const userId = session?.user.id
+    const accessToken = session?.access_token
+    let failed = false
     try {
-      await supabase.auth.signOut()
+      const { error } = await client.auth.signOut()
+      if (error) failed = true
     } catch {
-      // Sign-out is local-first; the session is cleared below regardless.
+      failed = true
+    }
+    if (failed && userId && accessToken) {
+      savePendingSignout({ userId, accessToken })
     }
     setSession(null)
-  }
+  }, [session])
+  const onSignOut = useCallback(() => { void handleSignOut() }, [handleSignOut])
+
+  /* SEC-17 retry: runs on launch and whenever the app comes back
+     online / to the foreground / into focus, until the pending
+     revocation settles. Same user still in storage (the SDK keeps the
+     session after a failed global sign-out): a plain signOut() —
+     it refreshes the token if needed, revokes globally, and clears
+     the stored session. Different user signed in, or no session
+     left: revoke just the captured token via auth.admin.signOut,
+     which needs no session and never touches the current one — a
+     setSession() here would clobber another user's stored session.
+     A failed retry keeps the record for the next trigger. Note: this
+     completes a sign-out the user already asked for — after a failed
+     offline sign-out the next launch signs them the rest of the way
+     out instead of silently restoring the session. */
+  useEffect(() => {
+    let stopped = false
+    const retry = async () => {
+      if (stopped) return
+      const pending = loadPendingSignout()
+      if (!pending || !supabaseConfigured) return
+      const client = await getSupabase().catch(() => null)
+      if (stopped || !client) return
+      // Who (if anyone) holds the stored session right now? Null =
+      // getSession itself failed (e.g. offline) and the answer is
+      // unknown — do NOT guess from that.
+      let currentUserId: string | null | undefined
+      try {
+        const { data } = await client.auth.getSession()
+        currentUserId = data.session?.user.id ?? null
+      } catch {
+        currentUserId = undefined
+      }
+      if (stopped) return
+      if (currentUserId === pending.userId) {
+        // Same user still in storage (the SDK keeps the session after
+        // a failed global sign-out): a plain signOut() refreshes the
+        // token if needed, revokes globally, and clears storage.
+        try {
+          const { error } = await client.auth.signOut()
+          if (!error || isRevocationSettled(error)) clearPendingSignout()
+        } catch {
+          // Still failing — keep the record for the next trigger.
+        }
+        return
+      }
+      if (currentUserId) {
+        // A different user is signed in: revoke just the captured
+        // token via auth.admin.signOut, which needs no session and
+        // never touches the current one — a setSession() here would
+        // clobber another user's stored session.
+        try {
+          const { error } = await client.auth.admin.signOut(pending.accessToken, 'global')
+          if (!error || isRevocationSettled(error)) clearPendingSignout()
+        } catch {
+          // Still offline (or 5xx) — keep the record for the next trigger.
+        }
+        return
+      }
+      // No session readable, and getSession may have failed only
+      // because the stored token is expired AND the network is down
+      // (the SDK leaves the session in storage in that case). Revoking
+      // with the captured — possibly expired — access token would 401
+      // and burn the record while the refresh token stays alive, so
+      // wait for a later trigger instead. Only when nothing is stored
+      // at all is the direct revoke the right (best-effort) move.
+      if (hasStoredSession()) return
+      try {
+        const { error } = await client.auth.admin.signOut(pending.accessToken, 'global')
+        if (!error || isRevocationSettled(error)) clearPendingSignout()
+      } catch {
+        // Still offline (or 5xx) — keep the record for the next trigger.
+      }
+    }
+    void retry()
+    const onOnline = () => void retry()
+    const onFocus = () => void retry()
+    const onVisible = () => {
+      if (!document.hidden) void retry()
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      stopped = true
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   /* --- Display name: the username shown for the user in the league
      (header chip, Standings YOU row, leaderboard). Resolution order:
@@ -363,20 +703,35 @@ export default function App() {
       profileNameLoadedFor.current = null
       return
     }
-    if (!supabase) return
+    if (!supabaseConfigured) return
     if (profileNameLoadedFor.current === session.user.id) return
     // Mark synchronously: getSession and onAuthStateChange can both fire
     // for the same sign-in, and a second fetch for the same user would
     // just repeat the same query.
     profileNameLoadedFor.current = session.user.id
     const localAtStart = loadLocalDisplayName()
+    const setByAtStart = loadCustomNameSetBy()
     let mounted = true
     void loadProfileDisplayName(session.user.id).then((name) => {
-      // Only apply the server name if the user didn't save a different
-      // name locally while the load was in flight — the value used to be
-      // applied unconditionally, so a stale server value could overwrite
-      // a just-saved name.
-      if (mounted && name && loadLocalDisplayName() === localAtStart) {
+      // PROD-10: the server name used to apply only when the local
+      // name was unchanged during the fetch — so a stale local name
+      // (demo use, another user on a shared device, or a name roamed
+      // down by an earlier sign-in) shadowed the roaming name forever
+      // with no retry. Now the server wins unless THIS user explicitly
+      // set the local name on this device (see shouldApplyServerName).
+      // The roam-down below deliberately does NOT mark the flag: a
+      // server-provided name is not an explicit local choice.
+      if (
+        mounted &&
+        name &&
+        shouldApplyServerName({
+          serverName: name,
+          localNameAtStart: localAtStart,
+          localNameNow: loadLocalDisplayName(),
+          setBy: setByAtStart,
+          userId: session.user.id,
+        })
+      ) {
         setCustomName(name)
         saveLocalDisplayName(name)
       }
@@ -386,20 +741,26 @@ export default function App() {
     }
   }, [session])
 
-  async function handleSaveDisplayName(name: string): Promise<{ savedToAccount: boolean }> {
+  /* PROD-10: saving a name here is the one explicit act — record who
+     set the local name, so a later sign-in can tell this choice apart
+     from a stale or roamed-down name. */
+  const handleSaveDisplayName = useCallback(async (name: string): Promise<{ savedToAccount: boolean }> => {
     saveLocalDisplayName(name)
+    markCustomNameSetBy(session?.user.id ?? null)
     setCustomName(name)
-    if (session && supabase) {
+    if (session && supabaseConfigured) {
       const ok = await saveProfileDisplayName(session.user.id, name)
       return { savedToAccount: ok }
     }
     return { savedToAccount: false }
-  }
+  }, [session])
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-xl pb-24 text-ink">
       <a href="#main" className="skip-link">Skip to main content</a>
-      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={() => setTab('profile')} onRules={openRules} />
+      {/* A11Y-04: polite announcement of the current screen on tab change. */}
+      <div aria-live="polite" role="status" className="sr-only">{navAnnouncement}</div>
+      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={goProfile} onRules={openRules} />
 
       {updateInfo?.available && !updateDismissed && (
         <div className="mx-4 mt-4 flex items-center gap-3 rounded-xl border border-line border-l-4 border-l-f1red bg-surface-elevated px-3 py-3 shadow-elevated" role="status" aria-live="polite">
@@ -407,8 +768,8 @@ export default function App() {
             <p className="font-bold text-ink">Update available — {updateInfo.version}</p>
             <p className="text-sm text-muted">A newer build is ready to download.</p>
           </div>
-          <button type="button" onClick={() => void handleDownloadUpdate()} disabled={downloadingUpdate} className="press tap-target btn-primary shrink-0 px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
-          <button type="button" onClick={() => setUpdateDismissed(true)} aria-label="Dismiss update notice" className="press tap-target icon-btn flex shrink-0 items-center justify-center"><IconX /></button>
+          <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary shrink-0 px-4 disabled:opacity-60">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
+          <button type="button" onClick={dismissUpdateBanner} aria-label="Dismiss update notice" className="press tap-target icon-btn flex shrink-0 items-center justify-center"><IconX /></button>
         </div>
       )}
 
@@ -418,14 +779,48 @@ export default function App() {
           duel, the weekend filter). The `hidden` class removes inactive
           screens from layout and the a11y tree; Home's countdown only
           ticks while Home is active. */}
-      <main id="main" className="space-y-4 px-4 pt-4">
+      {/* A11Y-07: the skip link's target must be focusable, or
+          activating it scrolls without moving keyboard/SR focus. */}
+      <main ref={mainRef} id="main" tabIndex={-1} className="space-y-4 px-4 pt-4">
+        {/* QA-01: the boundary wraps only the screens — a screen crash
+            degrades to its fallback while the header/nav stay mounted. */}
+        <ErrorBoundary>
         <div className={tab === 'home' ? undefined : 'hidden'}>
-          <HomeTab upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} displayName={displayName} userKey={userKey} onStandings={() => setTab('standings')} />
+          <HomeScreen upcoming={upcoming} active={tab === 'home'} goPredict={goPredict} onResults={openResults} onRules={openRules} displayName={displayName} userKey={userKey} onStandings={goStandings} />
         </div>
         {visited.has('predict') && (
           <div className={tab === 'predict' ? undefined : 'hidden'}>
+            {/* PROD-08: the round picker lives here because PredictScreen
+                takes a single `race` prop and cannot choose one itself.
+                Default = next race; past rounds are selectable and open
+                read-only with their saved picks (PROD-01 lock). After
+                the finale this is the only way back to a saved round —
+                without it Predict showed only "season complete". */}
+            <div className="mb-3 flex items-center gap-2">
+              <label htmlFor="predict-round" className="shrink-0 text-sm font-bold text-muted">Round</label>
+              <select
+                id="predict-round"
+                aria-label="Choose round to predict"
+                value={predictRace?.round ?? ''}
+                onChange={handlePredictRoundChange}
+                className="tap-target min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 py-2 text-sm font-semibold text-ink"
+              >
+                {predictRace == null && <option value="" disabled>Season complete — choose a past round</option>}
+                {RACES_2027.map((r) => (
+                  <option key={r.round} value={r.round}>{roundOptionLabel(r, upcoming?.round ?? null, todayIso)}</option>
+                ))}
+              </select>
+            </div>
             <Suspense fallback={<PredictSkeleton />}>
-              <PredictScreen key={gpRound} race={upcoming} target={predictTarget} onTargetHandled={() => setPredictTarget(null)} />
+              {/* ARCH-15 (done 2026-12-04, P2B): the key is gone —
+                  PredictScreen now syncs its own draft on a race
+                  change (round-rollover effect: persists a dirty
+                  draft under the old round when the store still
+                  accepts it, then resets Top 10 / pole / bonuses /
+                  repeat-last to the new round's stored pick). The
+                  old key remounted on rollover and discarded an
+                  unsaved draft with no warning. */}
+              <PredictScreen race={predictRace} target={predictTarget} onTargetHandled={clearPredictTarget} />
             </Suspense>
           </div>
         )}
@@ -433,10 +828,10 @@ export default function App() {
           <div className={tab === 'weekend' ? undefined : 'hidden'}>
             <Suspense fallback={<WeekendSkeleton />}>
               <WeekendScreen
-                goPredict={() => goPredict('race')}
+                goPredict={goPredictRace}
                 weekendRace={weekendRace}
-                onOpenRace={(r) => setWeekendRace(r)}
-                onCloseRace={() => setWeekendRace(null)}
+                onOpenRace={openWeekendRace}
+                onCloseRace={closeWeekendRace}
                 onResults={openResults}
               />
             </Suspense>
@@ -459,14 +854,14 @@ export default function App() {
         {visited.has('results') && (
           <div className={tab === 'results' ? undefined : 'hidden'}>
             <Suspense fallback={<ResultsSkeleton />}>
-              <ResultsScreen />
+              <ResultsScreen onBack={goBackFromResults} />
             </Suspense>
           </div>
         )}
         {visited.has('rules') && (
           <div className={tab === 'rules' ? undefined : 'hidden'}>
             <Suspense fallback={<RulesSkeleton />}>
-              <RulesScreen onBack={() => setTab(rulesFrom)} />
+              <RulesScreen onBack={goBackFromRules} />
             </Suspense>
           </div>
         )}
@@ -479,214 +874,27 @@ export default function App() {
                 displayName={displayName}
                 identityKey={userKey}
                 customName={customName}
-                onSaveDisplayName={(name) => handleSaveDisplayName(name)}
+                onSaveDisplayName={handleSaveDisplayName}
                 signingIn={signingIn}
                 authError={authError}
-                onSignIn={() => void handleGoogleSignIn()}
-                onSignOut={() => void handleSignOut()}
-                onCancelSignIn={() => void handleCancelSignIn()}
+                onSignIn={onSignIn}
+                onSignOut={onSignOut}
+                onCancelSignIn={onCancelSignIn}
                 updateInfo={updateInfo}
+                lastUpdateStatus={lastUpdateStatus}
                 checkingUpdate={checkingUpdate}
                 manualUpdateCheckDone={manualUpdateCheckDone}
                 downloadingUpdate={downloadingUpdate}
-                onCheckForUpdates={() => void handleCheckForUpdates()}
-                onDownloadUpdate={() => void handleDownloadUpdate()}
+                onCheckForUpdates={onCheckForUpdates}
+                onDownloadUpdate={onDownloadUpdate}
               />
             </Suspense>
           </div>
         )}
+        </ErrorBoundary>
       </main>
 
-      <BottomNav tab={tab === 'rules' || tab === 'results' ? 'profile' : tab} onNavigate={(t) => setTab(t)} />
-    </div>
-  )
-}
-
-/* --- Home (Paddock) ------------------------------------------------------
-   Race-first Home: the preview's race hero (round kicker, next-race
-   card with the round's ghost track outline, boxed countdown, stat
-   tiles, red CTA, league snapshot) in the app's Exo 2 / Rajdhani fonts with
-   real data — then, exactly as before, the season progress bar, the
-   weekend sessions and the rules link. The scoring grid was removed
-   2026-12-02 (it duplicated the Rules screen). The countdown turns
-   red and pulses under 2h (website Countdown). */
-function weekendRange(startIso: string, endIso: string): string {
-  const s = new Date(`${startIso}T12:00:00Z`)
-  const e = new Date(`${endIso}T12:00:00Z`)
-  const wd = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
-  const mo = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
-  const startPart = s.getUTCMonth() === e.getUTCMonth()
-    ? `${wd(s)} ${s.getUTCDate()}`
-    : `${wd(s)} ${s.getUTCDate()} ${mo(s)}`
-  return `${startPart} – ${wd(e)} ${e.getUTCDate()} ${mo(e)} ${e.getUTCFullYear()}`
-}
-
-function HomeTab({ upcoming, active, goPredict, onResults, onRules, displayName, userKey, onStandings }: {
-  upcoming: Race2027 | null
-  active: boolean
-  goPredict: (mode: PredictMode) => void
-  onResults: () => void
-  onRules: () => void
-  displayName: string
-  userKey: string
-  onStandings: () => void
-}) {
-  // The countdown lives here, not in the App root: it used to re-render
-  // the whole tree every second on every tab. It only ticks while Home
-  // is the active tab (and pauses while the document is hidden); the
-  // session rows derive their countdowns from the same tick.
-  const countdown = useCountdown(upcoming?.date ?? '2027-03-14', active)
-  const pad = (v: number) => String(v).padStart(2, '0')
-  const sessions = upcoming ? sessionsFor(upcoming) : []
-  /* Hero stats + snapshot come from the app's demo leaderboard — never
-     the preview's invented numbers (Momo 168 / P3 / 38). The demo user
-     is Momo; the row shows the signed-in display name, as Standings
-     does. Best round is the max of the demo user's per-round scores. */
-  const youRank = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USER_NAME)?.rank ?? '—'
-  const youRounds = DEMO_H2H[DEMO_USER_NAME]?.rounds ?? []
-  const bestRound = youRounds.length > 0 ? Math.max(...youRounds) : '—'
-  const ghostPath = upcoming ? trackOutlinePath(upcoming.circuit) : null
-  const ghostViewBox = upcoming ? trackOutlineViewBox(upcoming.circuit) : '0 0 100 100'
-  const kicker = !upcoming
-    ? 'Season complete'
-    : upcoming.round === 1
-      ? 'Season opener · Round 1'
-      : upcoming.round === RACES_2027.length
-        ? `Season finale · Round ${upcoming.round}`
-        : `Round ${upcoming.round}`
-  const now = Date.now()
-  const nextIdx = sessions.findIndex((s) => new Date(`${s.date}T23:59:59Z`).getTime() >= now)
-  const isPast = (r: Race2027) => new Date(`${r.date}T23:59:59Z`).getTime() < now
-  const doneCount = RACES_2027.filter(isPast).length
-  /* Red pulse in the final 2h before race day (website Countdown:
-     under 2h → text-primary + animate-pulse). */
-  const hot = !countdown.done && countdown.d === 0 && countdown.h < 2
-  return (
-    <div className="space-y-4">
-      <ScreenTitle>Home</ScreenTitle>
-      <div>
-        <p className="eyebrow">{kicker}</p>
-        <section className="race-hero mt-2" aria-labelledby="next-gp-heading">
-          {ghostPath && (
-            <svg className="hero-track" viewBox={ghostViewBox} fill="none" aria-hidden="true">
-              <path d={ghostPath} stroke="rgba(255,255,255,0.07)" strokeWidth={1.5} strokeLinejoin="round" />
-            </svg>
-          )}
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="hero-eyebrow">Next race</span>
-            {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2 py-0.5 text-[11px] font-bold tracking-[0.08em] text-on-accent">SPRINT</span>}
-          </div>
-          <h2 id="next-gp-heading" className="title relative mt-2">{upcoming ? `${upcoming.shortName} GP` : 'Season complete'}</h2>
-          {upcoming && (
-            <p className="hero-meta relative mt-1">
-              {upcoming.circuit} · {weekendRange(upcoming.weekendStart, upcoming.weekendEnd)}
-            </p>
-          )}
-          {upcoming ? (
-            <div
-              className={`count-boxes relative ${hot ? 'countdown-hot animate-pulse' : ''}`}
-              role="timer"
-              aria-label={countdown.done ? 'Race day' : `Next race in ${countdown.d} days, ${countdown.h} hours, ${countdown.m} minutes and ${countdown.s} seconds`}
-            >
-              {countdown.done ? (
-                <span className="num flex-1 py-2 text-center text-[19px] font-black">RACE DAY</span>
-              ) : (
-                <>
-                  <div className="count-box"><b>{pad(countdown.d)}</b><span>Days</span></div>
-                  <div className="count-box"><b>{pad(countdown.h)}</b><span>Hrs</span></div>
-                  <div className="count-box"><b>{pad(countdown.m)}</b><span>Min</span></div>
-                  <div className="count-box"><b>{pad(countdown.s)}</b><span>Sec</span></div>
-                </>
-              )}
-            </div>
-          ) : (
-            <p className="hero-meta relative mt-4">The 2027 season is complete — see you in 2028.</p>
-          )}
-        </section>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Your season stats">
-        <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num num-display text-[19px] font-black leading-tight">{DEMO_USER_POINTS}</div>
-          <div className="micro-label mt-1">Your pts</div>
-        </div>
-        <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num num-display text-[19px] font-black leading-tight">P{youRank}</div>
-          <div className="micro-label mt-1">League</div>
-        </div>
-        <div className="rounded-md border border-line bg-surface p-3 text-center">
-          <div className="num num-display text-[19px] font-black leading-tight">{bestRound}</div>
-          <div className="micro-label mt-1">Best round</div>
-        </div>
-      </div>
-
-      <button type="button" onClick={() => goPredict('race')} className="hero-cta press tap-target">
-        Make your prediction
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-      </button>
-
-      <section aria-labelledby="snapshot-heading">
-        <div className="mb-2 flex items-baseline justify-between px-0.5">
-          <h3 id="snapshot-heading" className="text-[15px] font-bold">League snapshot</h3>
-          <button type="button" onClick={onStandings} className="press rounded px-2 py-3 text-[13px] font-bold text-f1red-text">Full standings</button>
-        </div>
-        <div className="carbon-panel divide-y divide-line overflow-hidden">
-          {DEMO_LEADERBOARD.slice(0, 3).map((p) => {
-            const isYou = p.name === DEMO_USER_NAME
-            return (
-              <div key={p.rank} className={`flex items-center gap-2.5 px-3 py-2.5 ${isYou ? 'row-next' : ''}`}>
-                <span className={`num w-[22px] shrink-0 text-center text-[15px] font-black italic ${p.rank === 1 ? 'text-gold-text' : 'text-ink'}`}>{p.rank}</span>
-                <AvatarCircle name={isYou ? displayName : p.name} identityKey={isYou ? userKey : p.name} size="sm" />
-                <span className="truncate text-sm font-semibold">{isYou ? `${displayName} · YOU` : p.name}</span>
-                <span className="num ml-auto text-[15px] font-bold">{p.points}</span>
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
-      <section aria-label="Season progress">
-        <div className="flex items-center justify-between">
-          <span className="micro-label">Season progress</span>
-          <span className="micro-label">{doneCount} / {RACES_2027.length} races</span>
-        </div>
-        <div className="mt-2 flex gap-1" role="img" aria-label={`${doneCount} of ${RACES_2027.length} races completed`}>
-          {RACES_2027.map((r) => (
-            <span
-              key={r.round}
-              title={r.gp}
-              className={`h-2 flex-1 rounded-sm ${isPast(r) ? 'bg-f1red' : r.round === upcoming?.round ? 'animate-pulse bg-gold' : 'bg-surface-raised'}`}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="sessions-heading">
-        <h3 id="sessions-heading" className="mb-3 text-base">Weekend sessions</h3>
-        <ol className="space-y-2">
-          {sessions.map((s, i) => (
-            <SessionRow
-              key={s.key}
-              index={i}
-              session={s}
-              status={nextIdx === -1 ? 'done' : i === nextIdx ? 'next' : i < nextIdx ? 'done' : 'open'}
-              onPick={goPredict}
-              now={countdown.now}
-            />
-          ))}
-        </ol>
-        <p className="mt-2 text-xs leading-relaxed text-muted">Tap a session to make its pick.</p>
-        <button type="button" onClick={onResults} className="press tap-target mt-1 w-full text-left text-sm font-semibold text-f1red-text">
-          Results · completed rounds →
-        </button>
-      </section>
-
-      {/* The "How scoring works" grid lived here (audit §2) — removed:
-          it duplicated the Rules screen and pushed the primary task a
-          full viewport down. One quiet link row keeps it discoverable. */}
-      <button type="button" onClick={onRules} className="press tap-target flex h-12 w-full items-center text-[13px] font-semibold text-muted">
-        See the full rules →
-      </button>
+      <BottomNav tab={tab === 'rules' || tab === 'results' ? 'profile' : tab} onNavigate={handleNavigate} />
     </div>
   )
 }

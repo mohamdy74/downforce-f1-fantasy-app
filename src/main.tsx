@@ -11,6 +11,24 @@ import './index.css'
 import App from './App'
 import { applyTheme, loadTheme } from './lib/theme'
 
+/* FE-10: preload the two Exo 2 900 faces (the display faces every
+   screen renders) via Vite `?url` imports — the hashed URLs match
+   the @font-face src in fonts.css exactly, so the preloaded file is
+   the one the browser uses. A static <link> in index.html can't do
+   this: Vite hashes the font assets at build time. */
+import exo2_900NormalUrl from '@fontsource/exo-2/files/exo-2-latin-900-normal.woff2?url'
+import exo2_900ItalicUrl from '@fontsource/exo-2/files/exo-2-latin-900-italic.woff2?url'
+
+for (const href of [exo2_900NormalUrl, exo2_900ItalicUrl]) {
+  const link = document.createElement('link')
+  link.rel = 'preload'
+  link.as = 'font'
+  link.type = 'font/woff2'
+  link.crossOrigin = 'anonymous'
+  link.href = href
+  document.head.appendChild(link)
+}
+
 /* Theme before first paint: the stored choice (dark default) is
    applied to <html> here, synchronously, so a light-mode user never
    sees a dark flash — index.html's inline script does the same even

@@ -24,8 +24,8 @@ export interface Race2027 {
   weekendEnd: string
   sprint: boolean
   status: RaceStatus
-  /** Optional per-round note — currently unused; the field (and the
-      `note` column in seed.sql) is kept for future use. */
+  /** Optional per-round note — surfaced on Weekend detail
+      (WeekendScreen); the `note` column in seed.sql mirrors it. */
   note?: string
   /** True for Rounds 1, 2, 23, 24 — see research §1 caveats. */
   middleEastContingency?: boolean
@@ -41,14 +41,6 @@ export interface Driver2027 {
   status: 'confirmed' | 'tbd'
   rookie?: boolean
   numberNote?: string
-}
-
-export const TESTING = {
-  circuit: 'Sakhir',
-  country: 'Bahrain',
-  start: '2027-02-24',
-  end: '2027-02-27',
-  days: 4,
 }
 
 export const RACES_2027: Race2027[] = [
@@ -68,7 +60,7 @@ export const RACES_2027: Race2027[] = [
   { round: 14, gp: 'Italian Grand Prix', shortName: 'Italy', circuit: 'Monza', country: 'Italy', date: '2027-09-05', weekendStart: '2027-09-03', weekendEnd: '2027-09-05', sprint: true, status: 'confirmed' },
   { round: 15, gp: 'Spanish Grand Prix', shortName: 'Spain', circuit: 'Madrid', country: 'Spain', date: '2027-09-12', weekendStart: '2027-09-10', weekendEnd: '2027-09-12', sprint: false, status: 'confirmed' },
   { round: 16, gp: 'Azerbaijan Grand Prix', shortName: 'Azerbaijan', circuit: 'Baku', country: 'Azerbaijan', date: '2027-09-26', weekendStart: '2027-09-24', weekendEnd: '2027-09-26', sprint: false, status: 'confirmed' },
-  { round: 17, gp: 'Turkish Grand Prix', shortName: 'Türkiye', circuit: 'Istanbul', country: 'Türkiye', date: '2027-10-03', weekendStart: '2027-10-01', weekendEnd: '2027-10-03', sprint: false, status: 'confirmed' },
+  { round: 17, gp: 'Turkish Grand Prix', shortName: 'Türkiye', circuit: 'Istanbul', country: 'Türkiye', date: '2027-10-03', weekendStart: '2027-10-01', weekendEnd: '2027-10-03', sprint: false, status: 'confirmed', note: 'Subject to FIA circuit homologation' },
   { round: 18, gp: 'Singapore Grand Prix', shortName: 'Singapore', circuit: 'Singapore', country: 'Singapore', date: '2027-10-10', weekendStart: '2027-10-08', weekendEnd: '2027-10-10', sprint: false, status: 'confirmed' },
   { round: 19, gp: 'United States Grand Prix', shortName: 'United States', circuit: 'Austin', country: 'USA', date: '2027-10-24', weekendStart: '2027-10-22', weekendEnd: '2027-10-24', sprint: false, status: 'confirmed' },
   { round: 20, gp: 'Mexico City Grand Prix', shortName: 'Mexico City', circuit: 'Mexico City', country: 'Mexico', date: '2027-10-31', weekendStart: '2027-10-29', weekendEnd: '2027-10-31', sprint: false, status: 'confirmed' },
@@ -127,21 +119,6 @@ export const TEAM_COLORS: Record<string, string> = {
   Cadillac: '#323335',
 }
 
-/** Team colour lightened until it passes 4.5:1 as text on the row. */
-export const TEAM_TEXT_COLORS: Record<string, string> = {
-  McLaren: '#ff8918', // 6.50
-  Ferrari: '#eb5962', // 4.51
-  'Red Bull': '#708cd4', // 4.70
-  Mercedes: '#36d2ba', // 8.15
-  'Aston Martin': '#409d83', // 4.68
-  Alpine: '#0099e0', // 4.88
-  Haas: '#fcfcfc', // 15.05
-  'Racing Bulls': '#768cdf', // 4.84
-  Williams: '#3f8de5', // 4.53
-  Audi: '#97989b', // 5.35
-  Cadillac: '#8e8f90', // 4.77
-}
-
 /** 4px left-border rail colour: raw when it passes 3:1, else the text token. */
 export const TEAM_RAIL_COLORS: Record<string, string> = {
   McLaren: '#ff8918',
@@ -191,9 +168,9 @@ const TEAM_SLUGS: Record<string, string> = {
 }
 
 /** Theme-aware team text colour: a CSS variable that resolves to
-    TEAM_TEXT_COLORS in dark mode and TEAM_TEXT_COLORS_LIGHT in light
-    mode (both values live in index.css). Use in style={{ color }} —
-    no theme prop drilling needed. */
+    the dark-mode text token in dark mode and the light-mode one in
+    light mode (both values live as --team-<slug>-text in index.css).
+    Use in style={{ color }} — no theme prop drilling needed. */
 export function teamTextVar(team: string): string {
   const slug = TEAM_SLUGS[team]
   return slug ? `var(--team-${slug}-text)` : 'var(--color-muted)'
@@ -241,7 +218,8 @@ export const DEMO_USER_POINTS = DEMO_LEADERBOARD.find((p) => p.name === DEMO_USE
 /* Per-round demo scores for the H2H duel. `rounds[i]` is the player's
    score in RACES_2027[i] (round i+1) — demo only, 6 rounds played so
    far. Each array sums to the same player's DEMO_LEADERBOARD points
-   (Momo 142, Sara 138, Omar 131, Layla 124); WINS / POINTS / BEST
+   (Momo 142, Sara 138, Omar 131, Layla 124, Karim 117, Nour 109,
+   Youssef 98, Hana 91); WINS / POINTS / BEST
    are computed live from these rounds in H2HTab, so a duel's wins
    are the rounds that player outscored the other side — same
    semantics as the 2026 website's H2H. */
@@ -250,4 +228,8 @@ export const DEMO_H2H: Record<string, { rounds: number[] }> = {
   Sara: { rounds: [21, 25, 19, 28, 24, 21] },
   Omar: { rounds: [19, 22, 26, 17, 23, 24] },
   Layla: { rounds: [20, -15, 28, 24, 31, 36] },
+  Karim: { rounds: [18, 21, 17, 22, 19, 20] },
+  Nour: { rounds: [16, 19, 21, 15, 20, 18] },
+  Youssef: { rounds: [14, 17, 15, 19, 16, 17] },
+  Hana: { rounds: [12, 15, 18, 14, 17, 15] },
 }

@@ -23,9 +23,13 @@
 //   * The same callback URL must never be processed twice: the PKCE
 //     code is single-use, and re-exchanging it (or re-showing its
 //     error) on every app start is a bug. Handled URLs are remembered
-//     for the lifetime of the app process.
-//   * Tokens returned in the URL fragment (#access_token=..., implicit
-//     flow) are now honoured too, instead of being misread as "no code".
+//     for the lifetime of the app process (as hashes, not full URLs —
+//     SEC-11: a callback URL can carry tokens, so it must never sit
+//     whole in memory).
+//   * Tokens in the URL fragment (#access_token=..., implicit flow)
+//     are NOT honoured anymore (SEC-03): auth runs PKCE only, so a
+//     callback with no ?code= is a bare/stale redirect and is ignored
+//     silently — or, if it carries an error, the error is shown.
 //   * If the user closes the browser tab themselves, the Browser
 //     'browserFinished' event clears the in-progress state silently
 //     (see App.tsx) — no error banner for a plain cancel.
@@ -47,26 +51,38 @@ export interface AuthResult {
   silent?: boolean
 }
 
-/** Callback URLs already handled in this app process (single-use codes). */
-const handledCallbackUrls = new Set<string>()
+/** Hashes of callback URLs already handled in this app process
+ *  (single-use codes). Only the hash is kept (SEC-11): a callback URL
+ *  can carry tokens, so the full URL must never sit in memory. The
+ *  hash is a dedup key only, not a security hash — a collision would
+ *  merely make a duplicate callback be ignored, which is the safe
+ *  direction. */
+const handledCallbackUrlHashes = new Set<string>()
 /** getLaunchUrl() is only consulted once per app process. */
 let launchUrlChecked = false
 
+/** FNV-1a 32-bit hash, hex — small, sync, no dependency. */
+function hashUrl(url: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < url.length; i++) {
+    hash ^= url.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(16)
+}
+
 function markHandled(url: string): boolean {
-  if (handledCallbackUrls.has(url)) return false
-  handledCallbackUrls.add(url)
+  const hash = hashUrl(url)
+  if (handledCallbackUrlHashes.has(hash)) return false
+  handledCallbackUrlHashes.add(hash)
   return true
 }
 
-/** Read a param from the query string OR the URL fragment (#...). */
+/** Read a param from the query string only. The URL fragment is never
+ *  read: with PKCE the code (and any error) arrives in the query, and
+ *  fragment tokens belong to the removed implicit flow (SEC-03). */
 function callbackParam(parsed: URL, name: string): string | null {
-  const fromQuery = parsed.searchParams.get(name)
-  if (fromQuery) return fromQuery
-  if (parsed.hash.length > 1) {
-    const fragment = new URLSearchParams(parsed.hash.slice(1))
-    return fragment.get(name)
-  }
-  return null
+  return parsed.searchParams.get(name)
 }
 
 export async function startGoogleSignIn(): Promise<AuthResult> {
@@ -106,22 +122,6 @@ export async function handleAuthCallbackUrl(url: string): Promise<AuthResult> {
   try {
     const parsed = new URL(url)
     const code = callbackParam(parsed, 'code')
-
-    // Implicit-flow fallback: tokens in the fragment, no code.
-    const accessToken = callbackParam(parsed, 'access_token')
-    const refreshToken = callbackParam(parsed, 'refresh_token')
-    if (!code && accessToken) {
-      await cancelGoogleSignIn()
-      if (!supabase) {
-        return { ok: false, error: 'Supabase is not configured yet.' }
-      }
-      const { error } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken ?? '',
-      })
-      if (error) return { ok: false, error: error.message }
-      return { ok: true }
-    }
 
     if (!code) {
       const err =

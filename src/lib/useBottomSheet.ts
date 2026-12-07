@@ -36,7 +36,42 @@ export function useBottomSheet() {
     openSheets.add(closeSheet)
     sheetRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') {
+        setOpen(false)
+        return
+      }
+      /* A11Y-01 focus trap (WCAG 2.1.2, 2.4.3): Tab cycles inside the
+         dialog; Shift+Tab from the first focusable wraps to the last.
+         If focus somehow lands outside the dialog (e.g. the backdrop
+         button, which sits outside role="dialog"), the next Tab pulls
+         it back in instead of letting the user tab behind the sheet
+         while body scroll is locked. */
+      if (e.key !== 'Tab') return
+      const sheet = sheetRef.current
+      if (!sheet) return
+      const items = [...sheet.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )].filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0)
+      if (items.length === 0) {
+        e.preventDefault()
+        sheet.focus()
+        return
+      }
+      const first = items[0]!
+      const last = items[items.length - 1]!
+      const active = document.activeElement as HTMLElement | null
+      if (!active || !sheet.contains(active)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+        return
+      }
+      if (e.shiftKey && active === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow

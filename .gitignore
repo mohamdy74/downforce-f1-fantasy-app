@@ -4,3 +4,8 @@ dist/
 .env.local
 *.local
 .DS_Store
+
+# Keystores are never committed (SEC-02) — belt and braces next to the
+# same exclusion in android/.gitignore.
+*.keystore
+*.jks

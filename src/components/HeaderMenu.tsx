@@ -16,8 +16,12 @@ import { useBottomSheet } from '../lib/useBottomSheet'
 import { Notice } from './ui'
 import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle, IconX } from './icons'
 
-/** The league admin's account (the user's primary email). Client-side
-    visibility only — see the file header. */
+/** The league admin's account (the user's primary email). SEC-13:
+    client-side visibility ONLY — this hides the Admin entry point
+    and nothing else. It must NEVER gate a privileged action: when
+    admin features land, authorization is enforced server-side
+    (e.g. an `app_metadata` role checked by RLS / an edge function),
+    and this constant stays a menu-visibility convenience. */
 export const ADMIN_EMAIL = 'mohamdy008@gmail.com'
 
 /* Re-audit P1: Profile was only reachable via the unlabeled
@@ -74,7 +78,7 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
                     <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconUserCircle /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold text-ink">Profile</span>
-                      <span className="block text-[13px] text-muted">Your account &amp; display name</span>
+                      <span className="block text-xs2 text-muted">Your account &amp; display name</span>
                     </span>
                     <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
                   </button>
@@ -88,7 +92,7 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
                     <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconShield /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-semibold text-ink">Rules</span>
-                      <span className="block text-[13px] text-muted">How scoring, bonuses and locks work</span>
+                      <span className="block text-xs2 text-muted">How scoring, bonuses and locks work</span>
                     </span>
                     <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
                   </button>
@@ -103,7 +107,7 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
                       <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconSettings /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-base font-semibold text-ink">Admin</span>
-                        <span className="block text-[13px] text-muted">League controls</span>
+                        <span className="block text-xs2 text-muted">League controls</span>
                       </span>
                       <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
                     </button>
@@ -113,7 +117,7 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
             ) : (
               <div className="space-y-3 px-4 pb-5 pt-1">
                 <Notice>Admin — coming soon</Notice>
-                <p className="text-[15px] leading-relaxed text-muted">
+                <p className="text-sm2 leading-relaxed text-muted">
                   League controls (results, scores and members) will live here. Nothing to manage yet.
                 </p>
                 <button type="button" onClick={close} className="press tap-target btn-quiet w-full px-4">Got it</button>

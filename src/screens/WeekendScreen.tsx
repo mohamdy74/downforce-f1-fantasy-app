@@ -1,25 +1,28 @@
 // Weekend — the website's Weekend tab slot, with the agreed spec (NOT
 // the website's Weekend page layout): track-outline cards; tapping a
-// race opens the race detail with the large white track outline,
-// T1..Tn labels on the track, the turn count + the start point marked,
-// and the session times below (date + Egypt time, TBD until confirmed
+// race opens the race detail with the large track outline in its
+// sector colours (S1/S2/S3, no turn numbers), the start point
+// marked, the track facts below (turns · laps TBD · length), and the
+// session times below (date + Egypt time, TBD until confirmed
 // from formula1.com — never invented). Completed rounds are marked
 // above like the website: the RoundChips bar (completed rounds + the
 // next race, last 6, most recent first) at the top of the detail, plus
 // a green COMPLETED pill. Turn data: src/data/tracks2027.ts (verified
 // against Wikipedia / formula1.com).
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { RACES_2027, type Race2027 } from '../data/season2027'
 import { trackData } from '../data/tracks2027'
 import { store } from '../lib/store'
-import { addDaysIso, fmtDate, fmtDay } from '../lib/utils'
+import { isRacePast, fmtDate, fmtDay, useVisibleNow } from '../lib/utils'
+import { weekendDays } from '../lib/predict'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { RoundCard } from '../components/RoundCard'
 import { StatusPill } from '../components/StatusPill'
 import { TrackOutline, DETAIL_STROKE } from '../components/TrackOutline'
+import { TrackFacts } from '../components/TrackFacts'
 import { TrackStatus } from '../components/TrackStatus'
 import { IconChevronLeft } from '../components/icons'
 
@@ -31,16 +34,18 @@ type WeekendFilter = 'upcoming' | 'all' | 'completed'
    TIME is always TBD until formula1.com publishes it. `time` is the
    confirmed start time (Egypt time) once published; until then it stays
    unset and the row shows the TBD pill. */
+/* ARCH-06: the Fri/Sat/Sun derivation is shared with predict.ts via
+   `weekendDays` — only the session lists stay separate (pickable vs
+   schedule), so a sprint-format change is made once. */
 function sessionsForDetail(race: Race2027): { name: string; date: string; time?: string }[] {
-  const fri = race.weekendStart
-  const sat = addDaysIso(race.weekendStart, 1)
+  const { fri, sat, sun } = weekendDays(race)
   if (race.sprint) {
     return [
       { name: 'Practice 1', date: fri },
       { name: 'Sprint Qualifying', date: fri },
       { name: 'Sprint', date: sat },
       { name: 'Qualifying', date: sat },
-      { name: 'Grand Prix', date: race.date },
+      { name: 'Grand Prix', date: sun },
     ]
   }
   return [
@@ -48,7 +53,7 @@ function sessionsForDetail(race: Race2027): { name: string; date: string; time?:
     { name: 'Practice 2', date: fri },
     { name: 'Practice 3', date: sat },
     { name: 'Qualifying', date: sat },
-    { name: 'Grand Prix', date: race.date },
+    { name: 'Grand Prix', date: sun },
   ]
 }
 
@@ -61,17 +66,29 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
 }) {
   const [filter, setFilter] = useState<WeekendFilter>('upcoming')
   const [reminders, setReminders] = useState<string[]>(() => store.reminders())
-  const now = Date.now()
-  const isPast = (r: Race2027) => new Date(`${r.date}T23:59:59Z`).getTime() < now
-  const rounds = filter === 'all' ? RACES_2027 : filter === 'upcoming' ? RACES_2027.filter((r) => !isPast(r)) : RACES_2027.filter(isPast)
-  const nextRound = RACES_2027.find((r) => !isPast(r))?.round
+  /* ARCH-07: `now` refreshes on return to foreground/focus
+     (useVisibleNow) instead of freezing at render — a mounted
+     Weekend list left open past midnight no longer shows yesterday's
+     race as upcoming. */
+  const now = useVisibleNow()
+  const rounds = filter === 'all' ? RACES_2027 : filter === 'upcoming' ? RACES_2027.filter((r) => !isRacePast(r, now)) : RACES_2027.filter((r) => isRacePast(r, now))
+  const nextRound = RACES_2027.find((r) => !isRacePast(r, now))?.round
+  /* FE-11/FE-12: stable callbacks so memo(RoundCard) actually skips
+     the 23 untouched cards on a filter change or bell toggle — the
+     old inline arrows were fresh identities every render. */
+  const handleToggleReminder = useCallback((round: number) => {
+    setReminders(store.toggleReminder(round))
+  }, [])
+  const handleOpenRace = useCallback((race: Race2027) => {
+    onOpenRace(race)
+  }, [onOpenRace])
 
   if (weekendRace) {
     return (
       <WeekendDetail
         race={weekendRace}
         isNext={weekendRace.round === nextRound}
-        isCompleted={isPast(weekendRace)}
+        isCompleted={isRacePast(weekendRace, now)}
         reminderOn={reminders.includes(String(weekendRace.round))}
         onToggleReminder={() => setReminders(store.toggleReminder(weekendRace.round))}
         onBack={onCloseRace}
@@ -106,10 +123,10 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
               key={r.round}
               race={r}
               isNext={r.round === nextRound}
-              isCompleted={isPast(r)}
+              isCompleted={isRacePast(r, now)}
               reminderOn={reminders.includes(String(r.round))}
-              onToggleReminder={() => setReminders(store.toggleReminder(r.round))}
-              onOpen={() => onOpenRace(r)}
+              onToggleReminder={handleToggleReminder}
+              onOpen={handleOpenRace}
             />
           ))}
         </div>
@@ -131,12 +148,13 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   onPredict: () => void
   onResults: () => void
 }) {
-  const now = Date.now()
-  const isPast = (r: Race2027) => new Date(`${r.date}T23:59:59Z`).getTime() < now
-  const nextRound = RACES_2027.find((r) => !isPast(r))?.round
+  /* ARCH-07: same shared past check + foreground-refreshed `now`
+     as the list above — the detail is a separate render root. */
+  const now = useVisibleNow()
+  const nextRound = RACES_2027.find((r) => !isRacePast(r, now))?.round
   // Website RoundChips rule: rounds with results + the current weekend,
   // last 6, most recent first.
-  const chips = RACES_2027.filter((r) => isPast(r) || r.round === nextRound).slice(-6).reverse()
+  const chips = RACES_2027.filter((r) => isRacePast(r, now) || r.round === nextRound).slice(-6).reverse()
   const data = trackData(race.circuit)
   const sessions = sessionsForDetail(race)
 
@@ -162,7 +180,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
               type="button"
               onClick={() => onOpenRace(r)}
               aria-pressed={on}
-              className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3.5 font-numbers text-[11px] font-bold uppercase tracking-widest ${on ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
+              className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3.5 font-numbers text-2xs font-bold uppercase tracking-widest ${on ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
             >
               R{r.round}
             </button>
@@ -175,12 +193,20 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
           <p className="eyebrow">Round {race.round}</p>
           <TrackStatus date={race.date} />
         </div>
-        <h1 className="mt-1 text-3xl">{race.gp}</h1>
+        {/* A11Y-02 (Weekend half): the race name was the screen's
+            <h1>, rendered AFTER ScreenTitle's <h2> — inverted
+            heading order. It is now an <h2> with the same styling;
+            ScreenTitle becoming the <h1> is the other half. */}
+        <h2 className="mt-1 text-3xl">{race.gp}</h2>
         <p className="text-sm text-muted">
           {race.circuit}
           {race.country ? ` · ${race.country}` : ''}
           {` · ${fmtDate(race.date)}`}
         </p>
+        {/* PROD-13: a flagged round's one-line caveat (Race2027.note)
+            surfaces here — R17 Türkiye carries one (FIA circuit
+            homologation). */}
+        {race.note && <p className="mt-1 text-sm leading-relaxed text-muted">{race.note}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {race.sprint && <StatusPill tone="red-outline">SPRINT</StatusPill>}
           {isCompleted && <StatusPill tone="green">COMPLETED</StatusPill>}
@@ -189,33 +215,30 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
       </div>
 
       <section className="carbon-panel px-3 pb-4 pt-3" aria-label="Track">
-        <TrackOutline circuit={race.circuit} showStart showTurns turns={data?.turns} strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
+        <TrackOutline circuit={race.circuit} showStart showSectors strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
         {data ? (
-          <>
-            <p className="micro-label mt-3">{data.turns} turns</p>
-            <p className="mt-1 text-[13px] text-muted">Start/finish: {data.startStraight}</p>
-          </>
+          <TrackFacts data={data} />
         ) : (
-          <p className="mt-3 text-[13px] text-muted">Turn data TBD.</p>
+          <p className="mt-3 text-xs2 text-muted">Track data TBD.</p>
         )}
       </section>
 
       <section className="carbon-panel p-4" aria-label="Session times">
         <h2 className="text-xl">Session times</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted">
+        <p className="mt-1 text-xs2 leading-relaxed text-muted">
           Egypt time (Africa/Cairo) — confirmed from formula1.com when published.
         </p>
         <div className="mt-3 divide-y divide-line">
           {sessions.map((s) => (
             <div key={s.name} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-              <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">{s.name}</span>
+              <span className="min-w-0 flex-1 text-sm2 font-semibold text-ink">{s.name}</span>
               {/* Fixed-width right-aligned date/time column: every row's
                   date (and, once confirmed, the time directly under it)
                   lines up in the same column whatever the session
                   name's length. */}
               <span className="w-24 shrink-0 text-right">
-                <span className="block text-[13px] leading-snug text-muted">{fmtDay(s.date)}</span>
-                {s.time && <span className="block text-[13px] font-semibold leading-snug text-ink">{s.time}</span>}
+                <span className="block text-xs2 leading-snug text-muted">{fmtDay(s.date)}</span>
+                {s.time && <span className="block text-xs2 font-semibold leading-snug text-ink">{s.time}</span>}
               </span>
               <StatusPill tone="muted-outline">TBD</StatusPill>
             </div>
@@ -229,7 +252,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         aria-pressed={reminderOn}
         className="press tap-target btn-quiet w-full px-4"
       >
-        {reminderOn ? 'Reminder on ✓ — tap to turn off' : 'Set a reminder for this race'}
+        {reminderOn ? 'Local reminder on ✓ — tap to turn off (this device only, no notification is sent)' : 'Set a local reminder for this race (on this device only)'}
       </button>
       {isNext && (
         <button type="button" onClick={onPredict} className="press tap-target btn-primary w-full px-4">

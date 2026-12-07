@@ -2,7 +2,9 @@
 // + countdown + status pill. The next session is red-tinted with a red
 // PICK pill and a red left border; later sessions are tower rows with an
 // OPEN pill; past sessions get a green DONE pill. Tapping a row opens
-// the matching Predict mode. Session times do not exist in the 2027
+// the matching Predict mode — except a finished (DONE) row, which opens
+// Results instead: the row promises history, not a fresh pick form
+// (PROD-16). Session times do not exist in the 2027
 // data — day/date only, never invented times.
 
 import type { PredictMode, SessionInfo } from '../lib/predict'
@@ -13,11 +15,13 @@ export type SessionStatus = 'next' | 'open' | 'done'
 
 /* `now` comes from HomeTab's single countdown tick — the rows derive
    their countdowns from it instead of each owning a 1s interval. */
-export function SessionRow({ index, session, status, onPick, now }: {
+export function SessionRow({ index, session, status, onPick, onResults, now }: {
   index: number
   session: SessionInfo
   status: SessionStatus
   onPick: (mode: PredictMode) => void
+  /** Where a finished (DONE) row goes — Results, not Predict. */
+  onResults?: () => void
   now: number
 }) {
   const cd = countdownParts(session.date, now)
@@ -30,8 +34,10 @@ export function SessionRow({ index, session, status, onPick, now }: {
     <li>
       <button
         type="button"
-        onClick={() => onPick(session.mode)}
-        aria-label={`${session.name}, ${dayLabel}${countdownText ? `, starts in ${countdownText}` : ''}, ${statusText}`}
+        onClick={() => (status === 'done' ? onResults?.() : onPick(session.mode))}
+        aria-label={status === 'done'
+          ? `${session.name}, ${dayLabel}, done — view results`
+          : `${session.name}, ${dayLabel}${countdownText ? `, starts in ${countdownText}` : ''}, ${statusText}`}
         style={status === 'next' ? { borderLeftColor: 'var(--color-f1red)' } : undefined}
         className={`press tap-target tower-row flex w-full items-center gap-3 px-3 py-2 text-left ${status === 'next' ? 'row-next' : ''}`}
       >

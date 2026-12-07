@@ -2,6 +2,7 @@
 // extracted components can use them too).
 
 import { useEffect, useState } from 'react'
+import type { Race2027 } from '../data/season2027'
 
 export function fmtDate(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -68,6 +69,40 @@ export function useCountdown(targetIso: string, active = true) {
     }
   }, [active])
   return { ...countdownParts(targetIso, now), now }
+}
+
+/** A race counts as past once its race day is over (23:59:59Z).
+    ARCH-07: this lambda used to be copied 3× (App, WeekendScreen,
+    HomeScreen), each closing over a render-frozen `now` — a screen
+    left mounted past midnight kept showing yesterday's race as
+    upcoming. One shared pure helper; callers pass their own `now`
+    (screens that never tick use `useVisibleNow` below so the value
+    refreshes on return to foreground). */
+export function isRacePast(race: Race2027, now: number): boolean {
+  return new Date(`${race.date}T23:59:59Z`).getTime() < now
+}
+
+/** "Now" that refreshes when the tab returns to foreground / focus —
+    the same pattern App.tsx uses for its `today`/`visibleTick`
+    refresh, so a mounted screen's date-derived state (ARCH-07's
+    `isRacePast`, Weekend filters) never stays frozen at launch day
+    when the app sits open past midnight. No interval: it only bumps
+    on visibilitychange / focus. */
+export function useVisibleNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const refresh = () => setNow(Date.now())
+    const onVis = () => {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('focus', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  return now
 }
 
 export function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {

@@ -44,7 +44,7 @@ insert into public.races_2027 (round, gp, circuit, country, race_date, weekend_s
   (14, 'Italian Grand Prix', 'Monza', 'Italy', '2027-09-05', '2027-09-03', '2027-09-05', true, 'confirmed', null, false),
   (15, 'Spanish Grand Prix', 'Madrid', 'Spain', '2027-09-12', '2027-09-10', '2027-09-12', false, 'confirmed', null, false),
   (16, 'Azerbaijan Grand Prix', 'Baku', 'Azerbaijan', '2027-09-26', '2027-09-24', '2027-09-26', false, 'confirmed', null, false),
-  (17, 'Turkish Grand Prix', 'Istanbul', 'Türkiye', '2027-10-03', '2027-10-01', '2027-10-03', false, 'confirmed', null, false),
+  (17, 'Turkish Grand Prix', 'Istanbul', 'Türkiye', '2027-10-03', '2027-10-01', '2027-10-03', false, 'confirmed', 'Subject to FIA circuit homologation', false),
   (18, 'Singapore Grand Prix', 'Singapore', 'Singapore', '2027-10-10', '2027-10-08', '2027-10-10', false, 'confirmed', null, false),
   (19, 'United States Grand Prix', 'Austin', 'USA', '2027-10-24', '2027-10-22', '2027-10-24', false, 'confirmed', null, false),
   (20, 'Mexico City Grand Prix', 'Mexico City', 'Mexico', '2027-10-31', '2027-10-29', '2027-10-31', false, 'confirmed', null, false),

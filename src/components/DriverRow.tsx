@@ -1,6 +1,6 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { DRIVERS_2027, TEAMS_2027, TEAM_COLORS, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { OptionCheck } from './OptionCheck'
@@ -9,27 +9,29 @@ import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
 /** Driver row with a 4px team-colour rail (website: 4px left border).
     The driver number is in the team's TEXT colour (website: driver code
     in team colour — the lightened token, never a failing raw colour).
-    Team stays on one line (truncated, never wrapped) and a number note
-    renders as a compact inline pill, so every row is exactly two text
-    lines tall. */
-export function DriverRow({ driver, right }: { driver: Driver2027; right?: React.ReactNode }) {
+    Team stays on one line (truncated, never wrapped); a number note
+    renders as a pill that WRAPS (UX-09) — the full text is reachable
+    on touch, where the old truncated pill + `title` hover was not.
+    FE-09: memoized — a search keystroke re-renders the list, not
+    every row. */
+export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Driver2027; right?: React.ReactNode }) {
   return (
     <div className="relative flex min-h-12 items-center gap-3 py-2 pl-3">
       <span aria-hidden="true" className="team-rail absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: teamTextVar(driver.team) }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-semibold text-ink" title={driver.name + (driver.rookie ? ' · Rookie' : '')}>{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="truncate whitespace-nowrap text-[13px] text-muted">{driver.team}</span>
           {driver.numberNote && (
-            <span title={driver.numberNote} className="max-w-[120px] shrink-0 truncate rounded-full border border-line px-1.5 py-px text-[11px] font-semibold leading-4 text-muted">{driver.numberNote}</span>
+            <span className="min-w-0 rounded-full border border-line px-1.5 py-px text-[11px] font-semibold leading-4 break-words text-muted">{driver.numberNote}</span>
           )}
         </div>
       </div>
       {right}
     </div>
   )
-}
+})
 
 /** One row of an ordered Top 10 / Top 8 list. Flat layout (no nested
     DriverRow — the nesting duplicated the #number column and squeezed the
@@ -40,9 +42,11 @@ export function DriverRow({ driver, right }: { driver: Driver2027; right?: React
     overlap. Fixed h-14 so every row is the same height and buttons stay
     vertically centred. P1 keeps the gold numeral + subtle gold tint —
     gold is P1/winner only, and this is P1. */
-export function OrderedPickRow({ driver, position, onMove, onRemove }: {
+export function OrderedPickRow({ driver, position, isLast = false, onMove, onRemove }: {
   driver: Driver2027
   position: number
+  /** True on the list's last row — its Move-down button is disabled. */
+  isLast?: boolean
   onMove: (dir: -1 | 1) => void
   onRemove: () => void
 }) {
@@ -62,10 +66,13 @@ export function OrderedPickRow({ driver, position, onMove, onRemove }: {
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <button type="button" aria-label={`Move ${driver.name} up`} onClick={() => onMove(-1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
+        {/* A11Y-08: move buttons are disabled at the list edges (with
+            visible dimming) — pressing Move-up on P1 used to do
+            nothing with no feedback. */}
+        <button type="button" aria-label={`Move ${driver.name} up`} disabled={position === 1} onClick={() => onMove(-1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center disabled:opacity-40">
           <IconChevronUp />
         </button>
-        <button type="button" aria-label={`Move ${driver.name} down`} onClick={() => onMove(1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
+        <button type="button" aria-label={`Move ${driver.name} down`} disabled={isLast} onClick={() => onMove(1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center disabled:opacity-40">
           <IconChevronDown />
         </button>
         <button type="button" aria-label={`Remove ${driver.name}`} onClick={onRemove} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center text-danger">
@@ -89,6 +96,11 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
 }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const labelId = useId()
+  /* A11Y-06: the trigger's accessible name includes the current value
+     (label + value ids), so SRs hear e.g. "Pole position (Q3 winner)
+     #4 Lando Norris — McLaren" instead of the label alone whether a
+     driver is picked or not. */
+  const valueId = useId()
   const drivers = DRIVERS_2027.filter((d) => !exclude.includes(d.id))
   const selected = value ? driverById(value) : undefined
   /* Re-audit P2: search across the 22 drivers (name or team) — the
@@ -162,7 +174,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-labelledby={labelId}
+        aria-labelledby={`${labelId} ${valueId}`}
         onClick={openSheet}
         className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-left"
       >
@@ -173,13 +185,13 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
                 and the team gets the full trigger width on line 2, so
                 the team suffix can never be clipped off the edge,
                 however long the name is. */}
-            <span className="min-w-0 flex-1">
+            <span id={valueId} className="min-w-0 flex-1">
               <span className="block truncate text-base font-semibold leading-snug text-ink">#{selected.number} {selected.name}</span>
               <span className="block truncate text-[13px] font-semibold leading-snug text-muted">{selected.team}</span>
             </span>
           </>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
+          <span id={valueId} className="min-w-0 flex-1 truncate text-base text-muted">— No pick yet —</span>
         )}
         <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronDown /></span>
       </button>
@@ -275,7 +287,13 @@ export function AddDriversList({ remaining, full, onAdd }: {
      the slow part of picking. */
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
-  const visible = remaining.filter((d) => (teamFilter === null || d.team === teamFilter) && (q === '' || d.name.toLowerCase().includes(q) || d.team.toLowerCase().includes(q)))
+  /* FE-09: the filtered list is memoized — a keystroke re-renders
+     this list (≤22 rows, themselves memoized) instead of re-filtering
+     and re-rendering every row from scratch. */
+  const visible = useMemo(
+    () => remaining.filter((d) => (teamFilter === null || d.team === teamFilter) && (q === '' || d.name.toLowerCase().includes(q) || d.team.toLowerCase().includes(q))),
+    [remaining, teamFilter, q],
+  )
   return (
     <div>
       <div className="pt-2">
@@ -332,25 +350,4 @@ export function AddDriversList({ remaining, full, onAdd }: {
   )
 }
 
-/** Single-pick driver row (GP Predict modes): tap to select; the selected
-    row gets a red border + red tint + red check. */
-export function DriverSelectRow({ driver, selected, onSelect }: {
-  driver: Driver2027
-  selected: boolean
-  onSelect: () => void
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        aria-label={`Select ${driver.name} for this pick`}
-        className={`press flex w-full items-center gap-3 rounded-md border px-2 py-1 text-left ${selected ? 'row-selected border-f1red' : 'carbon-panel'}`}
-      >
-        <div className="min-w-0 flex-1"><DriverRow driver={driver} /></div>
-        <OptionCheck selected={selected} />
-      </button>
-    </li>
-  )
-}
+/* ARCH-11: DriverSelectRow (dead code, 0 imports) was deleted here. */

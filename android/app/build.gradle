@@ -24,17 +24,25 @@ android {
     }
     buildTypes {
         debug {
-            // Sign every debug APK with the same committed keystore
-            // (android/debug.keystore, PKCS12, standard debug credentials)
-            // so each CI build has the same signature and installs cleanly
-            // over the previous build. Without this, every fresh CI runner
-            // generates a new random debug key and Android refuses the
-            // install with "package conflicts with an existing package".
-            signingConfig signingConfigs.debug
+            // Debug builds use the committed debug keystore ONLY while
+            // android/debug.keystore still exists (SEC-02: that keystore
+            // is public and must be removed from the repo + history).
+            // Once it is gone, Gradle falls back to its auto-generated
+            // debug key and this block is a no-op.
+            if (file('../debug.keystore').exists()) {
+                signingConfig signingConfigs.debug
+            }
         }
         release {
-            minifyEnabled false
+            // Release builds are signed with the release keystore, whose
+            // credentials live ONLY in CI secrets (SEC-02) — never in
+            // this file or the repo. A checkout without the env vars
+            // below still configures; the build just stays unsigned.
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (signingConfigs.findByName('release')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     signingConfigs {
@@ -44,6 +52,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
             storeType 'PKCS12'
+        }
+        // Release signing from environment variables (CI secrets):
+        //   STORE_FILE      path to the release keystore file
+        //   STORE_PASSWORD  keystore password
+        //   KEY_ALIAS       key alias
+        //   KEY_PASSWORD    key password
+        // The config only exists when STORE_FILE is set, so a checkout
+        // without secrets still configures (unsigned release).
+        if (System.getenv('STORE_FILE')) {
+            release {
+                storeFile file(System.getenv('STORE_FILE'))
+                storePassword System.getenv('STORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
         }
     }
 }

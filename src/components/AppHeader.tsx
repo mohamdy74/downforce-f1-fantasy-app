@@ -100,7 +100,12 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
       <div className="flex items-center gap-2 px-3 pb-3 pt-3">
-        <img src="icon.png" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-md border border-line bg-surface-raised object-cover" />
+        {/* FE-05: the 303-byte icon.svg (same artwork as icon.png, verified
+            visually — dark rounded square, white/red D, gold bar) replaces
+            the 758 KB icon.png for the 36 px header logo. icon.png stays
+            on disk (STALE local copy — never push it) and ProfileTab still
+            uses it; this header is the one fetched on first load. */}
+        <img src="icon.svg" alt="Downforce logo — black D with red speed lines" className="h-9 w-9 shrink-0 rounded-md border border-line bg-surface-raised object-cover" />
         {/* Re-audit: the wordmark was an <h1> on every screen while
             Predict/Weekend render their own <h1> — one <h1> per
             screen, so the brand mark is a <p> with the same style. */}

@@ -1,6 +1,6 @@
 -- Downforce F1 Fantasy — 2027 Supabase schema (Postgres)
 -- Run in the Supabase SQL Editor AFTER creating the project (see docs/SUPABASE.md).
--- Owner account: mohamdy008@gmail.com. No live project exists yet.
+-- Owner account: mohamdy008@gmail.com.
 -- This is a fresh schema for the new app, modelled on the website's
 -- approach (server-side scoring, DB-enforced locks). It is NOT copied
 -- from the website repo — the website's Drizzle schema file was blank
@@ -38,8 +38,9 @@ create table if not exists public.races_2027 (
   middle_east_contingency boolean not null default false,
   -- Lock deadline: picks for this race must be in BEFORE this instant.
   -- Set per race from the session schedule once known; until then NULL
-  -- means "not yet scheduled" and the trigger below must be given a value
-  -- before predictions open. Never rely on the UI countdown alone.
+  -- means "not yet scheduled". Never rely on the UI countdown alone.
+  -- (Runbook: steward sets lock_at before predictions open — see
+  -- supabase/migrations/20261204_backend_hardening.sql header.)
   lock_at timestamptz
 );
 

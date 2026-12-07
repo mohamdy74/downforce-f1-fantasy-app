@@ -10,7 +10,7 @@
 // Predict). Opens from the header menu, never from the bottom nav; the
 // back button returns to the previous screen.
 
-import { SCORING_BONUSES, SCORING_TOP10 } from '../lib/scoring'
+import { MAX_GP_POINTS, MAX_SPRINT_POINTS, MAX_SPRINT_WEEKEND_POINTS, NO_TOP10_PENALTY, PERFECT_TOP10_POINTS, PERFECT_WEEKEND_POINTS, SCORING_BONUSES, SCORING_SPRINT, SCORING_TOP10 } from '../lib/scoring'
 import { SectionHead } from './ui'
 import { ScreenTitle } from './ScreenTitle'
 import { IconChevronLeft } from './icons'
@@ -79,7 +79,10 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
 
       <RulesCard title="Max points per weekend">
         <p className="text-[15px] leading-relaxed text-muted">
-          30 from a perfect top 10, 3 for pole, 3 for fastest lap, 1 for a DNF and 15 for a perfect weekend — 52 in total.
+          30 from a perfect top 10, 3 for pole, 3 for fastest lap, 1 for a DNF and 15 for a perfect weekend — {MAX_GP_POINTS} in total. The +{PERFECT_WEEKEND_POINTS} perfect-weekend bonus replaces the +{PERFECT_TOP10_POINTS} perfect-Top-10 bonus — they never stack. Not submitting the Top 10 costs −{NO_TOP10_PENALTY}.
+        </p>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted">
+          On a sprint weekend the maximum is {MAX_SPRINT_WEEKEND_POINTS} ({MAX_GP_POINTS} + {MAX_SPRINT_POINTS} sprint points).
         </p>
       </RulesCard>
 
@@ -91,11 +94,9 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
 
       <RulesCard title="Sprint points">
         <div className="divide-y divide-line">
-          <PointsRow label="Exact position in the sprint top 8" pts="+1 each" />
-          <PointsRow label="Sprint pole position" pts="+1" />
-          <PointsRow label="Any other position" pts="0" />
-          <PointsRow label="Maximum per sprint" pts="9" />
-          <PointsRow label="No sprint picks submitted" pts="0 (no penalty)" />
+          {SCORING_SPRINT.map((row) => (
+            <PointsRow key={row.rules} label={row.rules} pts={row.pts} />
+          ))}
         </div>
       </RulesCard>
 

@@ -39,8 +39,16 @@ Perfect bonuses:
 | All 10 Top-10 positions exactly right | **+10** |
 | Perfect Top 10 **and** pole **and** fastest lap **and** DNF all correct | **+15** (instead of +10, not in addition) |
 
+**Stacking rule (user decision 2026-12-04):** the +10 BECOMES +15 when
+everything is correct. The two bonuses are never added together
+(never +25). A perfect Top 10 with any bonus wrong still earns +10.
+Enforced in the client display by `perfectBonus()` in
+`src/lib/scoring.ts`; the server scorer must apply the same rule.
+
 Maximum GP score (before sprint): Top 10 exact = 10 × 3 = 30, + pole 3,
 + fastest lap 3, + DNF 1, + perfect weekend 15 = **52 points**.
+
+Maximum on a sprint weekend: **61 points** (52 GP + 9 sprint).
 
 ## No submission / incomplete prediction
 

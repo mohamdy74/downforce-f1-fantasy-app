@@ -4,15 +4,19 @@
 // source of truth. Saving from either screen updates both via the
 // picks-changed event the store fires after every successful save.
 
-import { useEffect, useState } from 'react'
-import { PICKS_CHANGED_EVENT, store, type GpPick, type SprintPick } from './store'
+import { useEffect, useRef, useState } from 'react'
+import { PICKS_CHANGED_EVENT, store, type GpPick, type ScanPicks, type SprintPick } from './store'
 import { DNF_EXCLUDED } from './predict'
 
-export function usePolePick(round: number) {
-  const [pole, setPole] = useState<string | null>(() => store.gpPick(round)?.pole ?? null)
-  const [sprintPole, setSprintPole] = useState<string | null>(() => store.sprintPick(round)?.pole ?? null)
-  const [savedGpPick, setSavedGpPick] = useState<GpPick | null>(() => store.gpPick(round))
-  const [savedSprintPick, setSavedSprintPick] = useState<SprintPick | null>(() => store.sprintPick(round))
+/* ARCH-03: the hook takes the current round's pick when the caller
+   already read it (PredictScreen's one scanPicks walk) instead of
+   re-reading the store 4× in its initializers. Without `initial` it
+   still reads the store itself, so standalone callers keep working. */
+export function usePolePick(round: number, initial?: Pick<ScanPicks, 'gp' | 'sp'>) {
+  const [pole, setPole] = useState<string | null>(() => initial?.gp?.pole ?? store.gpPick(round)?.pole ?? null)
+  const [sprintPole, setSprintPole] = useState<string | null>(() => initial?.sp?.pole ?? store.sprintPick(round)?.pole ?? null)
+  const [savedGpPick, setSavedGpPick] = useState<GpPick | null>(() => initial?.gp ?? store.gpPick(round))
+  const [savedSprintPick, setSavedSprintPick] = useState<SprintPick | null>(() => initial?.sp ?? store.sprintPick(round))
 
   const poleSaved = savedGpPick?.pole ?? null
   const poleDirty = poleSaved !== pole
@@ -36,8 +40,16 @@ export function usePolePick(round: number) {
   }, [round, poleSaved, sprintPoleSaved])
 
   /* The round only changes when the season advances — a draft belongs
-     to the old round, so re-read from the store. */
+     to the old round, so re-read from the store. The first run is
+     skipped: the initializers above already read this round's pick
+     (from `initial` or the store), so re-reading on mount would
+     repeat the ARCH-03 parse storm for the same values. */
+  const firstRoundEffectRef = useRef(true)
   useEffect(() => {
+    if (firstRoundEffectRef.current) {
+      firstRoundEffectRef.current = false
+      return
+    }
     const gp = store.gpPick(round)
     const sp = store.sprintPick(round)
     setSavedGpPick(gp)
