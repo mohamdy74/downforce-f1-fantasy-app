@@ -30,6 +30,15 @@
   },
   "name": "downforce-f1-fantasy",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohamdy74/downforce-f1-fantasy-app.git"
+  },
+  "homepage": "https://github.com/mohamdy74/downforce-f1-fantasy-app#readme",
+  "bugs": {
+    "url": "https://github.com/mohamdy74/downforce-f1-fantasy-app/issues"
+  },
   "scripts": {
     "build": "tsc -b && vite build",
     "cap:open": "npx cap open android",
