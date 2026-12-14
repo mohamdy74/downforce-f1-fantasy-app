@@ -19,7 +19,6 @@
 import { useState } from 'react'
 import { RACES_2027, type LeaguePlayer } from '../data/season2027'
 import { loadLeagueMembers, loadLeaguePlayers } from '../lib/league'
-import { ScreenTitle } from '../components/ScreenTitle'
 import { PlayerPicker } from '../components/PlayerPicker'
 import { InviteCard } from '../components/InviteCard'
 
@@ -60,15 +59,21 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
   const leagueEmpty = names.length === 0
   return (
     <div className="space-y-4">
-      <ScreenTitle>1v1</ScreenTitle>
       {leagueEmpty ? (
         <div className="space-y-4">
           <section className="carbon-panel empty-state p-6 text-center">
-            <p className="empty-state-title">Pick an opponent from your league</p>
+            <p className="empty-state-title">Your first duel starts here</p>
             <p className="empty-state-copy">
               There is nobody in your league yet, so there is nobody to race against. Invite
               friends and the duel unlocks as soon as they join.
             </p>
+          </section>
+          <section className="carbon-panel p-4" aria-hidden="true">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
+              <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-ink">YOU</p><p className="text-2xs text-muted">— pts</p></div>
+              <span className="display text-xl font-black italic text-f1red-text">VS</span>
+              <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-muted">?</p><p className="text-2xs text-muted">rival</p></div>
+            </div>
           </section>
           <InviteCard identityKey={userKey} />
         </div>

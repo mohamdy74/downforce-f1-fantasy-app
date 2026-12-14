@@ -10,7 +10,6 @@
 import { useState } from 'react'
 import { DRIVERS_2027 } from '../data/season2027'
 import { loadLeaguePlayers } from '../lib/league'
-import { ScreenTitle } from '../components/ScreenTitle'
 import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { DriverRow } from '../components/DriverRow'
@@ -40,7 +39,6 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
 
   return (
     <div className="space-y-4">
-      <ScreenTitle>Standings</ScreenTitle>
       <FilterChips
         options={[
           { id: 'league' as const, label: 'League' },
@@ -62,6 +60,14 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
                   Nobody has joined your league, so there are no standings to show. Invite friends
                   and the leaderboard fills up as soon as they join.
                 </p>
+              </section>
+              <section className="carbon-panel p-4" aria-hidden="true">
+                <p className="micro-label">Podium preview</p>
+                <div className="mt-3 grid grid-cols-3 items-end gap-2 text-center">
+                  <div className="rounded-md bg-surface-raised px-2 py-3"><p className="num text-lg font-bold text-muted">P2</p><p className="text-2xs text-muted">— pts</p></div>
+                  <div className="rounded-md bg-surface-raised px-2 py-5"><p className="num text-xl font-bold text-gold-text">P1</p><p className="text-2xs text-muted">— pts</p></div>
+                  <div className="rounded-md bg-surface-raised px-2 py-2"><p className="num text-lg font-bold text-muted">P3</p><p className="text-2xs text-muted">— pts</p></div>
+                </div>
               </section>
               <InviteCard identityKey={userKey} />
             </div>

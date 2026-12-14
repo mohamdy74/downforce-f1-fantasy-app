@@ -11,7 +11,6 @@ import { useCountdown, isRacePast } from '../lib/utils'
 import { sessionsFor, weekendChecklist, type PredictMode } from '../lib/predict'
 import { maxPointsForWeekend } from '../lib/scoring'
 import { PICKS_CHANGED_EVENT, store } from '../lib/store'
-import { ScreenTitle } from '../components/ScreenTitle'
 import { SessionRow } from '../components/SessionRow'
 import { trackOutlinePath, trackOutlineViewBox } from '../components/TrackOutline'
 import { IconCheck } from '../components/icons'
@@ -110,7 +109,6 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
   const hot = !countdown.done && countdown.d === 0 && countdown.h < 2
   return (
     <div className="space-y-4">
-      <ScreenTitle>Home</ScreenTitle>
       <div>
         <p className="eyebrow">{kicker}</p>
         <section className="race-hero mt-2" aria-labelledby="next-gp-heading">
@@ -194,6 +192,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
             <ChecklistRow label="Top 10" done={checklist.top10Count === 10} value={`${checklist.top10Count} / 10`} />
             <ChecklistRow label="Pole" done={checklist.poleCode !== null} value={checklist.poleCode ?? '—'} />
             <ChecklistRow label="Fastest lap" done={checklist.flCode !== null} value={checklist.flCode ?? '—'} />
+            <ChecklistRow label="DNF" done={checklist.dnfCode !== null} value={checklist.dnfCode ?? '—'} />
           </ul>
         </section>
       )}

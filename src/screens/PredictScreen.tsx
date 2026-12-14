@@ -19,6 +19,7 @@
 // times do not exist in the 2027 data — lock rules are stated as
 // rules ("when qualifying starts"), never invented times.
 
+import { ScreenTitle } from '../components/ScreenTitle'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DRIVERS_2027, driverById, type Race2027 } from '../data/season2027'
 import { store, type GpPick, type SprintPick } from '../lib/store'
@@ -28,7 +29,6 @@ import { DNF_EXCLUDED, saveBarMessage } from '../lib/predict'
 import { smoothScrollBehavior } from '../lib/motion'
 import { usePolePick } from '../lib/usePolePick'
 import { move } from '../lib/utils'
-import { ScreenTitle } from '../components/ScreenTitle'
 import { AddDriversList, OrderedPickRow, PickSelect } from '../components/DriverRow'
 import { PoleSaveButton } from '../components/PoleSaveButton'
 import { TrackStatus } from '../components/TrackStatus'
@@ -388,10 +388,8 @@ export function PredictScreen({ race, target, onTargetHandled }: {
   }
 
   return (
-    <div className="space-y-4 pb-20">
-      <ScreenTitle>Predict</ScreenTitle>
+    <div className="space-y-3 pb-44">
       {/* PDF takeaway #5: one line — the whole job, no banner needed. */}
-      <p className="-mt-2 text-sm text-muted">Top 10, pole, fastest lap and your DNF call.</p>
 
       {/* Re-audit P2: the tabs were 44px (min-h-11), below the Android
           48dp ideal; min-h-12 matches the skeleton's h-12. */}
@@ -403,7 +401,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
               type="button"
               aria-pressed={sprintTab === t}
               onClick={handleSprintTab(t)}
-              className={`press min-h-12 touch-manipulation rounded-md border px-1 font-numbers text-2xs font-bold uppercase tracking-wider ${sprintTab === t ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
+              className={`press min-h-12 touch-manipulation rounded-md border px-1 font-numbers text-2xs font-bold uppercase tracking-wider ${sprintTab === t ? 'border-f1red bg-f1red/25 text-f1red-text' : 'border-line text-muted'}`}
             >
               {t === 'race' ? 'Grand Prix' : 'Sprint'}
             </button>
@@ -419,7 +417,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
         {/* A11Y-02: this was a second <h1> — ScreenTitle is already the
             screen's one h1 ("Predict"), so the race name is an h2
             with the same styling. */}
-        <h2 className="mt-1 text-3xl">{race.gp}</h2>
+        <h2 className="mt-1 text-2xl">{race.gp}</h2>
         <p className="text-sm text-muted">
           {race.circuit}
           {race.country ? ` · ${race.country}` : ''}
@@ -431,7 +429,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           one-liner below states the rule in plain language (second
           PDF). This replaces the old lock line; the same words are
           not repeated anywhere else on the screen. */}
-      <div className="carbon-panel grid grid-cols-3 gap-2 p-3" role="group" aria-label="Lock times">
+      <div className="carbon-panel grid grid-cols-3 gap-2 p-2" role="group" aria-label="Lock times">
         {lockCells(race, activeTab).map((c) => (
           <div key={c.label} className="min-w-0">
             <p className="micro-label">{c.label}</p>
@@ -440,11 +438,6 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           </div>
         ))}
       </div>
-      <p className="text-xs2 leading-relaxed text-muted">
-        {activeTab === 'race'
-          ? 'Pole locks at qualifying · Top 10 and bonuses lock at race start.'
-          : 'Sprint pole locks at sprint qualifying · Top 8 picks lock at sprint start.'}
-      </p>
 
       {tabLocked && (
         <p role="status" className="rounded-md border border-f1red/40 bg-f1red/10 px-3 py-2 text-sm font-semibold text-f1red-text">
@@ -684,10 +677,10 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             : activeTab === 'race'
               ? gpComplete ? 'Save draft on this device'
                 : canSaveGp ? 'Save draft on this device'
-                : 'Pick a pole to save'
+                : 'Make a pick to save'
               : sprintComplete ? 'Save draft on this device'
                 : canSaveSprint ? 'Save draft on this device'
-                : 'Pick a sprint pole to save'}
+                : 'Make a pick to save'}
         </button>
         {/* Explain the disabled button inline: any pick can be saved.
             No −15 here — it lives in Rules only. */}

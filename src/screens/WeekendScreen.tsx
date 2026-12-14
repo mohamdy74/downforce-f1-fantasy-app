@@ -18,7 +18,6 @@ import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { reminderStatus, toggleReminder } from '../lib/notifications'
 import { isRacePast, fmtDate, fmtDay, useVisibleNow } from '../lib/utils'
 import { weekendDays } from '../lib/predict'
-import { ScreenTitle } from '../components/ScreenTitle'
 import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { RoundCard } from '../components/RoundCard'
@@ -130,7 +129,6 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
 
   return (
     <div className="space-y-4">
-      <ScreenTitle>Weekend</ScreenTitle>
       <FilterChips
         options={[
           { id: 'upcoming' as const, label: 'Upcoming' },
@@ -141,10 +139,9 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
         onChange={setFilter}
         ariaLabel="Weekend filter"
       />
-      <p className="micro-label">Weekend · 2027</p>
       {hintVisible && (
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted">Tap a race for its track, turns and session times. Tap the bell to set a reminder on this device — it notifies you 1 hour before the race once the session time is confirmed.</p>
+          <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted">Tap a race for track and session times. Bell = reminder 1h before, once times are confirmed.</p>
           <button type="button" onClick={dismissHint} aria-label="Dismiss hint" className="press hit-48 flex h-9 w-9 shrink-0 items-center justify-center text-muted">
             <IconX />
           </button>

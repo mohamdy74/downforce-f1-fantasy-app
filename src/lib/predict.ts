@@ -87,6 +87,7 @@ export interface WeekendPick {
   top10: string[]
   pole: string | null
   fastestLap: string | null
+  dnf?: string | null
 }
 
 export interface WeekendChecklist {
@@ -95,13 +96,14 @@ export interface WeekendChecklist {
   poleCode: string | null
   /** 3-letter code of the saved fastest-lap driver, or null. */
   flCode: string | null
+  dnfCode: string | null
 }
 
 /** "Your weekend" checklist (PDF takeaway #4): derived from the SAVED
     pick only — a draft on screen does not count. A stale driver id
     (no longer in the data) counts as no pick, never a crash. */
 export function weekendChecklist(pick: WeekendPick | null): WeekendChecklist {
-  if (!pick) return { top10Count: 0, poleCode: null, flCode: null }
+  if (!pick) return { top10Count: 0, poleCode: null, flCode: null, dnfCode: null }
   const codeOf = (id: string | null): string | null => {
     if (!id) return null
     const d = driverById(id)
@@ -111,5 +113,6 @@ export function weekendChecklist(pick: WeekendPick | null): WeekendChecklist {
     top10Count: pick.top10.length,
     poleCode: codeOf(pick.pole),
     flCode: codeOf(pick.fastestLap),
+    dnfCode: codeOf(pick.dnf ?? null),
   }
 }

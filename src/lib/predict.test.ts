@@ -64,18 +64,18 @@ describe('weekendChecklist (Paddock "Your weekend")', () => {
   }
 
   it('derives count + codes from the saved pick', () => {
-    expect(weekendChecklist(fullPick)).toEqual({ top10Count: 10, poleCode: 'VER', flCode: 'NOR' })
+    expect(weekendChecklist(fullPick)).toEqual({ top10Count: 10, poleCode: 'VER', flCode: 'NOR', dnfCode: null })
   })
 
   it('no saved pick → all empty', () => {
-    expect(weekendChecklist(null)).toEqual({ top10Count: 0, poleCode: null, flCode: null })
+    expect(weekendChecklist(null)).toEqual({ top10Count: 0, poleCode: null, flCode: null, dnfCode: null })
   })
 
   it('partial pick: count + pole only', () => {
     expect(weekendChecklist({ top10: ['verstappen', 'norris'], pole: 'verstappen', fastestLap: null })).toEqual({
       top10Count: 2,
       poleCode: 'VER',
-      flCode: null,
+      flCode: null, dnfCode: null,
     })
   })
 
@@ -83,7 +83,7 @@ describe('weekendChecklist (Paddock "Your weekend")', () => {
     expect(weekendChecklist({ top10: [], pole: 'no-such-driver', fastestLap: 'no-such-driver' })).toEqual({
       top10Count: 0,
       poleCode: null,
-      flCode: null,
+      flCode: null, dnfCode: null,
     })
   })
 })
