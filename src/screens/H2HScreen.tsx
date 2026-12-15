@@ -75,6 +75,10 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
               <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-muted">?</p><p className="text-2xs text-muted">rival</p></div>
             </div>
           </section>
+          <section className="carbon-panel p-4">
+            <p className="micro-label">How a duel scores</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Every round, your prediction points face your rival's. Most points wins the round — wins, total points and best round decide the duel.</p>
+          </section>
           <InviteCard identityKey={userKey} />
         </div>
       ) : (

@@ -110,9 +110,9 @@ export function weekendChecklist(pick: WeekendPick | null): WeekendChecklist {
     return d ? driverCode(d) : null
   }
   return {
-    top10Count: pick.top10.length,
+    top10Count: new Set(pick.top10.filter((id) => driverById(id))).size,
     poleCode: codeOf(pick.pole),
     flCode: codeOf(pick.fastestLap),
-    dnfCode: codeOf(pick.dnf ?? null),
+    dnfCode: pick.dnf && DNF_EXCLUDED.includes(pick.dnf) ? null : codeOf(pick.dnf ?? null),
   }
 }

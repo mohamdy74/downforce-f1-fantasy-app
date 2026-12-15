@@ -151,7 +151,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
                   <div className="count-box"><b>{pad(countdown.d)}</b><span>Days</span></div>
                   <div className="count-box"><b>{pad(countdown.h)}</b><span>Hrs</span></div>
                   <div className="count-box"><b>{pad(countdown.m)}</b><span>Min</span></div>
-                  <div className="count-box"><b>{pad(countdown.s)}</b><span>Sec</span></div>
+                  {countdown.d <= 7 && <div className="count-box"><b>{pad(countdown.s)}</b><span>Sec</span></div>}
                 </>
               )}
             </div>

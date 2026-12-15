@@ -57,6 +57,15 @@ const ResultsScreen = lazy(() => import('./screens/ResultsScreen').then((m) => (
 const ProfileTab = lazy(() => import('./screens/ProfileTab').then((m) => ({ default: m.ProfileTab })))
 const RulesScreen = lazy(() => import('./components/RulesScreen').then((m) => ({ default: m.RulesScreen })))
 
+/* Perf hillclimb: prefetch the two most-visited lazy screens when the
+   browser is idle, so the first tab switch never waits on a chunk. */
+if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+  window.requestIdleCallback(() => {
+    void import('./screens/PredictScreen').catch(() => {})
+    void import('./screens/WeekendScreen').catch(() => {})
+  }, { timeout: 3000 })
+}
+
 /* Each lazy screen has its own designed skeleton (components/Skeleton)
    as the Suspense fallback — a tab never shows a blank page or a bare
    "Loading…" line while its chunk loads. */
@@ -419,7 +428,7 @@ export default function App() {
       // now instead of leaking a listener into a dead mount.
       if (cleanedUp) void h.remove()
       else handle = h
-    })
+    }).catch(() => {})
     // If the user closes the Google tab themselves (back button / swipe),
     // the sign-in simply ends — clear the spinner, no error banner.
     let browserHandle: PluginListenerHandle | undefined
@@ -428,7 +437,7 @@ export default function App() {
     }).then((h) => {
       if (cleanedUp) void h.remove()
       else browserHandle = h
-    })
+    }).catch(() => {})
     return () => {
       mounted = false
       cleanedUp = true
@@ -493,7 +502,7 @@ export default function App() {
     }).then((h) => {
       if (cleanedUp) void h.remove()
       else handle = h
-    })
+    }).catch(() => {})
     return () => {
       cleanedUp = true
       void handle?.remove()
@@ -591,8 +600,8 @@ export default function App() {
      the app is back online. The local session is still cleared
      regardless (local-first, as before). */
   const handleSignOut = useCallback(async () => {
-    const client = await getSupabase()
-    if (!client) return
+    const client = await getSupabase().catch(() => null)
+    if (!client) { setSession(null); return }
     const userId = session?.user.id
     const accessToken = session?.access_token
     let failed = false

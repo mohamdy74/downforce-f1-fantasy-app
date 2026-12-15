@@ -40,11 +40,12 @@ export interface ScanPicks {
 const isStringOrNull = (v: unknown): v is string | null => v === null || typeof v === 'string'
 const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'string')
+const isUniqueBounded = (v: string[], max: number) => v.length <= max && new Set(v).size === v.length
 const isGpPick = (v: unknown): v is GpPick => {
   if (typeof v !== 'object' || v === null) return false
   const p = v as GpPick
   return (
-    isStringArray(p.top10) &&
+    isStringArray(p.top10) && isUniqueBounded(p.top10, 10) &&
     isStringOrNull(p.pole) &&
     isStringOrNull(p.fastestLap) &&
     isStringOrNull(p.dnf) &&
@@ -54,7 +55,7 @@ const isGpPick = (v: unknown): v is GpPick => {
 const isSprintPick = (v: unknown): v is SprintPick => {
   if (typeof v !== 'object' || v === null) return false
   const p = v as SprintPick
-  return isStringArray(p.top8) && isStringOrNull(p.pole) && typeof p.savedAt === 'string'
+  return isStringArray(p.top8) && isUniqueBounded(p.top8, 8) && isStringOrNull(p.pole) && typeof p.savedAt === 'string'
 }
 const isStringArrayValue = (v: unknown): v is string[] => isStringArray(v)
 

@@ -37,7 +37,9 @@ export const NO_TOP10_PENALTY = 15
 export const MAX_GP_POINTS =
   10 * TOP10_EXACT_POINTS + POLE_POINTS + FASTEST_LAP_POINTS + DNF_POINTS + PERFECT_WEEKEND_POINTS
 /** Maximum sprint score: 8 exact × 1 + sprint pole 1. */
-export const MAX_SPRINT_POINTS = 9
+export const SPRINT_EXACT_POINTS = 1
+export const SPRINT_POLE_POINTS = 1
+export const MAX_SPRINT_POINTS = 8 * SPRINT_EXACT_POINTS + SPRINT_POLE_POINTS
 /** Maximum on a sprint weekend: GP max + sprint max. */
 export const MAX_SPRINT_WEEKEND_POINTS = MAX_GP_POINTS + MAX_SPRINT_POINTS
 
@@ -85,8 +87,8 @@ export const SCORING_BONUSES: ScoringRow[] = [
 
 /** Sprint scoring rows (previously hardcoded in RulesScreen). */
 export const SCORING_SPRINT: ScoringRow[] = [
-  { home: 'Exact sprint position', rules: 'Exact position in the sprint top 8', pts: '+1 each' },
-  { home: 'Sprint pole', rules: 'Sprint pole position', pts: '+1' },
+  { home: 'Exact sprint position', rules: 'Exact position in the sprint top 8', pts: `+${SPRINT_EXACT_POINTS} each` },
+  { home: 'Sprint pole', rules: 'Sprint pole position', pts: `+${SPRINT_POLE_POINTS}` },
   { home: 'Any other position', rules: 'Any other position', pts: '0' },
   { home: 'Maximum per sprint', rules: 'Maximum per sprint', pts: `${MAX_SPRINT_POINTS}` },
   { home: 'No sprint picks', rules: 'No sprint picks submitted', pts: '0 (no penalty)' },

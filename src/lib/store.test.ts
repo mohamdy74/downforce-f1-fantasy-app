@@ -212,7 +212,7 @@ describe('store scanPicks (ARCH-03) + excluded-DNF refusal (PROD-05)', () => {
   it('saveGpPick refuses an excluded-team DNF and leaves storage untouched (PROD-05)', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2027-03-10T12:00:00Z'))
-    expect(DNF_EXCLUDED.length).toBeGreaterThan(0)
+    expect(DNF_EXCLUDED.length).toBe(4)
     expect(store.saveGpPick(1, { ...validGp, dnf: DNF_EXCLUDED[0]! })).toBe(false)
     expect(raw.has('downforce:gp:1')).toBe(false)
   })

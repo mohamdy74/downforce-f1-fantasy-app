@@ -764,3 +764,6 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
   letter-spacing: 0.08em;
 }
 .invite-note { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+
+/* Perf hillclimb: skip rendering off-screen cards in long lists. */
+.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 120px; }

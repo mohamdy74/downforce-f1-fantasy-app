@@ -29,7 +29,7 @@ export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, re
   onOpen: (race: Race2027) => void
 }) {
   return (
-    <article className={`carbon-panel flex min-h-16 items-center gap-3 p-3 ${isNext ? 'border-f1red' : ''}`}>
+    <article className={`cv-auto carbon-panel flex min-h-16 items-center gap-3 p-3 ${isNext ? 'border-f1red' : ''}`}>
       <button
         type="button"
         onClick={() => onOpen(race)}
@@ -46,7 +46,7 @@ export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, re
             <span className="text-xs2 text-muted">{fmtDay(race.date)}</span>
             {race.sprint && <StatusPill tone="red-outline">SPRINT</StatusPill>}
             {isCompleted && <StatusPill tone="green">COMPLETED</StatusPill>}
-            {isNext && <StatusPill tone="red-outline">NEXT</StatusPill>}
+            {isNext && <StatusPill tone="red">NEXT</StatusPill>}
           </div>
         </div>
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md bg-surface-raised" aria-hidden="true">

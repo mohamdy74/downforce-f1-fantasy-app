@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { RACES_2027 } from '../data/season2027'
 import { addDaysIso } from './utils'
-import { saveBarMessage, sessionsFor, weekendChecklist, weekendDays } from './predict'
+import { saveBarMessage, sessionsFor, weekendChecklist, weekendDays, DNF_EXCLUDED } from './predict'
 
 describe('weekendDays', () => {
   it('derives Fri/Sat/Sun from the race weekend', () => {
@@ -77,6 +77,13 @@ describe('weekendChecklist (Paddock "Your weekend")', () => {
       poleCode: 'VER',
       flCode: null, dnfCode: null,
     })
+  })
+
+  it('excluded-team DNF counts as no pick; duplicates do not inflate count', () => {
+    const r = weekendChecklist({ top10: ['verstappen', 'verstappen', 'no-such'], pole: null, fastestLap: null, dnf: DNF_EXCLUDED[0]! })
+    expect(r.top10Count).toBe(1)
+    expect(r.dnfCode).toBeNull()
+    expect(DNF_EXCLUDED.length).toBe(4)
   })
 
   it('a stale driver id counts as no pick, never a crash', () => {

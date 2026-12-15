@@ -57,8 +57,7 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
               <section className="carbon-panel empty-state p-6 text-center">
                 <p className="empty-state-title">No league yet</p>
                 <p className="empty-state-copy">
-                  Nobody has joined your league, so there are no standings to show. Invite friends
-                  and the leaderboard fills up as soon as they join.
+                  Your league table appears here once friends join.
                 </p>
               </section>
               <section className="carbon-panel p-4" aria-hidden="true">

@@ -247,7 +247,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {race.sprint && <StatusPill tone="red-outline">SPRINT</StatusPill>}
           {isCompleted && <StatusPill tone="green">COMPLETED</StatusPill>}
-          {isNext && <StatusPill tone="red-outline">NEXT</StatusPill>}
+          {isNext && <StatusPill tone="red">NEXT</StatusPill>}
         </div>
       </div>
 
