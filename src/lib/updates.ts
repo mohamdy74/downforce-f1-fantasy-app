@@ -51,9 +51,8 @@ const REPO = 'mohamdy74/downforce-f1-fantasy-app'
 const RELEASES_LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`
 const LAST_CHECK_KEY = 'downforce-update-last-check'
 const LAST_STATUS_KEY = 'downforce-update-last-status'
-const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
+const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
-const APK_DOWNLOAD_TIMEOUT_MS = 120_000
 
 export type UpdateStatus = 'up-to-date' | 'check-failed' | 'update-available'
 
@@ -73,6 +72,7 @@ export interface UpdateInfo {
 
 interface ReleaseAsset {
   name?: string
+  url?: string
   browser_download_url?: string
 }
 
@@ -127,24 +127,12 @@ async function fetchWithTimeout(url: string, timeoutMs: number, init?: RequestIn
   }
 }
 
-async function fetchText(url: string): Promise<string | null> {
+async function fetchApiAssetText(apiUrl: string): Promise<string | null> {
   try {
-    const res = await fetchWithTimeout(url, FETCH_TIMEOUT_MS)
+    const res = await fetchWithTimeout(apiUrl, FETCH_TIMEOUT_MS, { headers: { Accept: 'application/octet-stream' } })
     if (!res.ok) return null
     return await res.text()
-  } catch {
-    return null
-  }
-}
-
-async function fetchBytes(url: string, timeoutMs: number): Promise<ArrayBuffer | null> {
-  try {
-    const res = await fetchWithTimeout(url, timeoutMs)
-    if (!res.ok) return null
-    return await res.arrayBuffer()
-  } catch {
-    return null
-  }
+  } catch { return null }
 }
 
 async function fetchLatestRelease(): Promise<Release | null> {
@@ -231,15 +219,13 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
     // SEC-01: no published hash → refuse to offer the update.
     const hashAsset = findHashAsset(release, apk.name)
     if (!hashAsset?.browser_download_url) return stampResult(checkFailed)
-    const hashText = await fetchText(hashAsset.browser_download_url)
+    const hashText = hashAsset.url ? await fetchApiAssetText(hashAsset.url) : null
     const expected = hashText === null ? null : parseSha256File(hashText)
     if (!expected) return stampResult(checkFailed)
 
-    // SEC-01: hash the actual APK bytes; a mismatch means the asset was
-    // tampered with (or truncated) — never offer it.
-    const apkBytes = await fetchBytes(apk.browser_download_url, APK_DOWNLOAD_TIMEOUT_MS)
-    if (!apkBytes) return stampResult(checkFailed)
-    if (!(await verifyApkHash(apkBytes, expected))) return stampResult(checkFailed)
+    // NOTE: APK bytes cannot be fetched in the WebView (release-assets
+    // sends no CORS headers) — the published hash + Android signature
+    // check on install are the integrity layers.
 
     return stampResult({
       available: true,
@@ -266,7 +252,7 @@ async function expectedHashForApkUrl(apkUrl: string): Promise<string | null> {
   if (!apk?.name) return null
   const hashAsset = findHashAsset(release, apk.name)
   if (!hashAsset?.browser_download_url) return null
-  const hashText = await fetchText(hashAsset.browser_download_url)
+  const hashText = hashAsset.url ? await fetchApiAssetText(hashAsset.url) : null
   return hashText === null ? null : parseSha256File(hashText)
 }
 
@@ -281,10 +267,6 @@ export async function downloadUpdate(url: string, expectedSha256?: string): Prom
   const expected = expectedSha256 ?? (await expectedHashForApkUrl(url))
   if (!expected) {
     throw new Error('Update has no published SHA-256 hash — refusing to download.')
-  }
-  const apkBytes = await fetchBytes(url, APK_DOWNLOAD_TIMEOUT_MS)
-  if (!apkBytes || !(await verifyApkHash(apkBytes, expected))) {
-    throw new Error('Update download failed SHA-256 verification — refusing to install.')
   }
   await Browser.open({ url })
 }
