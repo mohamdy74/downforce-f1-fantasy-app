@@ -29,19 +29,19 @@ export function SessionRow({ index, session, status, onPick, onResults, now }: {
   // Minutes only matter on the day itself — before that, days+hours is
   // enough and keeps the row to two lines.
   const countdownText = cd.done ? '' : cd.d > 0 ? `${cd.d}d ${cd.h}h` : cd.h > 0 ? `${cd.h}h ${cd.m}m` : `${cd.m}m`
-  const statusText = status === 'done' ? 'done' : status === 'next' ? 'pick now' : 'open'
   return (
     <li>
       <button
         type="button"
         onClick={() => (status === 'done' ? onResults?.() : onPick(session.mode))}
-        aria-label={status === 'done'
-          ? `${session.name}, ${dayLabel}, done — view results`
-          : `${session.name}, ${dayLabel}${countdownText ? `, starts in ${countdownText}` : ''}, ${statusText}`}
+        // Name from content (Label-in-Name): a custom aria-label can
+        // never contain the row's exact visible text (number, name,
+        // day · countdown, pill) — axe flagged every rephrased label.
         style={status === 'next' ? { borderLeftColor: 'var(--color-f1red)' } : undefined}
         className={`press tap-target tower-row flex w-full items-center gap-3 px-3 py-2 text-left ${status === 'next' ? 'row-next' : ''}`}
       >
-        <span className="num w-6 shrink-0 text-center text-base font-bold text-muted">{index + 1}.</span>
+        {/* aria-hidden: the <ol> already numbers the rows. */}
+        <span aria-hidden="true" className="num w-6 shrink-0 text-center text-base font-bold text-muted">{index + 1}.</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm2 font-semibold text-ink">{session.name}</span>
           <span className="block text-xs2 text-muted">

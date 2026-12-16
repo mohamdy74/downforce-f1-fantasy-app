@@ -39,6 +39,7 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Standings</h1>
       <FilterChips
         options={[
           { id: 'league' as const, label: 'League' },
@@ -106,7 +107,7 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
         <div className="space-y-4">
           <Notice>TBD — the 2027 season has not started. No official results exist yet, so no standings are shown. Do not treat the driver list below as a ranking.</Notice>
           <section className="carbon-panel p-4">
-            <h3 className="text-base">2027 grid (alphabetical by team — not a ranking)</h3>
+            <h2 className="text-base">2027 grid (alphabetical by team — not a ranking)</h2>
             <div className="my-3 border-t border-line" aria-hidden="true" />
             <div className="divide-y divide-line">
               {DRIVERS_2027.map((d, i) => (

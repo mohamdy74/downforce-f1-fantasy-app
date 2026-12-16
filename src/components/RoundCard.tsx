@@ -33,7 +33,8 @@ export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, re
       <button
         type="button"
         onClick={() => onOpen(race)}
-        aria-label={`${race.gp}, ${fmtDay(race.date)}${isCompleted ? ', completed' : isNext ? ', next race' : ''}`}
+        // Name from content (Label-in-Name): R-number, name, circuit,
+        // day and pills are all inside the button.
         className="press tap-target flex min-w-0 flex-1 items-center gap-3 text-left"
       >
         <span className="num flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-line bg-surface-raised text-base font-bold text-ink">

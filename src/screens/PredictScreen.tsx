@@ -389,6 +389,9 @@ export function PredictScreen({ race, target, onTargetHandled }: {
 
   return (
     <div className="space-y-3 pb-44">
+      {/* The visible screen title was removed as redundant (design
+          pass) — the sr-only h1 keeps one heading level per screen. */}
+      <h1 className="sr-only">Predict</h1>
       {/* PDF takeaway #5: one line — the whole job, no banner needed. */}
 
       {/* Re-audit P2: the tabs were 44px (min-h-11), below the Android
@@ -460,7 +463,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Pole position · +3</p>
-                <h2 className="mt-1 text-xl">Who takes pole?</h2>
+                <h3 className="mt-1 text-xl">Who takes pole?</h3>
               </div>
               <span
                 className={`shrink-0 rounded-full border px-2.5 py-0.5 font-numbers text-2xs font-bold uppercase tracking-widest ${!pole ? 'border-line text-muted' : !poleDirty ? 'border-success/60 text-success' : 'border-f1red-text/60 text-f1red-text'}`}
@@ -496,7 +499,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
           <section id="grid-section" className="scroll-mt-24" aria-label="Top 10 picks">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-base">Your Top 10 ({top10.length}/10)</h2>
+              <h3 className="text-base">Your Top 10 ({top10.length}/10)</h3>
               {lastGp && top10.length < 10 && (
                 <button type="button" onClick={repeatLastGp} className="press tap-target btn-quiet shrink-0 px-3">
                   Repeat last picks
@@ -534,7 +537,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           <section className="carbon-panel space-y-5 p-4" aria-label="Bonus picks">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xl">Fastest lap</h2>
+                <h3 className="text-xl">Fastest lap</h3>
                 <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 font-numbers text-2xs font-bold tracking-widest text-muted">+3</span>
               </div>
               <div className="mt-3">
@@ -543,7 +546,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             </div>
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xl">DNF call</h2>
+                <h3 className="text-xl">DNF call</h3>
                 <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 font-numbers text-2xs font-bold tracking-widest text-muted">+1</span>
               </div>
               <div className="mt-3">
@@ -574,7 +577,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Sprint pole · +1</p>
-                <h2 className="mt-1 text-xl">Who takes sprint pole?</h2>
+                <h3 className="mt-1 text-xl">Who takes sprint pole?</h3>
               </div>
               <span
                 className={`shrink-0 rounded-full border px-2.5 py-0.5 font-numbers text-2xs font-bold uppercase tracking-widest ${!sprintPole ? 'border-line text-muted' : !sprintPoleDirty ? 'border-success/60 text-success' : 'border-f1red-text/60 text-f1red-text'}`}
@@ -602,7 +605,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           <fieldset disabled={sprintLocked} className="m-0 min-w-0 border-0 p-0">
           <section id="sprint-grid-section" className="scroll-mt-24" aria-label="Sprint Top 8 picks">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-base">Your Top 8 ({top8.length}/8)</h2>
+              <h3 className="text-base">Your Top 8 ({top8.length}/8)</h3>
               {lastSprint && top8.length < 8 && (
                 <button type="button" onClick={repeatLastSprint} className="press tap-target btn-quiet shrink-0 px-3">
                   Repeat last picks

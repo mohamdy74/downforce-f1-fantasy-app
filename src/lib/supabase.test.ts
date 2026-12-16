@@ -57,7 +57,14 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: mocks.createClient,
 }))
 
-import { getSupabase, hasStoredSession, onSupabaseReady, supabase, supabaseConfigured } from './supabase'
+/* The wrapper reads VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY at module
+   load, so the env vars are stubbed BEFORE the dynamic import below —
+   the suite passes on a machine with no .env (CI sets them for the
+   build, not for `npm test`). */
+vi.stubEnv('VITE_SUPABASE_URL', 'https://test.supabase.co')
+vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-anon-key')
+
+const { getSupabase, hasStoredSession, onSupabaseReady, supabase, supabaseConfigured } = await import('./supabase')
 
 // The client created by the getter test — later tests assert the proxy
 // reuses this exact instance (no second createClient). Mock call
