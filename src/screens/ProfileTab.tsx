@@ -156,7 +156,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         )}
       </section>
       <section className="carbon-panel p-4" aria-labelledby="display-name-heading">
-        <h3 id="display-name-heading" className="text-base">Display name</h3>
+        <h2 id="display-name-heading" className="text-base">Display name</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {editingName ? (
           <>
@@ -206,7 +206,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         )}
       </section>
       <section className="carbon-panel p-4">
-        <h3 className="text-base">Account status</h3>
+        <h2 className="text-base">Account status</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <dl className="divide-y divide-line">
           {statusRows.map(([label, value]) => (
@@ -218,7 +218,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         </dl>
       </section>
       <section className="carbon-panel p-4" aria-labelledby="updates-heading">
-        <h3 id="updates-heading" className="text-base">App updates</h3>
+        <h2 id="updates-heading" className="text-base">App updates</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {/* P3-23: the manual check exists only in the installed app —
             the web build has no updater (checkForUpdate returns

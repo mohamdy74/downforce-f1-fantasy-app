@@ -121,7 +121,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
             <span className="hero-eyebrow">Next race</span>
             {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2 py-0.5 text-2xs font-bold tracking-[0.08em] text-on-accent">SPRINT</span>}
           </div>
-          <h2 id="next-gp-heading" className="title relative mt-2">
+          <h1 id="next-gp-heading" className="title relative mt-2">
             {upcoming ? (
               <>
                 {/* Two-font lockup (user pick 2026-12-04): first word in
@@ -132,7 +132,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
             ) : (
               'Season complete'
             )}
-          </h2>
+          </h1>
           {upcoming && (
             <p className="hero-meta relative mt-1">
               {upcoming.circuit} · {rangeLabel}
@@ -175,7 +175,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
       {upcoming && checklist && (
         <section className="carbon-panel p-4" aria-label="Your weekend picks">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base">Your weekend</h3>
+            <h2 className="text-base">Your weekend</h2>
             <button type="button" onClick={() => goPredict('race')} className="press tap-target text-sm font-bold text-f1red-text">
               Edit picks →
             </button>
@@ -214,7 +214,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
       </section>
 
       <section aria-labelledby="sessions-heading">
-        <h3 id="sessions-heading" className="mb-3 text-base">Weekend sessions</h3>
+        <h2 id="sessions-heading" className="mb-3 text-base">Weekend sessions</h2>
         <ol className="space-y-2">
           {sessions.map((s, i) => (
             <SessionRow

@@ -59,6 +59,7 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
   const leagueEmpty = names.length === 0
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Head-to-head</h1>
       {leagueEmpty ? (
         <div className="space-y-4">
           <section className="carbon-panel empty-state p-6 text-center">

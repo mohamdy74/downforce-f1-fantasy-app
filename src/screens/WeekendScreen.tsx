@@ -129,6 +129,7 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Weekend</h1>
       <FilterChips
         options={[
           { id: 'upcoming' as const, label: 'Upcoming' },
@@ -197,6 +198,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Weekend</h1>
       <div>
         <button
           type="button"

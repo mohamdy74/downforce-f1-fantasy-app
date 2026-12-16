@@ -389,6 +389,9 @@ export function PredictScreen({ race, target, onTargetHandled }: {
 
   return (
     <div className="space-y-3 pb-44">
+      {/* The visible screen title was removed as redundant (design
+          pass) — the sr-only h1 keeps one heading level per screen. */}
+      <h1 className="sr-only">Predict</h1>
       {/* PDF takeaway #5: one line — the whole job, no banner needed. */}
 
       {/* Re-audit P2: the tabs were 44px (min-h-11), below the Android

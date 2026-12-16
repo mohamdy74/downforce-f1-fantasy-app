@@ -33,7 +33,7 @@ export function ResultsScreen({ onBack }: { onBack?: () => void }) {
       <ScreenTitle>Results</ScreenTitle>
       <Notice>No 2027 results yet — the season starts {fmtDate(RACES_2027[0]!.date)}. After each race, the Top 3 and your fantasy points will appear here.</Notice>
       <section className="carbon-panel p-4">
-        <h3 className="text-base">What you&apos;ll see here</h3>
+        <h2 className="text-base">What you&apos;ll see here</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <ul className="space-y-3 text-sm2 leading-relaxed text-ink">
           <li className="flex gap-2"><SquareBullet /><span>Top 3 finishers for every Grand Prix, with pole and fastest lap.</span></li>
