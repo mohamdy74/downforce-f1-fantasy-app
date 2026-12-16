@@ -56,7 +56,7 @@ export function UserChip({ displayName, identityKey, email, onClick, loading }: 
   // with a quiet skeleton instead of flashing the "Sign in" pill.
   if (loading && !displayName) {
     return (
-      <span aria-hidden="true" className="h-9 w-9 shrink-0 animate-pulse rounded-full border border-line bg-surface-raised" />
+      <span aria-hidden="true" className="skel h-9 w-9 shrink-0 rounded-full border border-line" />
     )
   }
   // No name to show (signed out, no custom name yet) — the chip is the

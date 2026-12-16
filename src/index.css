@@ -439,10 +439,13 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
 .hit-48 { position: relative; }
 .hit-48::after { content: ""; position: absolute; inset: -6px; }
 
-/* Pressed feedback without layout shift: opacity/background only, never
-   a transform or size change that moves surrounding content. */
-.press { transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease; }
-.press:active { opacity: 0.72; }
+/* Pressed feedback without layout shift: opacity/background + a small
+   compositor-only scale — transform never moves surrounding content
+   (it skips layout entirely), so the original intent holds; it reads
+   native on Android where opacity alone feels flat. The reduced-motion
+   kill switch below zeroes the transition, keeping instant feedback. */
+.press { transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease, transform 120ms ease; }
+.press:active { opacity: 0.72; transform: scale(0.98); }
 .press:disabled { opacity: 0.4; }
 .btn-primary.press:disabled { opacity: 1; }
 /* m-03: a disabled .icon-btn dims ONLY its glyph (muted ink, still
