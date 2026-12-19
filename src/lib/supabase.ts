@@ -4,19 +4,10 @@
 // createClient, which put the 230 kB supabase-vendor chunk on the
 // critical path even though the app never talks to Supabase on start.
 //
-// Two access paths, same client:
-//   * getSupabase() — the real client, async. New code (App.tsx) uses
-//     this. The client is created once and cached.
-//   * supabase — the legacy synchronous export, kept ONLY so auth.ts
-//     and displayName.ts keep working unchanged. It is a lazy proxy:
-//     every property access / call is recorded and replayed against
-//     the real client once it loads, and the proxy is thenable, so
-//     `await supabase.auth.signInWithOAuth(...)` and
-//     `await supabase.from('profiles').select(...).eq(...).maybeSingle()`
-//     behave exactly as before. One thing it CANNOT do: synchronously
-//     return a value — auth.onAuthStateChange()'s subscription object
-//     is a sync return, so that call site uses getSupabase() instead.
-//     If you need a new sync-returning Supabase call, use getSupabase().
+// One access path: getSupabase() — the real client, async, created
+// once and cached (null when unconfigured). The old synchronous
+// lazy-proxy export was removed 2026-12-19; its four call sites in
+// auth.ts / displayName.ts were already async.
 //
 // Startup stays light on purpose: App only calls getSupabase() at
 // launch when hasStoredSession() finds a persisted session to restore.
@@ -113,56 +104,3 @@ export function hasStoredSession(): boolean {
     return false
   }
 }
-
-/** One recorded step in a lazy proxy chain: a property read, or a
- *  method call with its arguments. */
-type PathStep = PropertyKey | { args: unknown[] }
-
-/** Replay a recorded chain against the real client. Method calls run
- *  with their parent object as `this` — Supabase methods (GoTrue,
- *  PostgREST builders) read instance state, so an unbound call would
- *  break. The final value is awaited: a thenable builder (e.g. the
- *  result of .maybeSingle()) unwraps to its { data, error }. */
-async function resolvePath(path: PathStep[]): Promise<unknown> {
-  let cur: unknown = await getSupabase()
-  let parent: unknown = null
-  for (const step of path) {
-    if (typeof step === 'object' && step !== null && 'args' in step) {
-      if (typeof cur !== 'function') return cur
-      cur = (cur as (...args: unknown[]) => unknown).apply(parent, step.args)
-    } else {
-      parent = cur
-      cur = (cur as Record<PropertyKey, unknown> | null | undefined)?.[step as PropertyKey]
-    }
-  }
-  return cur
-}
-
-/** A proxy that records property reads / calls instead of executing
- *  them, then replays the chain once the real client has loaded.
- *  Thenable, so `await` on any recorded chain resolves to the real
- *  result. Symbols behave like a plain object (no recorded step), so
- *  inspection and equality checks see nothing odd. */
-function lazyProxy(path: PathStep[] = []): unknown {
-  const target = () => undefined
-  return new Proxy(target, {
-    get(_t, prop) {
-      // `await proxy` / `.then(...)` — resolve the recorded chain.
-      if (prop === 'then') {
-        return (resolve: (value: unknown) => void, reject?: (err: unknown) => void) =>
-          resolvePath(path).then(resolve, reject)
-      }
-      if (typeof prop === 'symbol') return undefined
-      return lazyProxy([...path, prop])
-    },
-    apply(_t, _thisArg, args) {
-      return lazyProxy([...path, { args }])
-    },
-  })
-}
-
-/** Legacy synchronous export for auth.ts / displayName.ts (see header).
- *  Null when Supabase is not configured, exactly as before. */
-export const supabase: SupabaseClient | null = supabaseConfigured
-  ? (lazyProxy() as SupabaseClient)
-  : null

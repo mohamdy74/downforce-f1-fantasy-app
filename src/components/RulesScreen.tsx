@@ -26,7 +26,7 @@ function PointsRow({ label, pts }: { label: string; pts: string }) {
 
 function RulesCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="carbon-panel p-4">
+    <section className="carbon-panel p-3.5">
       <SectionHead>{title}</SectionHead>
       {children}
     </section>
@@ -35,7 +35,7 @@ function RulesCard({ title, children }: { title: string; children: React.ReactNo
 
 export function RulesScreen({ onBack }: { onBack: () => void }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
         <button
           type="button"

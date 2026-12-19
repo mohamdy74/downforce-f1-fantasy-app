@@ -26,19 +26,6 @@
 // guarantee uniqueness for arbitrary users, and the palette cannot
 // grow without colours that are indistinguishable or fail contrast.
 
-export const AVATAR_COLORS = [
-  '#c81e1e', // red — reserved for the real user
-  '#2563eb', // blue
-  '#15803d', // green
-  '#7c3aed', // purple
-  '#c2410c', // orange
-  '#0f766e', // teal
-  '#be185d', // pink
-  '#4338ca', // indigo — reserved for the real user
-  '#0e7490', // cyan
-  '#92400e', // amber
-] as const
-
 /** Curated distinct colours for the 8 demo players (see above). */
 const DEMO_AVATAR_COLORS: Record<string, string> = {
   Momo: '#2563eb',

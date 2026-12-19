@@ -1,5 +1,5 @@
 // Dec 7 P1-4: the dark team-text tokens must pass AA (4.5:1) on the
-// picker-sheet surface #232739 — the lightest dark surface the
+// picker-sheet surface #1c1c24 — the lightest dark surface the
 // numbers sit on. The old values failed (Ferrari 4.32, Williams 4.33,
 // Aston Martin 4.48). This test reads the tokens straight out of
 // index.css, so a future token edit that drops below 4.5:1 fails
@@ -28,15 +28,15 @@ function ratio(a: string, b: string): number {
 }
 
 describe('team text tokens (Dec 7 P1-4)', () => {
-  it('every dark team-text token is >= 4.5:1 on the sheet surface #232739', () => {
+  it('every dark team-text token is >= 4.5:1 on the sheet surface #1c1c24', () => {
     // Dark values live in the :root block (the html.light block above
     // it holds the light values).
     const rootBlock = css.slice(css.indexOf(':root {'))
     const vars = [...rootBlock.matchAll(/--team-([a-z-]+)-text:\s*(#[0-9a-f]{6})/g)]
     expect(vars.length).toBe(11)
     for (const [, slug, hex] of vars) {
-      const r = ratio(hex!, '#232739')
-      expect(r, `${slug} ${hex} vs #232739`).toBeGreaterThanOrEqual(4.5)
+      const r = ratio(hex!, '#1c1c24')
+      expect(r, `${slug} ${hex} vs #1c1c24`).toBeGreaterThanOrEqual(4.5)
     }
   })
 

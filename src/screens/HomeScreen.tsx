@@ -13,7 +13,7 @@ import { maxPointsForWeekend } from '../lib/scoring'
 import { PICKS_CHANGED_EVENT, store } from '../lib/store'
 import { SessionRow } from '../components/SessionRow'
 import { trackOutlinePath, trackOutlineViewBox } from '../components/TrackOutline'
-import { IconCheck } from '../components/icons'
+import { WeekendChecklist } from '../components/WeekendChecklist'
 
 /* --- Home (Paddock) ------------------------------------------------------
    Race-first Home: the preview's race hero (round kicker, next-race
@@ -33,25 +33,6 @@ function weekendRange(startIso: string, endIso: string): string {
     ? `${wd(s)} ${s.getUTCDate()}`
     : `${wd(s)} ${s.getUTCDate()} ${mo(s)}`
   return `${startPart} – ${wd(e)} ${e.getUTCDate()} ${mo(e)} ${e.getUTCFullYear()}`
-}
-
-/** One row of the "Your weekend" checklist (PDF takeaway #4): a green
-    check square when done, the value on the right. */
-function ChecklistRow({ label, done, value }: { label: string; done: boolean; value: string }) {
-  return (
-    <li className="flex items-center justify-between gap-2">
-      <span className="flex min-w-0 items-center gap-2.5">
-        <span
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded ${done ? 'bg-success text-on-accent' : 'border border-line'}`}
-          aria-hidden="true"
-        >
-          {done ? <IconCheck /> : null}
-        </span>
-        <span className="text-sm font-bold uppercase tracking-wide text-ink">{label}</span>
-      </span>
-      <span className="shrink-0 font-numbers text-sm font-bold text-ink">{value}</span>
-    </li>
-  )
 }
 
 export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: {
@@ -89,7 +70,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
     return () => window.removeEventListener(PICKS_CHANGED_EVENT, onChange)
   }, [])
   const checklist = useMemo(
-    () => (upcoming ? weekendChecklist(store.gpPick(upcoming.round)) : null),
+    () => (upcoming ? weekendChecklist(store.gpPick(upcoming.round), store.sprintPick(upcoming.round)) : null),
     [upcoming, picksTick],
   )
   const kicker = !upcoming
@@ -108,18 +89,22 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
      under 2h → text-primary + animate-pulse). */
   const hot = !countdown.done && countdown.d === 0 && countdown.h < 2
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
         <p className="eyebrow">{kicker}</p>
         <section className="race-hero mt-2" aria-labelledby="next-gp-heading">
           {ghostPath && (
             <svg className="hero-track" viewBox={ghostViewBox} fill="none" aria-hidden="true">
-              <path d={ghostPath} strokeWidth={1.5} strokeLinejoin="round" />
+              <path d={ghostPath} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
             </svg>
           )}
           <div className="relative flex items-center justify-between gap-2">
-            <span className="hero-eyebrow">Next race</span>
-            {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2 py-0.5 text-2xs font-bold tracking-[0.08em] text-on-accent">SPRINT</span>}
+            {upcoming ? (
+              <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2.5 py-1 font-numbers text-2xs font-bold uppercase tracking-[0.14em] text-on-accent">Next race</span>
+            ) : (
+              <span className="hero-eyebrow">Season complete</span>
+            )}
+            {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full border border-f1red px-2 py-0.5 text-2xs font-bold tracking-[0.08em] text-f1red-text">SPRINT</span>}
           </div>
           <h1 id="next-gp-heading" className="title relative mt-2">
             {upcoming ? (
@@ -168,33 +153,22 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
           Standings tab (empty until the backend wires it). */}
 
       <button type="button" onClick={() => goPredict('race')} className="hero-cta press tap-target">
-        Make your prediction
+        Make Predictions
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
 
       {upcoming && checklist && (
-        <section className="carbon-panel p-4" aria-label="Your weekend picks">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base">Your weekend</h2>
-            <button type="button" onClick={() => goPredict('race')} className="press tap-target text-sm font-bold text-f1red-text">
-              Edit picks →
-            </button>
-          </div>
-          {/* Second PDF: weekend target — what the weekend is worth. */}
-          <p className="mt-2 text-xs2 leading-relaxed text-muted">
+        <>
+          {/* Weekend target — what the weekend is worth (second PDF). */}
+          <p className="px-1 text-xs2 leading-relaxed text-muted">
             <span className="font-bold uppercase tracking-wide text-ink">Weekend target · {maxPointsForWeekend(upcoming.sprint)} points available</span>
-            <br />
+            {' — '}
             {upcoming.sprint
               ? 'Ten GP positions, pole, fastest lap and DNF, plus sprint grid and sprint pole.'
               : 'Ten GP positions, pole, fastest lap and DNF.'}
           </p>
-          <ul className="mt-3 space-y-2.5">
-            <ChecklistRow label="Top 10" done={checklist.top10Count === 10} value={`${checklist.top10Count} / 10`} />
-            <ChecklistRow label="Pole" done={checklist.poleCode !== null} value={checklist.poleCode ?? '—'} />
-            <ChecklistRow label="Fastest lap" done={checklist.flCode !== null} value={checklist.flCode ?? '—'} />
-            <ChecklistRow label="DNF" done={checklist.dnfCode !== null} value={checklist.dnfCode ?? '—'} />
-          </ul>
-        </section>
+          <WeekendChecklist sprint={upcoming.sprint} checklist={checklist} onPick={goPredict} onRules={onRules} compact />
+        </>
       )}
 
       <section aria-label="Season progress">
@@ -237,9 +211,11 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
       {/* The "How scoring works" grid lived here (audit §2) — removed:
           it duplicated the Rules screen and pushed the primary task a
           full viewport down. One quiet link row keeps it discoverable. */}
-      <button type="button" onClick={onRules} className="press tap-target flex h-12 w-full items-center text-xs2 font-semibold text-muted">
-        See the full rules →
-      </button>
+      {!checklist && (
+        <button type="button" onClick={onRules} className="press tap-target flex h-12 w-full items-center text-xs2 font-semibold text-muted">
+          See the full rules →
+        </button>
+      )}
     </div>
   )
 }

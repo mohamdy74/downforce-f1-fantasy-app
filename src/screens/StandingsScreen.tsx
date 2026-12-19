@@ -5,7 +5,7 @@
 // B-01: the League view used to render a fictional leaderboard. It
 // now renders the real league — which is empty until the backend
 // wires it (src/lib/league.ts) — as an honest "No league yet" state
-// with an invite card. The podium is gated on leaderboard.length >= 3.
+// The podium is gated on leaderboard.length >= 3.
 
 import { useState } from 'react'
 import { DRIVERS_2027 } from '../data/season2027'
@@ -14,7 +14,6 @@ import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { DriverRow } from '../components/DriverRow'
 import { PlayerRow, PodiumBlock } from '../components/StandingsRows'
-import { InviteCard } from '../components/InviteCard'
 
 type StandingsView = 'league' | 'drivers'
 
@@ -38,7 +37,7 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
     })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h1 className="sr-only">Standings</h1>
       <FilterChips
         options={[
@@ -54,24 +53,18 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
       <div className={view === 'league' ? undefined : 'hidden'}>
         <div className="space-y-2">
           {leaderboard.length === 0 ? (
-            <div className="space-y-4">
-              <section className="carbon-panel empty-state p-6 text-center">
-                <p className="empty-state-title">No league yet</p>
-                <p className="empty-state-copy">
-                  Your league table appears here once friends join.
-                </p>
-              </section>
-              <section className="carbon-panel p-4" aria-hidden="true">
-                <p className="micro-label">Podium preview</p>
-                <div className="mt-3 grid grid-cols-3 items-end gap-2 text-center">
-                  <div className="rounded-md bg-surface-raised px-2 py-3"><p className="num text-lg font-bold text-muted">P2</p><p className="text-2xs text-muted">— pts</p></div>
-                  <div className="rounded-md bg-surface-raised px-2 py-5"><p className="num text-xl font-bold text-gold-text">P1</p><p className="text-2xs text-muted">— pts</p></div>
-                  <div className="rounded-md bg-surface-raised px-2 py-2"><p className="num text-lg font-bold text-muted">P3</p><p className="text-2xs text-muted">— pts</p></div>
-                </div>
-              </section>
-              <InviteCard identityKey={userKey} />
-            </div>
-          ) : (
+            <section className="carbon-panel p-4 text-center">
+              <p className="empty-state-title">No league yet</p>
+              <p className="empty-state-copy">
+                Leagues open with the January backend — your table and
+                podium appear here once they do.
+              </p>
+              <div className="mt-4 grid grid-cols-3 items-end gap-2" aria-hidden="true">
+                <div className="flex h-16 flex-col items-center justify-center rounded-md bg-carbon"><p className="num text-lg font-bold text-muted">P2</p><p className="text-2xs text-muted">— pts</p></div>
+                <div className="flex h-20 flex-col items-center justify-center rounded-md bg-carbon"><p className="num text-xl font-bold text-gold-text">P1</p><p className="text-2xs text-muted">— pts</p></div>
+                <div className="flex h-14 flex-col items-center justify-center rounded-md bg-carbon"><p className="num text-lg font-bold text-muted">P3</p><p className="text-2xs text-muted">— pts</p></div>
+              </div>
+            </section>          ) : (
             <>
               {/* The podium is gated on leaderboard.length >= 3 — a
                   one- or two-player league shows plain rows only. */}
@@ -104,9 +97,9 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
         </div>
       </div>
       <div className={view === 'drivers' ? undefined : 'hidden'}>
-        <div className="space-y-4">
+        <div className="space-y-3">
           <Notice>TBD — the 2027 season has not started. No official results exist yet, so no standings are shown. Do not treat the driver list below as a ranking.</Notice>
-          <section className="carbon-panel p-4">
+          <section className="carbon-panel p-3.5">
             <h2 className="text-base">2027 grid (alphabetical by team — not a ranking)</h2>
             <div className="my-3 border-t border-line" aria-hidden="true" />
             <div className="divide-y divide-line">

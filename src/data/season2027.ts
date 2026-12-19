@@ -100,28 +100,6 @@ export const DRIVERS_2027: Driver2027[] = [
 
 export const TEAMS_2027 = [...new Set(DRIVERS_2027.map((d) => d.team))]
 
-/** Team colours (approx. F1 team identity; used as left-border accents). */
-/* Team colours — the 2026 website's 11 tokens, verbatim
-   (downforce-website-design-system.md). Rails use the raw colour when
-   it passes 3:1 on the row gradient (#212430), otherwise the text
-   token. Text (driver codes, team names) NEVER uses the raw colour
-   unless it passes 4.5:1 on the row — Cadillac/Red Bull/Aston Martin/
-   Ferrari/Williams/Racing Bulls fail as text (Assessment B). Ratios
-   computed 2026-12-01 on the app's row/card surfaces. */
-export const TEAM_COLORS: Record<string, string> = {
-  McLaren: '#ff8918',
-  Ferrari: '#e3121e',
-  'Red Bull': '#325ac2',
-  Mercedes: '#36d2ba',
-  'Aston Martin': '#007c59',
-  Alpine: '#0099e0',
-  Haas: '#fcfcfc',
-  'Racing Bulls': '#5e78d9',
-  Williams: '#2a80e2',
-  Audi: '#97989b',
-  Cadillac: '#323335',
-}
-
 /** 4px left-border rail colour: raw when it passes 3:1, else the text token. */
 export const TEAM_RAIL_COLORS: Record<string, string> = {
   McLaren: '#ff8918',

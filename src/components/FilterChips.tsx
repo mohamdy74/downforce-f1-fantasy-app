@@ -1,9 +1,10 @@
-// Pill chip rows: Weekend filters (Upcoming / All Rounds / Completed),
-// Predict mode chips and the Standings sub-tabs (League / Drivers).
-// Active state is the filter-chip language — filled red + white text
-// (nav and tabs use their own, see index.css). Chip height is 48 dp —
-// the app's touch minimum. Labels are the website's mono 11px bold
-// uppercase.
+// Pill chip rows: Weekend filters (Upcoming / All Rounds / Completed)
+// and the Standings sub-tabs (League / Drivers). Active state is the
+// filter-chip language — filled red + white text (nav and tabs use
+// their own, see index.css). Separate capsules, compact (user
+// 2026-12-19: shrink the capsule a bit, expand the word slightly) —
+// 36dp tall, 12px side padding, label stays the website's mono 11px
+// bold uppercase at 0.08em letter-spacing.
 
 import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 
@@ -29,9 +30,9 @@ export function FilterChips<T extends string>({ options, value, onChange, ariaLa
             type="button"
             onClick={() => onChange(opt.id)}
             aria-pressed={active}
-            className={`press flex min-h-12 shrink-0 flex-col items-center justify-center rounded-full px-4 ${active ? 'bg-f1red text-on-accent' : 'border border-line bg-surface-raised text-muted'}`}
+            className={`press flex min-h-9 shrink-0 flex-col items-center justify-center rounded-full px-3 ${active ? 'bg-f1red text-on-accent' : 'border border-line bg-surface-raised text-muted'}`}
           >
-            <span className="font-numbers text-2xs font-bold uppercase leading-tight tracking-wider">{opt.label}</span>
+            <span className="font-numbers text-2xs font-bold uppercase leading-tight tracking-[0.08em]">{opt.label}</span>
           </button>
         )
       })}

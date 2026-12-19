@@ -13,9 +13,10 @@
 //
 // RENDERING 2026-12-01: the traces only span part of the square
 // viewBox, so the component fits a tight viewBox around the traced
-// points (the old fixed 0 0 100 100 left ~40% dead space). The raw
-// polyline is drawn as-is (round joins/caps) — no Chaikin smoothing,
-// so the true corners show. STROKE 2026-12-01: the outline is WHITE
+// points (the old fixed 0 0 100 100 left ~40% dead space). The
+// polyline renders as a Catmull-Rom→bezier spline through the
+// traced vertices (2026-12-19 smoothing, see pointsToD) with round
+// joins/caps — corners read as corners, not spikes. STROKE 2026-12-01: the outline is WHITE
 // (var(--color-ink)) for every circuit; the START dot stays red.
 // Stroke width is tuned per circuit (DETAIL_STROKE below): the
 // tightest tracks (Monaco, Jeddah…) get a thin line so adjacent
@@ -29,10 +30,8 @@
 // main-thread bottleneck (up to 307 ms on Jeddah) and the user
 // asked for sectors only. The sector tables (SECTOR_ENDS,
 // START_FRAC) and the outline traces are unchanged — the shapes
-// are still the real traced circuits. The turn-count / label
-// direction tables (TURN_FRACS, LABEL_DIR, SUB_TURNS) stay in
-// src/data/trackOutlines.ts as inert data (pinned by its tests);
-// nothing in this file reads them anymore.
+// are still the real traced circuits. The unread turn-count /
+// label-direction tables were removed 2026-12-19 (git history).
 // Sakhir data
 // verified 2026-12-01 against the corner-by-corner layout (F1 Fandom
 // / formula1.com): T1 west end of the main straight, T4 top-left
@@ -148,7 +147,62 @@ function rectsOverlap(a: Rect, b: Rect, m = 0.5): boolean {
     origin — closing it would draw a straight chord across the lap. */
 function pointsToD(pts: Pt[], closed = true): string {
   const r = (n: number) => Math.round(n * 10) / 10
-  return `M ${r(pts[0]!.x)} ${r(pts[0]!.y)}` + pts.slice(1).map((p) => ` L ${r(p.x)} ${r(p.y)}`).join('') + (closed ? ' Z' : '')
+  if (pts.length < 3) {
+    return `M ${r(pts[0]!.x)} ${r(pts[0]!.y)}` + pts.slice(1).map((p) => ` L ${r(p.x)} ${r(p.y)}`).join('') + (closed ? ' Z' : '')
+  }
+  /* SMOOTHING (user 2026-12-19: "كل الكورنرات حادة" — every corner
+     looked sharp/angular): the traces are RDP-simplified polylines,
+     so drawn as straight segments the corners spike. Render as a
+     Catmull-Rom spline converted to cubic beziers instead. The
+     spline passes through every traced vertex (shape, sector
+     boundaries and the START point stay exactly where the data
+     puts them); long straights are subdivided first so rounding
+     stays local to the corner instead of bowing the straight, and
+     each control offset is clamped to 45% of its segment so tight
+     hairpins (Monaco, Baku) cannot overshoot into loops. Open
+     sector slices keep their interpolated endpoints exact — the
+     phantom neighbours are reflections, so the end tangents follow
+     the first/last segment. */
+  const sub: Pt[] = []
+  const segCount = closed ? pts.length : pts.length - 1
+  for (let i = 0; i < segCount; i++) {
+    const a = pts[i]!
+    const b = pts[(i + 1) % pts.length]!
+    sub.push(a)
+    const len = Math.hypot(b.x - a.x, b.y - a.y)
+    const parts = Math.ceil(len / 14)
+    for (let k = 1; k < parts; k++) {
+      sub.push({ x: a.x + ((b.x - a.x) * k) / parts, y: a.y + ((b.y - a.y) * k) / parts })
+    }
+  }
+  if (!closed) sub.push(pts[pts.length - 1]!)
+  const at = (i: number): Pt => {
+    if (closed) return sub[((i % sub.length) + sub.length) % sub.length]!
+    if (i < 0) return { x: 2 * sub[0]!.x - sub[1]!.x, y: 2 * sub[0]!.y - sub[1]!.y }
+    if (i >= sub.length) {
+      const last = sub[sub.length - 1]!
+      const prev = sub[sub.length - 2]!
+      return { x: 2 * last.x - prev.x, y: 2 * last.y - prev.y }
+    }
+    return sub[i]!
+  }
+  const clampOff = (dx: number, dy: number, max: number): Pt => {
+    const l = Math.hypot(dx, dy)
+    return l > max && l > 0 ? { x: (dx / l) * max, y: (dy / l) * max } : { x: dx, y: dy }
+  }
+  let d = `M ${r(sub[0]!.x)} ${r(sub[0]!.y)}`
+  const curves = closed ? sub.length : sub.length - 1
+  for (let i = 0; i < curves; i++) {
+    const p0 = at(i - 1)
+    const p1 = at(i)
+    const p2 = at(i + 1)
+    const p3 = at(i + 2)
+    const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y)
+    const o1 = clampOff((p2.x - p0.x) / 6, (p2.y - p0.y) / 6, segLen * 0.45)
+    const o2 = clampOff((p3.x - p1.x) / 6, (p3.y - p1.y) / 6, segLen * 0.45)
+    d += ` C ${r(p1.x + o1.x)} ${r(p1.y + o1.y)}, ${r(p2.x - o2.x)} ${r(p2.y - o2.y)}, ${r(p2.x)} ${r(p2.y)}`
+  }
+  return d + (closed ? ' Z' : '')
 }
 
 /** START label: small red text (fontSize 4.5) right next to the dot.
@@ -293,9 +347,9 @@ function placeSectorLabel(
   return fallback ?? { x: mid.x + out.x * 6, y: mid.y + out.y * 6, rect: sectorLabelBox(mid.x + out.x * 6, mid.y + out.y * 6) }
 }
 
-/** Raw verified trace path for a circuit (0–100 viewBox space), for
+/** Smoothed trace path for a circuit (0–100 viewBox space), for
     ghost/decorative use — a single stroke, no sectors, no labels, no
-    START dot. The string is already an SVG path (`M … Z`). */
+    START dot. Same Catmull-Rom smoothing as the component. */
 /** Parsed-trace cache: the 24 outline strings never change, so parse
     once per string instead of on every render (TrackOutline renders
     once per thumbnail + detail, and trackOutlineViewBox is called on
@@ -402,8 +456,16 @@ function warmDetailLayouts(): void {
   else setTimeout(step, 50)
 }
 
+const smoothPathCache = new Map<string, string>()
 export function trackOutlinePath(circuit: string): string | null {
-  return OUTLINES[circuit] ?? null
+  const raw = OUTLINES[circuit]
+  if (!raw) return null
+  const hit = smoothPathCache.get(circuit)
+  if (hit) return hit
+  const pts = parsePolylineCached(raw)
+  const d = pts ? pointsToD(pts) : raw
+  smoothPathCache.set(circuit, d)
+  return d
 }
 
 /** Tight viewBox around a circuit's verified trace (0–100 space),

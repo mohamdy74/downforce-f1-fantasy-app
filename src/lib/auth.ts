@@ -39,7 +39,7 @@
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import type { PluginListenerHandle } from '@capacitor/core'
-import { supabase } from './supabase'
+import { getSupabase } from './supabase'
 
 export const AUTH_REDIRECT_URL = 'com.downforce.fantasy://login-callback'
 
@@ -86,6 +86,7 @@ function callbackParam(parsed: URL, name: string): string | null {
 }
 
 export async function startGoogleSignIn(): Promise<AuthResult> {
+  const supabase = await getSupabase().catch(() => null)
   if (!supabase) {
     return { ok: false, error: 'Supabase is not configured yet.' }
   }
@@ -132,6 +133,7 @@ export async function handleAuthCallbackUrl(url: string): Promise<AuthResult> {
       return { ok: false, error: err }
     }
     await cancelGoogleSignIn()
+    const supabase = await getSupabase().catch(() => null)
     if (!supabase) {
       return { ok: false, error: 'Supabase is not configured yet.' }
     }

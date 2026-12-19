@@ -69,6 +69,11 @@ export function isSprintPoleLocked(race: LockRace | null, now: number = Date.now
   return race !== null && race.sprint && now >= sprintPoleLockAt(race)
 }
 
+/** "Sun 14 Mar" for an ISO date — the one human format on Predict. */
+export function humanDateLabel(isoDate: string): string {
+  return lockDayLabel(startOfDayUtc(isoDate))
+}
+
 /** "Sat 13 Mar" for a UTC start-of-day timestamp. */
 export function lockDayLabel(ts: number): string {
   return new Date(ts).toLocaleDateString('en-GB', {

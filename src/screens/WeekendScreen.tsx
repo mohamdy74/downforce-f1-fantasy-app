@@ -16,7 +16,7 @@ import { trackData } from '../data/tracks2027'
 import { store } from '../lib/store'
 import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { reminderStatus, toggleReminder } from '../lib/notifications'
-import { isRacePast, fmtDate, fmtDay, useVisibleNow } from '../lib/utils'
+import { isRacePast, fmtDate, useVisibleNow } from '../lib/utils'
 import { weekendDays } from '../lib/predict'
 import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
@@ -92,18 +92,10 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
   const now = useVisibleNow()
   const rounds = filter === 'all' ? RACES_2027 : filter === 'upcoming' ? RACES_2027.filter((r) => !isRacePast(r, now)) : RACES_2027.filter((r) => isRacePast(r, now))
   const nextRound = RACES_2027.find((r) => !isRacePast(r, now))?.round
-  /* FE-11/FE-12: stable callbacks so memo(RoundCard) actually skips
-     the 23 untouched cards on a filter change or bell toggle — the
-     old inline arrows were fresh identities every render. M-05: the
-     bell now schedules a real local notification when a confirmed
-     race time exists (none do yet — session times are unpublished),
-     otherwise it stores the intent and stays pending. */
-  const handleToggleReminder = useCallback(async (round: number) => {
-    const race = RACES_2027.find((r) => r.round === round)
-    if (!race) return
-    await toggleReminder(race)
-    setReminders(store.reminders())
-  }, [])
+  /* FE-11/FE-12: stable callback so memo(RoundCard) actually skips
+     the 23 untouched cards on a filter change — the old inline
+     arrow was a fresh identity every render. The reminder toggle
+     lives in the race detail (M-05), not on the capsule cards. */
   const handleOpenRace = useCallback((race: Race2027) => {
     onOpenRace(race)
   }, [onOpenRace])
@@ -128,7 +120,7 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h1 className="sr-only">Weekend</h1>
       <FilterChips
         options={[
@@ -142,7 +134,7 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
       />
       {hintVisible && (
         <div className="flex items-start gap-2">
-          <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted">Tap a race for track and session times. Bell = reminder 1h before, once times are confirmed.</p>
+          <p className="min-w-0 flex-1 text-sm leading-relaxed text-muted">Tap a race for track, session times and reminders.</p>
           <button type="button" onClick={dismissHint} aria-label="Dismiss hint" className="press hit-48 flex h-9 w-9 shrink-0 items-center justify-center text-muted">
             <IconX />
           </button>
@@ -158,8 +150,6 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
               race={r}
               isNext={r.round === nextRound}
               isCompleted={isRacePast(r, now)}
-              reminderOn={reminders.includes(String(r.round))}
-              onToggleReminder={handleToggleReminder}
               onOpen={handleOpenRace}
             />
           ))}
@@ -197,7 +187,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   const handleOpenChip = useCallback((r: Race2027) => () => onOpenRace(r), [onOpenRace])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h1 className="sr-only">Weekend</h1>
       <div>
         <button
@@ -262,26 +252,35 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         )}
       </section>
 
-      <section className="carbon-panel p-4" aria-label="Session times">
-        <h2 className="text-xl">Session times</h2>
+      <section className="carbon-panel p-3.5" aria-label="Weekend schedule">
+        <h2 className="text-xl">Weekend schedule</h2>
         <p className="mt-1 text-xs2 leading-relaxed text-muted">
           Egypt time (Africa/Cairo) — confirmed from formula1.com when published.
         </p>
+        {/* Arena take: fixed aligned columns — day/date | session |
+            time-or-TBD — so every row lines up whatever the session
+            name's length. No time exists in the data yet: TBD is
+            explicit, never an invented start. */}
         <div className="mt-3 divide-y divide-line">
-          {sessions.map((s) => (
-            <div key={s.name} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-              <span className="min-w-0 flex-1 text-sm2 font-semibold text-ink">{s.name}</span>
-              {/* Fixed-width right-aligned date/time column: every row's
-                  date (and, once confirmed, the time directly under it)
-                  lines up in the same column whatever the session
-                  name's length. */}
-              <span className="w-24 shrink-0 text-right">
-                <span className="block text-xs2 leading-snug text-muted">{fmtDay(s.date)}</span>
-                {s.time && <span className="block text-xs2 font-semibold leading-snug text-ink">{s.time}</span>}
-              </span>
-              <StatusPill tone="muted-outline">TBD</StatusPill>
-            </div>
-          ))}
+          {sessions.map((s) => {
+            const d = new Date(`${s.date}T12:00:00Z`)
+            const weekday = d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
+            const isRaceDay = s.date === race.date
+            return (
+              <div key={s.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+                <span className="w-12 shrink-0 text-center">
+                  <span className={`block text-2xs font-bold uppercase tracking-widest ${isRaceDay ? 'text-f1red-text' : 'text-muted'}`}>{weekday}</span>
+                  <span className={`num block text-xl font-black leading-tight ${isRaceDay ? 'text-f1red-text' : 'text-ink'}`}>{d.getUTCDate()}</span>
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm2 font-semibold text-ink">{s.name}</span>
+                {s.time ? (
+                  <span className="shrink-0 font-numbers text-sm font-bold text-ink">{s.time}</span>
+                ) : (
+                  <StatusPill tone="muted-outline">TBD</StatusPill>
+                )}
+              </div>
+            )
+          })}
         </div>
       </section>
 

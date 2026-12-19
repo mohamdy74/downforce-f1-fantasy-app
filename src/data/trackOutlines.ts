@@ -70,68 +70,15 @@ export const FALLBACK = 'M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z'
     circuit-map SVGs themselves: each map's printed turn numbers were
     mapped onto the trace (nearest-point arc fraction), so the
     numbering follows the true lap direction from the start/finish
-    line. Sector boundaries come from the SVGs' sector colours where
+    line. (The turn/label tables themselves were removed 2026-12-19
+    as unread data — sectors-only display since 2026-12-05; they
+    remain in git history.) Sector boundaries come from the SVGs' sector colours where
     the map prints them, else the midpoint in arc between the last
     turn of one sector and the first turn of the next (turn ranges
     from the FIA/official circuit maps). Never invented: Madrid's
     sectors are from race-report section descriptions (medium
     confidence, flagged in the report); Las Vegas sectors are
     pickyourpacef1's reading of the official F1 map. */
-// Arc fraction of each turn apex, in TRUE LAP ORDER (f = 0 at the
-// trace origin; arrays wrap where the origin falls mid-lap, e.g.
-// Melbourne T1@0.974 then T2@0.013). Fixes applied on top of the
-// raw SVG extraction: Istanbul T7 = 0.43 (westernmost point — the
-// extracted 0.714 was a nearest-point artifact on a parallel
-// straight); Shanghai T3 = 0.13 (extracted 0.026 was the same
-// artifact); Spa drops the SVG's extra Raidillon/Kemmel numbers and
-// adds the 2nd Pouhon apex (official 19, not the SVG's 20);
-// Spielberg T1 = 0.151 (the SVG prints no T1 marker — the Niki
-// Lauda Kurve, sharpest vertex after the origin); Singapore T2/T3
-// swapped to monotonic; Las Vegas T3/T4, T7/T8 and T14/T15 swapped
-// to monotonic after reversal.
-export const TURN_FRACS: Record<string, number[]> = {
-  Sakhir: [0.067, 0.098, 0.12, 0.221, 0.286, 0.308, 0.33, 0.388, 0.439, 0.474, 0.582, 0.647, 0.724, 0.847, 0.891],
-  Jeddah: [0.082, 0.101, 0.114, 0.166, 0.183, 0.21, 0.23, 0.243, 0.266, 0.283, 0.295, 0.309, 0.409, 0.455, 0.488, 0.503, 0.516, 0.535, 0.579, 0.612, 0.657, 0.697, 0.713, 0.735, 0.776, 0.844, 0.888],
-  Melbourne: [0.974, 0.013, 0.112, 0.15, 0.192, 0.256, 0.293, 0.33, 0.386, 0.444, 0.537, 0.595, 0.728, 0.766],
-  Suzuka: [0.109, 0.136, 0.183, 0.205, 0.233, 0.261, 0.302, 0.387, 0.414, 0.47, 0.494, 0.579, 0.648, 0.676, 0.855, 0.92, 0.923, 0.953],
-  Shanghai: [0.059, 0.102, 0.13, 0.158, 0.213, 0.255, 0.353, 0.41, 0.439, 0.478, 0.526, 0.561, 0.605, 0.866, 0.874, 0.912],
-  Miami: [0.081, 0.103, 0.117, 0.216, 0.271, 0.306, 0.313, 0.355, 0.418, 0.466, 0.587, 0.61, 0.63, 0.639, 0.647, 0.668, 0.917, 0.94, 0.978],
-  'Montréal': [0.166, 0.221, 0.254, 0.271, 0.326, 0.376, 0.401, 0.549, 0.566, 0.707, 0.739, 0.818, 0.983, 0.992],
-  Monaco: [0.118, 0.21, 0.281, 0.316, 0.42, 0.433, 0.48, 0.535, 0.579, 0.666, 0.699, 0.761, 0.821, 0.827, 0.864, 0.894, 0.931, 0.958, 0.974],
-  'Portimão': [0.0, 0.034, 0.065, 0.185, 0.239, 0.287, 0.323, 0.403, 0.445, 0.471, 0.515, 0.562, 0.618, 0.714, 0.967],
-  Silverstone: [0.038, 0.132, 0.147, 0.17, 0.198, 0.224, 0.386, 0.461, 0.476, 0.5, 0.587, 0.626, 0.661, 0.697, 0.735, 0.84, 0.888, 0.949],
-  Spielberg: [0.151, 0.296, 0.364, 0.557, 0.612, 0.677, 0.751, 0.793, 0.924, 0.976],
-  'Spa-Francorchamps': [0.016, 0.105, 0.152, 0.168, 0.344, 0.367, 0.38, 0.42, 0.492, 0.571, 0.59, 0.652, 0.673, 0.702, 0.758, 0.847, 0.897, 0.98, 0.997],
-  Budapest: [0.183, 0.301, 0.346, 0.455, 0.512, 0.584, 0.596, 0.633, 0.666, 0.712, 0.752, 0.863, 0.907, 0.975],
-  Monza: [0.157, 0.167, 0.247, 0.368, 0.378, 0.441, 0.496, 0.681, 0.698, 0.717, 0.889],
-  Madrid: [0.105, 0.116, 0.149, 0.266, 0.305, 0.323, 0.377, 0.392, 0.41, 0.44, 0.468, 0.535, 0.624, 0.67, 0.719, 0.748, 0.761, 0.804, 0.842, 0.906, 0.935, 0.986],
-  Baku: [0.188, 0.246, 0.39, 0.425, 0.482, 0.504, 0.563, 0.592, 0.601, 0.615, 0.619, 0.633, 0.688, 0.721, 0.761, 0.821, 0.857, 0.894, 0.918, 0.984],
-  Istanbul: [0.122, 0.162, 0.26, 0.29, 0.318, 0.335, 0.43, 0.541, 0.688, 0.717, 0.817, 0.948, 0.97, 0.99],
-  Singapore: [0.235, 0.262, 0.274, 0.288, 0.345, 0.433, 0.508, 0.547, 0.598, 0.687, 0.711, 0.712, 0.766, 0.861, 0.921, 0.026, 0.038, 0.085, 0.109],
-  'Mexico City': [0.289, 0.309, 0.323, 0.496, 0.504, 0.538, 0.613, 0.636, 0.66, 0.703, 0.726, 0.857, 0.899, 0.914, 0.922, 0.942, 0.97],
-  'São Paulo': [0.055, 0.083, 0.143, 0.325, 0.361, 0.465, 0.491, 0.521, 0.555, 0.61, 0.669, 0.751, 0.778, 0.828, 0.893],
-  // Post-reversal fractions (the trace is reversed at load, so these
-  // are f' = 1 - f of the extracted values). T14–T17 are the
-  // parallel-Strip/pit-straight chicane — order fixed by sorting.
-  // Las Vegas T7/T8 corrected 2026-12-01: the v3 extraction had T7
-  // at R12 (0.662) and T8 mid-segment (0.673) — proven wrong by turn
-  // handedness (T7 slow LEFT, T8 slow RIGHT, T9 slow LEFT — three
-  // independent guides agree) vs the trace's corner directions
-  // (R11 LEFT, R12 RIGHT, R13 LEFT). T7 = 0.647 (R11, the peak),
-  // T8 = 0.662 (R12, the dip). T9 = 0.679 (R13, the corner) was
-  // already right. This also fixes the reading order: the old
-  // anchors put the 9 badge north of the dip (reading before 8).
-  'Las Vegas': [0.362, 0.373, 0.422, 0.427, 0.576, 0.618, 0.647, 0.662, 0.679, 0.758, 0.808, 0.839, 0.96, 0.14, 0.157, 0.181, 0.303],
-  Lusail: [0.098, 0.151, 0.199, 0.264, 0.311, 0.37, 0.424, 0.474, 0.502, 0.536, 0.579, 0.644, 0.677, 0.734, 0.789, 0.88],
-  'Yas Marina': [0.104, 0.147, 0.19, 0.23, 0.301, 0.532, 0.537, 0.582, 0.739, 0.81, 0.839, 0.858, 0.879, 0.898, 0.962, 0.981],
-  // No source-SVG numbers exist for COTA: mapped from the official
-  // turn locations onto the trace's curvature anchors, with T1 at
-  // the Big Red hairpin (the trace origin, which the v2 heuristic
-  // missed) and the spurious main-straight kink dropped.
-  Austin: [0.0, 0.218, 0.259, 0.273, 0.293, 0.309, 0.35, 0.382, 0.402, 0.445, 0.502, 0.65, 0.698, 0.775, 0.801, 0.815, 0.84, 0.87, 0.888, 0.925],
-}
-
-
 // Arc fractions where S1 ends and S2 ends (S3 runs from there to the
 // start/finish line). SVG-derived where the source map colours the
 // sectors; otherwise the midpoint in arc between the last turn of
@@ -230,7 +177,7 @@ export const SECTOR_COLORS_LIGHT = ['#006a99', '#157a3a', '#a34d00'] as const
 /** The one reversed trace: Las Vegas's polyline runs clockwise on
     screen while the real lap is anti-clockwise, so its numbering was
     exactly mirrored (app T1 sat where real T17 is). Reversed at load
-    (origin kept) — TURN_FRACS / SECTOR_ENDS / START_FRAC above are
+    (origin kept) — SECTOR_ENDS / START_FRAC above are
     already in the reversed frame. */
 export const REVERSED_TRACE = new Set(['Las Vegas'])
 
@@ -252,77 +199,4 @@ export const DETAIL_STROKE: Record<string, number> = {
   Shanghai: 1.9, Monza: 1.9, 'Spa-Francorchamps': 1.9, Istanbul: 1.9, Silverstone: 1.9, Spielberg: 1.9, Melbourne: 1.9, 'Portimão': 1.9,
   // Tier D — open: São Paulo 2.53, Yas Marina 2.60, Sakhir 2.82, Lusail 3.11, Budapest 3.31
   'São Paulo': 2.4, 'Yas Marina': 2.4, Sakhir: 2.4, Lusail: 2.4, Budapest: 2.4,
-}
-
-
-/** Official F1 map label directions — copied from the official
-    formula1.com circuit maps (2027 pages where they exist),
-    one entry per turn, per circuit. `dir` is the compass
-    direction from the turn's apex to the badge centre as
-    printed on the official map (0=N, 90=E, 180=S, 270=W,
-    clockwise, screen coordinates, y down). `gap` is the
-    official edge gap: touching = edge on the line,
-    tight = under half a badge diameter, near = about one
-    badge diameter, far = more than one (only where the
-    official map genuinely displaces the badge).
-    Source JSONs: ~/workspace/.critique/official-maps/*.json.
-    Nothing here is tuned or probed — it is a transcription.
-    Correction 2026-12-01 (verified against the official Jeddah
-    map at 3x zoom): Jeddah T14/T16 were transcribed N (0) but
-    both badges sit BELOW the lower leg on the official map,
-    so both are S (180) — same as their neighbours T15/T17/T18. */
-export type OfficialLabel = { dir: number; gap: 'touching' | 'tight' | 'near' | 'far' }
-export const LABEL_DIR: Record<string, Partial<Record<number, OfficialLabel>>> = {
-  'Sakhir': { 1: { dir: 250, gap: 'near' }, 2: { dir: 270, gap: 'near' }, 3: { dir: 270, gap: 'near' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 315, gap: 'near' }, 6: { dir: 45, gap: 'near' }, 7: { dir: 270, gap: 'near' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 0, gap: 'near' }, 10: { dir: 270, gap: 'near' }, 11: { dir: 90, gap: 'near' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 90, gap: 'tight' }, 15: { dir: 180, gap: 'tight' } },
-  'Jeddah': { 1: { dir: 315, gap: 'tight' }, 2: { dir: 0, gap: 'touching' }, 3: { dir: 315, gap: 'touching' }, 4: { dir: 315, gap: 'touching' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 45, gap: 'tight' }, 8: { dir: 225, gap: 'tight' }, 9: { dir: 180, gap: 'tight' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 45, gap: 'touching' }, 14: { dir: 180, gap: 'touching' }, 15: { dir: 180, gap: 'touching' }, 16: { dir: 180, gap: 'touching' }, 17: { dir: 180, gap: 'touching' }, 18: { dir: 180, gap: 'touching' }, 19: { dir: 180, gap: 'touching' }, 20: { dir: 135, gap: 'touching' }, 21: { dir: 0, gap: 'touching' }, 22: { dir: 180, gap: 'tight' }, 23: { dir: 225, gap: 'tight' }, 24: { dir: 0, gap: 'touching' }, 25: { dir: 0, gap: 'touching' }, 26: { dir: 270, gap: 'tight' }, 27: { dir: 225, gap: 'touching' } },
-  'Melbourne': { 1: { dir: 180, gap: 'near' }, 2: { dir: 45, gap: 'near' }, 3: { dir: 225, gap: 'near' }, 4: { dir: 90, gap: 'near' }, 5: { dir: 270, gap: 'tight' }, 6: { dir: 315, gap: 'tight' }, 7: { dir: 90, gap: 'near' }, 8: { dir: 0, gap: 'tight' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 90, gap: 'near' }, 12: { dir: 90, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 180, gap: 'near' } },
-  'Suzuka': { 1: { dir: 90, gap: 'near' }, 2: { dir: 180, gap: 'tight' }, 3: { dir: 225, gap: 'near' }, 4: { dir: 270, gap: 'near' }, 5: { dir: 90, gap: 'near' }, 6: { dir: 270, gap: 'near' }, 7: { dir: 0, gap: 'near' }, 8: { dir: 180, gap: 'near' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 90, gap: 'near' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 270, gap: 'tight' }, 15: { dir: 270, gap: 'near' }, 16: { dir: 0, gap: 'tight' }, 17: { dir: 0, gap: 'tight' }, 18: { dir: 0, gap: 'tight' } },
-  'Shanghai': { 1: { dir: 0, gap: 'tight' }, 2: { dir: 90, gap: 'near' }, 3: { dir: 270, gap: 'near' }, 4: { dir: 180, gap: 'near' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 90, gap: 'near' }, 7: { dir: 90, gap: 'near' }, 8: { dir: 90, gap: 'near' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 180, gap: 'near' }, 11: { dir: 180, gap: 'near' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 225, gap: 'near' }, 15: { dir: 0, gap: 'tight' }, 16: { dir: 0, gap: 'near' } },
-  'Miami': { 1: { dir: 90, gap: 'near' }, 2: { dir: 270, gap: 'near' }, 3: { dir: 90, gap: 'near' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 270, gap: 'tight' }, 8: { dir: 180, gap: 'tight' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 180, gap: 'near' }, 11: { dir: 90, gap: 'tight' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 90, gap: 'tight' }, 15: { dir: 270, gap: 'near' }, 16: { dir: 0, gap: 'tight' }, 17: { dir: 270, gap: 'tight' }, 18: { dir: 180, gap: 'near' }, 19: { dir: 0, gap: 'near' } },
-  'Montréal': { 1: { dir: 270, gap: 'near' }, 2: { dir: 90, gap: 'tight' }, 3: { dir: 180, gap: 'near' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 180, gap: 'near' }, 8: { dir: 270, gap: 'near' }, 9: { dir: 90, gap: 'near' }, 10: { dir: 270, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 180, gap: 'near' }, 13: { dir: 45, gap: 'tight' }, 14: { dir: 225, gap: 'near' } },
-  'Monaco': { 1: { dir: 0, gap: 'tight' }, 2: { dir: 180, gap: 'near' }, 3: { dir: 180, gap: 'near' }, 4: { dir: 270, gap: 'near' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 270, gap: 'near' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 180, gap: 'near' }, 10: { dir: 180, gap: 'tight' }, 11: { dir: 315, gap: 'near' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 90, gap: 'near' }, 15: { dir: 270, gap: 'near' }, 16: { dir: 270, gap: 'near' }, 17: { dir: 90, gap: 'near' }, 18: { dir: 135, gap: 'near' }, 19: { dir: 270, gap: 'tight' } },
-  'Portimão': { 1: { dir: 225, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 180, gap: 'near' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 0, gap: 'near' }, 8: { dir: 315, gap: 'tight' }, 9: { dir: 0, gap: 'near' }, 10: { dir: 315, gap: 'tight' }, 11: { dir: 45, gap: 'tight' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 135, gap: 'near' }, 14: { dir: 0, gap: 'tight' }, 15: { dir: 90, gap: 'tight' } },
-  'Silverstone': { 1: { dir: 90, gap: 'tight' }, 2: { dir: 270, gap: 'near' }, 3: { dir: 90, gap: 'near' }, 4: { dir: 270, gap: 'near' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 270, gap: 'near' }, 8: { dir: 90, gap: 'near' }, 9: { dir: 90, gap: 'tight' }, 10: { dir: 45, gap: 'near' }, 11: { dir: 180, gap: 'near' }, 12: { dir: 0, gap: 'near' }, 13: { dir: 180, gap: 'near' }, 14: { dir: 315, gap: 'near' }, 15: { dir: 270, gap: 'tight' }, 16: { dir: 90, gap: 'near' }, 17: { dir: 270, gap: 'near' }, 18: { dir: 0, gap: 'tight' } },
-  'Spielberg': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 45, gap: 'near' }, 3: { dir: 270, gap: 'tight' }, 4: { dir: 45, gap: 'tight' }, 5: { dir: 180, gap: 'near' }, 6: { dir: 270, gap: 'near' }, 7: { dir: 180, gap: 'near' }, 8: { dir: 315, gap: 'near' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 90, gap: 'near' } },
-  'Spa-Francorchamps': { 1: { dir: 225, gap: 'tight' }, 2: { dir: 90, gap: 'near' }, 3: { dir: 270, gap: 'near' }, 4: { dir: 180, gap: 'near' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 180, gap: 'near' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 135, gap: 'near' }, 9: { dir: 270, gap: 'near' }, 10: { dir: 270, gap: 'near' }, 11: { dir: 90, gap: 'near' }, 12: { dir: 270, gap: 'near' }, 13: { dir: 90, gap: 'near' }, 14: { dir: 90, gap: 'near' }, 15: { dir: 180, gap: 'near' }, 16: { dir: 45, gap: 'near' }, 17: { dir: 0, gap: 'tight' }, 18: { dir: 180, gap: 'near' }, 19: { dir: 0, gap: 'tight' } },
-  'Budapest': { 1: { dir: 350, gap: 'tight' }, 2: { dir: 110, gap: 'tight' }, 3: { dir: 315, gap: 'tight' }, 4: { dir: 45, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 90, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 90, gap: 'tight' }, 10: { dir: 135, gap: 'tight' }, 11: { dir: 180, gap: 'tight' }, 12: { dir: 190, gap: 'tight' }, 13: { dir: 350, gap: 'tight' }, 14: { dir: 225, gap: 'tight' } },
-  'Monza': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 0, gap: 'tight' }, 3: { dir: 270, gap: 'tight' }, 4: { dir: 90, gap: 'tight' }, 5: { dir: 270, gap: 'tight' }, 6: { dir: 270, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 225, gap: 'tight' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 90, gap: 'tight' } },
-  'Madrid': { 1: { dir: 270, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 315, gap: 'tight' }, 4: { dir: 0, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 180, gap: 'tight' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 0, gap: 'tight' }, 11: { dir: 180, gap: 'near' }, 12: { dir: 90, gap: 'tight' }, 13: { dir: 330, gap: 'tight' }, 14: { dir: 180, gap: 'tight' }, 15: { dir: 270, gap: 'tight' }, 16: { dir: 270, gap: 'tight' }, 17: { dir: 90, gap: 'tight' }, 18: { dir: 270, gap: 'tight' }, 19: { dir: 90, gap: 'tight' }, 20: { dir: 0, gap: 'tight' }, 21: { dir: 135, gap: 'tight' }, 22: { dir: 180, gap: 'tight' } },
-  'Baku': { 1: { dir: 135, gap: 'tight' }, 2: { dir: 90, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 135, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 225, gap: 'tight' }, 7: { dir: 225, gap: 'tight' }, 8: { dir: 90, gap: 'near' }, 9: { dir: 90, gap: 'near' }, 10: { dir: 90, gap: 'near' }, 11: { dir: 90, gap: 'far' }, 12: { dir: 45, gap: 'near' }, 13: { dir: 0, gap: 'tight' }, 14: { dir: 315, gap: 'tight' }, 15: { dir: 270, gap: 'tight' }, 16: { dir: 225, gap: 'tight' }, 17: { dir: 0, gap: 'tight' }, 18: { dir: 180, gap: 'tight' }, 19: { dir: 180, gap: 'near' }, 20: { dir: 200, gap: 'near' } },
-  'Istanbul': { 1: { dir: 135, gap: 'tight' }, 2: { dir: 315, gap: 'tight' }, 3: { dir: 135, gap: 'tight' }, 4: { dir: 45, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 90, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 330, gap: 'tight' }, 10: { dir: 270, gap: 'tight' }, 11: { dir: 315, gap: 'tight' }, 12: { dir: 270, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 225, gap: 'tight' } },
-  'Singapore': { 1: { dir: 90, gap: 'tight' }, 2: { dir: 135, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 270, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 135, gap: 'tight' }, 9: { dir: 0, gap: 'tight' }, 10: { dir: 270, gap: 'tight' }, 11: { dir: 90, gap: 'tight' }, 12: { dir: 225, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 315, gap: 'tight' }, 15: { dir: 0, gap: 'tight' }, 16: { dir: 45, gap: 'tight' }, 17: { dir: 225, gap: 'tight' }, 18: { dir: 180, gap: 'tight' }, 19: { dir: 90, gap: 'tight' } },
-  'Austin': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 90, gap: 'tight' }, 3: { dir: 135, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 135, gap: 'tight' }, 6: { dir: 45, gap: 'tight' }, 7: { dir: 180, gap: 'tight' }, 8: { dir: 0, gap: 'tight' }, 9: { dir: 180, gap: 'tight' }, 10: { dir: 135, gap: 'tight' }, 11: { dir: 45, gap: 'tight' }, 12: { dir: 315, gap: 'tight' }, 13: { dir: 135, gap: 'near' }, 14: { dir: 135, gap: 'near' }, 15: { dir: 315, gap: 'tight' }, 16: { dir: 270, gap: 'tight' }, 17: { dir: 270, gap: 'tight' }, 18: { dir: 225, gap: 'tight' }, 19: { dir: 0, gap: 'tight' }, 20: { dir: 270, gap: 'tight' } },
-  'Mexico City': { 1: { dir: 45, gap: 'tight' }, 2: { dir: 135, gap: 'tight' }, 3: { dir: 90, gap: 'tight' }, 4: { dir: 90, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 135, gap: 'tight' }, 8: { dir: 225, gap: 'tight' }, 9: { dir: 45, gap: 'tight' }, 10: { dir: 225, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 180, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 315, gap: 'tight' }, 15: { dir: 225, gap: 'tight' }, 16: { dir: 270, gap: 'tight' }, 17: { dir: 0, gap: 'tight' } },
-  'São Paulo': { 1: { dir: 270, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 270, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 270, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 0, gap: 'tight' }, 9: { dir: 135, gap: 'tight' }, 10: { dir: 45, gap: 'tight' }, 11: { dir: 270, gap: 'tight' }, 12: { dir: 135, gap: 'tight' }, 13: { dir: 90, gap: 'tight' }, 14: { dir: 45, gap: 'tight' }, 15: { dir: 0, gap: 'tight' } },
-  'Las Vegas': { 1: { dir: 0, gap: 'tight' }, 2: { dir: 315, gap: 'tight' }, 3: { dir: 135, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 180, gap: 'tight' }, 6: { dir: 45, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 180, gap: 'tight' }, 9: { dir: 315, gap: 'tight' }, 10: { dir: 90, gap: 'tight' }, 11: { dir: 270, gap: 'tight' }, 12: { dir: 270, gap: 'tight' }, 13: { dir: 180, gap: 'tight' }, 14: { dir: 135, gap: 'tight' }, 15: { dir: 315, gap: 'tight' }, 16: { dir: 90, gap: 'tight' }, 17: { dir: 90, gap: 'tight' } },
-  'Lusail': { 1: { dir: 225, gap: 'tight' }, 2: { dir: 270, gap: 'tight' }, 3: { dir: 315, gap: 'tight' }, 4: { dir: 315, gap: 'tight' }, 5: { dir: 0, gap: 'tight' }, 6: { dir: 180, gap: 'tight' }, 7: { dir: 0, gap: 'tight' }, 8: { dir: 90, gap: 'tight' }, 9: { dir: 90, gap: 'tight' }, 10: { dir: 135, gap: 'tight' }, 11: { dir: 225, gap: 'tight' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 45, gap: 'tight' }, 14: { dir: 90, gap: 'tight' }, 15: { dir: 90, gap: 'tight' }, 16: { dir: 0, gap: 'tight' } },
-  'Yas Marina': { 1: { dir: 180, gap: 'tight' }, 2: { dir: 180, gap: 'tight' }, 3: { dir: 0, gap: 'tight' }, 4: { dir: 180, gap: 'tight' }, 5: { dir: 90, gap: 'tight' }, 6: { dir: 0, gap: 'tight' }, 7: { dir: 315, gap: 'tight' }, 8: { dir: 315, gap: 'tight' }, 9: { dir: 225, gap: 'tight' }, 10: { dir: 315, gap: 'tight' }, 11: { dir: 0, gap: 'tight' }, 12: { dir: 0, gap: 'tight' }, 13: { dir: 180, gap: 'tight' }, 14: { dir: 180, gap: 'tight' }, 15: { dir: 315, gap: 'tight' }, 16: { dir: 45, gap: 'tight' } },
-}
-
-
-/** Official sub-turn directions (Madrid 5A/20A only). */
-export const SUB_TURN_DIR: Record<string, Partial<Record<string, OfficialLabel>>> = {
-  'Madrid': { '20A': { dir: 270, gap: 'tight' }, '5A': { dir: 0, gap: 'tight' } },
-}
-
-/** Edge gap (viewBox units) for each official gap class: the
-    distance from the track line to the badge's near edge. */
-export const GAP_EDGE: Record<OfficialLabel['gap'], number> = { touching: 0.2, tight: 0.7, near: 2.4, far: 4.5 }
-
-
-/** Sub-turn markers (Madrid only). The official F1 map prints 24
-    numbered markers for 22 turns: 5A (the next dip/kink east of T5
-    on the top straight) and 20A (bottom of the final U-turn).
-    Arc fractions sit between the neighbouring turns (T5 0.305 /
-    T6 0.323, T20 0.906 / T21 0.935). Rendered like the other badges
-    ("5A"/"20A") but NOT counted in the 22-turn total — TURN_FRACS
-    and tracks2027.ts `turns: 22` stay unchanged. Placed after the
-    main labels so the 1..22 layout is untouched; kept in a separate
-    array so the START-repair pass (which indexes the main anchors)
-    never touches them. */
-export const SUB_TURNS: Record<string, { frac: number; text: string }[]> = {
-  Madrid: [
-    { frac: 0.314, text: '5A' },
-    { frac: 0.92, text: '20A' },
-  ],
 }

@@ -5,10 +5,9 @@
 
 import { driverById, DRIVERS_2027, type Race2027 } from '../data/season2027'
 import { driverCode } from './driverCode'
-import { DNF_POINTS, FASTEST_LAP_POINTS, POLE_POINTS } from './scoring'
 import { addDaysIso } from './utils'
 
-export type PredictMode = 'sprintPole' | 'sprint' | 'pole' | 'race'
+export type PredictMode = 'sprintPole' | 'sprint' | 'pole' | 'race' | 'bonus'
 
 /* DNF exclusion (2026-11-28 rule change): Cadillac and Aston Martin
    drivers are excluded from the DNF pick — the user considers them
@@ -69,25 +68,18 @@ export function sessionsFor(race: Race2027): SessionInfo[] {
   ]
 }
 
-/** One-message sticky save-bar copy (PDF takeaway #1). The bar carries
-    the count and the bonus value only — no −15, no lock deadline (the
-    −15 lives in Rules, the locks in the lock grid). Bonus value is
-    pole + fastest lap + DNF, from the scoring constants. */
-export function saveBarMessage(tab: 'race' | 'sprint', top10Count: number, top8Count: number): string {
-  if (tab === 'sprint') {
-    // Sprint has one bonus only: the sprint pole, worth 1 pt.
-    return `Top 8 ${top8Count}/8 · Sprint pole optional, worth 1 point`
-  }
-  const bonusPoints = POLE_POINTS + FASTEST_LAP_POINTS + DNF_POINTS // 7
-  return `Top 10 ${top10Count}/10 · Bonuses optional, worth ${bonusPoints} points`
-}
-
 /** Minimal pick shape the checklist needs — a full GpPick works too. */
 export interface WeekendPick {
   top10: string[]
   pole: string | null
   fastestLap: string | null
   dnf?: string | null
+}
+
+/** Minimal sprint-pick shape the checklist needs. */
+export interface SprintWeekendPick {
+  top8: string[]
+  pole: string | null
 }
 
 export interface WeekendChecklist {
@@ -97,22 +89,31 @@ export interface WeekendChecklist {
   /** 3-letter code of the saved fastest-lap driver, or null. */
   flCode: string | null
   dnfCode: string | null
+  top8Count: number
+  sprintPoleCode: string | null
 }
 
-/** "Your weekend" checklist (PDF takeaway #4): derived from the SAVED
-    pick only — a draft on screen does not count. A stale driver id
-    (no longer in the data) counts as no pick, never a crash. */
-export function weekendChecklist(pick: WeekendPick | null): WeekendChecklist {
-  if (!pick) return { top10Count: 0, poleCode: null, flCode: null, dnfCode: null }
-  const codeOf = (id: string | null): string | null => {
+/** Weekend checklist (PDF takeaway #4 + Arena take 2026-12-19, now
+    with the sprint items): derived from the SAVED picks only — a
+    draft on screen does not count. A stale driver id (no longer in
+    the data) counts as no pick, never a crash. */
+export function weekendChecklist(
+  pick: WeekendPick | null,
+  sprintPick?: SprintWeekendPick | null,
+): WeekendChecklist {
+  const codeOf = (id: string | null | undefined): string | null => {
     if (!id) return null
     const d = driverById(id)
     return d ? driverCode(d) : null
   }
+  const countOf = (ids: string[] | undefined) =>
+    new Set((ids ?? []).filter((id) => driverById(id))).size
   return {
-    top10Count: new Set(pick.top10.filter((id) => driverById(id))).size,
-    poleCode: codeOf(pick.pole),
-    flCode: codeOf(pick.fastestLap),
-    dnfCode: pick.dnf && DNF_EXCLUDED.includes(pick.dnf) ? null : codeOf(pick.dnf ?? null),
+    top10Count: countOf(pick?.top10),
+    poleCode: codeOf(pick?.pole),
+    flCode: codeOf(pick?.fastestLap),
+    dnfCode: pick?.dnf && DNF_EXCLUDED.includes(pick.dnf) ? null : codeOf(pick?.dnf),
+    top8Count: countOf(sprintPick?.top8),
+    sprintPoleCode: codeOf(sprintPick?.pole),
   }
 }

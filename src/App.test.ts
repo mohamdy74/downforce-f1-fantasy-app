@@ -95,7 +95,7 @@ describe('PROD-08 roundOptionLabel', () => {
   })
 
   it('leaves a future non-next round plain', () => {
-    expect(roundOptionLabel(R2, R1.round, '2026-12-05')).toBe(`R${R2.round} · ${R2.gp} · ${R2.date}`)
+    expect(roundOptionLabel(R2, R1.round, '2026-12-05')).toMatch(new RegExp(`^R${R2.round} · ${R2.gp} · (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d{1,2} [A-Z][a-z]{2}$`))
   })
 
   it('prefers "next race" over "locked" for the next race on its day', () => {

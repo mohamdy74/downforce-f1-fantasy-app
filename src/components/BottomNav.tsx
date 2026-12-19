@@ -26,10 +26,10 @@ export function BottomNav({ tab, onNavigate }: {
 }) {
   return (
     <nav
-      className="fixed bottom-0 left-1/2 z-10 w-full max-w-xl -translate-x-1/2 border-t border-line bg-carbon pb-[env(safe-area-inset-bottom,0px)]"
+      className="fixed bottom-0 left-1/2 z-10 w-full max-w-xl -translate-x-1/2 px-3 pb-[max(env(safe-area-inset-bottom,0px),12px)]"
       aria-label="Sections"
     >
-      <div className="flex">
+      <div className="bottom-nav flex rounded-full border border-line bg-surface-elevated px-1.5 py-1.5">
         {NAV.map((item) => {
           const active = tab === item.id
           const Icon = item.icon
@@ -39,14 +39,15 @@ export function BottomNav({ tab, onNavigate }: {
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`press tap-target relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 py-1 text-2xs font-semibold ${active ? 'text-f1red-text' : 'text-muted'}`}
+              className={`press tap-target relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1 text-2xs ${active ? 'font-bold text-f1red-text' : 'font-medium text-muted'}`}
             >
-              {active && <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-f1red-text" />}
-              <Icon filled={active} />
+              <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${active ? 'bg-f1red text-white shadow-[0_4px_14px_rgba(227,0,3,0.45)]' : ''}`}>
+                <Icon filled={active} />
+              </span>
               {/* The span forces the 11px label size: the global
                   `button { font-size: 16px }` rule (no-iOS-zoom) would
                   otherwise override the button's own text-2xs. */}
-              <span className="text-2xs">{item.label}</span>
+              <span className="text-2xs leading-none tracking-wide">{item.label}</span>
             </button>
           )
         })}

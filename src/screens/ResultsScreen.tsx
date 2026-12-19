@@ -17,7 +17,7 @@ import { IconChevronLeft } from '../components/icons'
    bottom nav remain the only exits. */
 export function ResultsScreen({ onBack }: { onBack?: () => void }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {onBack && (
         <div>
           <button
@@ -32,7 +32,7 @@ export function ResultsScreen({ onBack }: { onBack?: () => void }) {
       )}
       <ScreenTitle>Results</ScreenTitle>
       <Notice>No 2027 results yet — the season starts {fmtDate(RACES_2027[0]!.date)}. After each race, the Top 3 and your fantasy points will appear here.</Notice>
-      <section className="carbon-panel p-4">
+      <section className="carbon-panel p-3.5">
         <h2 className="text-base">What you&apos;ll see here</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <ul className="space-y-3 text-sm2 leading-relaxed text-ink">

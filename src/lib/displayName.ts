@@ -15,7 +15,7 @@
 //
 // Resolution order: custom name → Google account name → 'Momo' (demo).
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './supabase'
+import { getSupabase } from './supabase'
 import { DEMO_USER_NAME } from '../data/season2027'
 
 export const DISPLAY_NAME_MAX = 24
@@ -56,6 +56,7 @@ export function resolveDisplayName(custom: string | null, session: Session | nul
 
 /** Load the signed-in user's display_name from their profiles row. */
 export async function loadProfileDisplayName(userId: string): Promise<string | null> {
+  const supabase = await getSupabase().catch(() => null)
   if (!supabase) return null
   try {
     const { data, error } = await supabase
@@ -73,6 +74,7 @@ export async function loadProfileDisplayName(userId: string): Promise<string | n
 
 /** Save the name to the signed-in user's profiles row. False on failure. */
 export async function saveProfileDisplayName(userId: string, name: string): Promise<boolean> {
+  const supabase = await getSupabase().catch(() => null)
   if (!supabase) return false
   try {
     const { error } = await supabase

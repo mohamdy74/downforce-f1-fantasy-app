@@ -151,10 +151,7 @@ export function useAppSession() {
        first load) and the subscription below is established via
        onSupabaseReady() the moment auth is used (sign-in tap or
        deep-link callback). getSession() after load still returns the
-       current session, so no auth event is missed in the gap. (The
-       lazy `supabase` proxy cannot serve onAuthStateChange: it returns
-       its subscription synchronously, and a proxy cannot do that —
-       hence getSupabase() here.) */
+       current session, so no auth event is missed in the gap. */
     let subscription: { unsubscribe: () => void } | undefined
     const subscribe = (client: SupabaseClient) => {
       client.auth.getSession().then(({ data }) => {

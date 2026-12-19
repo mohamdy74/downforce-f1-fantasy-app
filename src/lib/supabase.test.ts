@@ -1,10 +1,8 @@
 // Unit tests for the lazy Supabase wrapper (FE-04).
 // Vitest only — no network, no live Supabase: the @supabase/supabase-js
 // module is mocked, so createClient is a spy and no real client exists.
-// The fakes are real classes whose methods read `this`, so the tests
-// also prove the legacy proxy replays calls with the right receiver
-// (Supabase methods read instance state — an unbound replay would
-// throw inside select()/maybeSingle()/getSession()).
+// The fakes are real classes whose methods read `this`, mirroring
+// Supabase methods reading instance state.
 // Run with `npm test` / `npx vitest run`.
 import { describe, expect, it, vi } from 'vitest'
 
@@ -64,10 +62,10 @@ vi.mock('@supabase/supabase-js', () => ({
 vi.stubEnv('VITE_SUPABASE_URL', 'https://test.supabase.co')
 vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-anon-key')
 
-const { getSupabase, hasStoredSession, onSupabaseReady, supabase, supabaseConfigured } = await import('./supabase')
+const { getSupabase, hasStoredSession, onSupabaseReady, supabaseConfigured } = await import('./supabase')
 
-// The client created by the getter test — later tests assert the proxy
-// reuses this exact instance (no second createClient). Mock call
+// The client created by the getter test — later tests assert every
+// path reuses this exact instance (no second createClient). Mock call
 // history is cleared between tests, so the singleton is proven by
 // identity, not by a cross-test call count.
 let firstClient: unknown
@@ -95,7 +93,8 @@ describe('lazy supabase wrapper (FE-04)', () => {
     expect(mocks.createClient).toHaveBeenCalledTimes(1)
   })
 
-  it('serves awaited auth calls through the legacy proxy (auth.ts path)', async () => {
+  it('serves awaited auth calls through getSupabase() (auth.ts path)', async () => {
+    const supabase = await getSupabase()
     expect(supabase).not.toBeNull()
     const result = await supabase!.auth.signInWithOAuth({
       provider: 'google',
@@ -104,11 +103,12 @@ describe('lazy supabase wrapper (FE-04)', () => {
     expect(result.data.url).toContain('accounts.google.com')
     const exchanged = await supabase!.auth.exchangeCodeForSession('pkce-code-1')
     expect(exchanged.error).toBeNull()
-    // Same singleton the getter returned — the proxy shares the client.
+    // Same singleton the getter returned.
     await expect(getSupabase()).resolves.toBe(firstClient)
   })
 
-  it('serves awaited query-builder chains through the proxy (displayName.ts path)', async () => {
+  it('serves awaited query-builder chains (displayName.ts path)', async () => {
+    const supabase = await getSupabase()
     const { data, error } = await supabase!
       .from('profiles')
       .select('display_name')

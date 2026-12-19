@@ -17,13 +17,13 @@ vi.mock('@capacitor/app', () => ({
   App: { addListener: vi.fn(), getLaunchUrl: vi.fn() },
 }))
 vi.mock('./supabase', () => ({
-  supabase: {
+  getSupabase: async () => ({
     auth: {
       signInWithOAuth: vi.fn(),
       setSession: mocks.setSession,
       exchangeCodeForSession: mocks.exchangeCodeForSession,
     },
-  },
+  }),
 }))
 
 import { handleAuthCallbackUrl } from './auth'

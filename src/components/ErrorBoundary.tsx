@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children
     return (
-      <div className="space-y-4 px-1 py-6 text-center" role="alert">
+      <div className="space-y-3 px-1 py-6 text-center" role="alert">
         <p className="text-xl font-bold text-ink">Something went wrong</p>
         <p className="text-sm leading-relaxed text-muted">
           This screen couldn&apos;t load. Your saved picks are safe — try again, or reload the app.

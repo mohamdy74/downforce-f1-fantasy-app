@@ -12,7 +12,7 @@
 //
 // B-01: the pickers used to compare fictional players. Until the
 // league exists they are disabled with a "Pick an opponent from your
-// league" empty state + invite card. p-05: the stat values are ink
+// league" empty state. p-05: the stat values are ink
 // with a red ▲/▼ delta — gold stays on the round winner only, so a
 // screen no longer carries 6–7 gold numerals.
 
@@ -20,7 +20,6 @@ import { useState } from 'react'
 import { RACES_2027, type LeaguePlayer } from '../data/season2027'
 import { loadLeagueMembers, loadLeaguePlayers } from '../lib/league'
 import { PlayerPicker } from '../components/PlayerPicker'
-import { InviteCard } from '../components/InviteCard'
 
 export function H2HScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
   const players = loadLeaguePlayers()
@@ -58,29 +57,28 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
   const rounds = RACES_2027.slice(0, n).map((r, i) => ({ race: r, sa: ra[i]!, sb: rb[i]! })).reverse()
   const leagueEmpty = names.length === 0
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h1 className="sr-only">Head-to-head</h1>
       {leagueEmpty ? (
-        <div className="space-y-4">
-          <section className="carbon-panel empty-state p-6 text-center">
+        <div className="space-y-3">
+          <section className="carbon-panel empty-state p-5 text-center">
             <p className="empty-state-title">Your first duel starts here</p>
             <p className="empty-state-copy">
-              There is nobody in your league yet, so there is nobody to race against. Invite
-              friends and the duel unlocks as soon as they join.
+              Leagues open with the January backend — your first duel
+              unlocks once they do.
             </p>
           </section>
-          <section className="carbon-panel p-4" aria-hidden="true">
+          <section className="carbon-panel p-3.5" aria-hidden="true">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
               <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-ink">YOU</p><p className="text-2xs text-muted">— pts</p></div>
               <span className="display text-xl font-black italic text-f1red-text">VS</span>
               <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-muted">?</p><p className="text-2xs text-muted">rival</p></div>
             </div>
           </section>
-          <section className="carbon-panel p-4">
+          <section className="carbon-panel p-3.5">
             <p className="micro-label">How a duel scores</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">Every round, your prediction points face your rival's. Most points wins the round — wins, total points and best round decide the duel.</p>
           </section>
-          <InviteCard identityKey={userKey} />
         </div>
       ) : (
         <div className="space-y-3">

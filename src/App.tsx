@@ -24,6 +24,7 @@ import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
 import { resolveBackAction } from './lib/backNav'
 import { scrollToTop } from './lib/motion'
+import { humanDateLabel } from './lib/lock'
 import type { PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
 import { RoundPicker } from './components/RoundPicker'
@@ -88,9 +89,9 @@ export function resolvePredictRace(upcoming: Race2027 | null, selectedRound: num
   return RACES_2027.find((r) => r.round === selectedRound) ?? upcoming
 }
 
-/** Picker option text: "R1 · Bahrain GP · 2027-03-07 — next race". */
+/** Picker option text: "R1 · Bahrain GP · Sun 14 Mar — next race" (human date, Gemini fix 5). */
 export function roundOptionLabel(race: Race2027, upcomingRound: number | null, todayIso: string): string {
-  const base = `R${race.round} · ${race.gp} · ${race.date}`
+  const base = `R${race.round} · ${race.gp} · ${humanDateLabel(race.date)}`
   if (race.round === upcomingRound) return `${base} — next race`
   if (race.date <= todayIso) return `${base} — locked`
   return base
@@ -223,7 +224,9 @@ export default function App() {
           ? { tab: sprintWeekend ? 'sprint' : 'race', section: sprintWeekend ? 'sprint-grid-section' : 'grid-section' }
           : mode === 'pole'
             ? { tab: 'race', section: 'pole-section' }
-            : { tab: 'race', section: 'grid-section' }
+            : mode === 'bonus'
+              ? { tab: 'race', section: 'bonus-section' }
+              : { tab: 'race', section: 'grid-section' }
     setPredictTarget(target)
     setPredictRound(null)
     setTab('predict')
@@ -435,7 +438,7 @@ export default function App() {
           ticks while Home is active. */}
       {/* A11Y-07: the skip link's target must be focusable, or
           activating it scrolls without moving keyboard/SR focus. */}
-      <main ref={mainRef} id="main" tabIndex={-1} className="space-y-4 px-4 pt-4">
+      <main ref={mainRef} id="main" tabIndex={-1} className="space-y-3 px-4 pt-4">
         {/* QA-01: the boundary wraps only the screens — a screen crash
             degrades to its fallback while the header/nav stay mounted. */}
         <ErrorBoundary>
@@ -472,7 +475,7 @@ export default function App() {
                   repeat-last to the new round's stored pick). The
                   old key remounted on rollover and discarded an
                   unsaved draft with no warning. */}
-              <PredictScreen race={predictRace} target={predictTarget} onTargetHandled={clearPredictTarget} />
+              <PredictScreen race={predictRace} target={predictTarget} onTargetHandled={clearPredictTarget} onRules={openRules} />
             </Suspense>
           </div>
         )}

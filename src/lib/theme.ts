@@ -40,5 +40,5 @@ export function saveTheme(theme: Theme): void {
 export function applyTheme(theme: Theme): void {
   document.documentElement.classList.toggle('light', theme === 'light')
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#faf9f6' : '#10121a')
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#faf9f6' : '#0b0b10')
 }

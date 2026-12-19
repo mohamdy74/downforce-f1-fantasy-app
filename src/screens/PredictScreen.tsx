@@ -20,12 +20,12 @@
 // rules ("when qualifying starts"), never invented times.
 
 import { ScreenTitle } from '../components/ScreenTitle'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DRIVERS_2027, driverById, type Race2027 } from '../data/season2027'
-import { store, type GpPick, type SprintPick } from '../lib/store'
+import { PICKS_CHANGED_EVENT, store, type GpPick, type SprintPick } from '../lib/store'
 import { MAX_SPRINT_POINTS } from '../lib/scoring'
 import { isLocked, isPoleLocked, isSprintLocked, isSprintPoleLocked, lockCells } from '../lib/lock'
-import { DNF_EXCLUDED, saveBarMessage } from '../lib/predict'
+import { DNF_EXCLUDED, weekendChecklist, type PredictMode } from '../lib/predict'
 import { smoothScrollBehavior } from '../lib/motion'
 import { usePolePick } from '../lib/usePolePick'
 import { move } from '../lib/utils'
@@ -33,21 +33,23 @@ import { AddDriversList, OrderedPickRow, PickSelect } from '../components/Driver
 import { PoleSaveButton } from '../components/PoleSaveButton'
 import { TrackStatus } from '../components/TrackStatus'
 import { AlertBox } from '../components/AlertBox'
-import { IconCheck, IconX } from '../components/icons'
+import { WeekendChecklist } from '../components/WeekendChecklist'
+import { IconX } from '../components/icons'
 
 export type PredictTarget = {
   tab: 'race' | 'sprint'
-  section: 'pole-section' | 'grid-section' | 'sprint-pole-section' | 'sprint-grid-section'
+  section: 'pole-section' | 'grid-section' | 'bonus-section' | 'sprint-pole-section' | 'sprint-grid-section'
 }
 
 function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: smoothScrollBehavior(), block: 'start' })
 }
 
-export function PredictScreen({ race, target, onTargetHandled }: {
+export function PredictScreen({ race, target, onTargetHandled, onRules }: {
   race: Race2027 | null
   target: PredictTarget | null
   onTargetHandled: () => void
+  onRules: () => void
 }) {
   const gpRound = race?.round ?? 1
   const [sprintTab, setSprintTab] = useState<'race' | 'sprint'>('race')
@@ -101,7 +103,42 @@ export function PredictScreen({ race, target, onTargetHandled }: {
      read as a full save. 'gp-pole'/'sprint-pole' = pole saved, Top 10
      still needed; 'gp'/'sprint' = the whole pick saved. */
   const [savedFlash, setSavedFlash] = useState<'gp' | 'gp-pole' | 'sprint' | 'sprint-pole' | null>(null)
+  /* Weekend checklist (Arena take): SAVED picks only — re-read on
+     picks-changed so a save below updates it in place. */
+  const [picksTick, setPicksTick] = useState(0)
+  useEffect(() => {
+    const onChange = () => setPicksTick((t) => t + 1)
+    window.addEventListener(PICKS_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(PICKS_CHANGED_EVENT, onChange)
+  }, [])
+  const savedChecklist = useMemo(
+    () => weekendChecklist(store.gpPick(gpRound), store.sprintPick(gpRound)),
+    [gpRound, picksTick],
+  )
+  const goChecklistSection = useCallback((mode: PredictMode) => {
+    const sprintMode = mode === 'sprint' || mode === 'sprintPole'
+    setSprintTab(sprintMode ? 'sprint' : 'race')
+    const section = mode === 'pole' ? 'pole-section'
+      : mode === 'bonus' ? 'bonus-section'
+      : mode === 'sprintPole' ? 'sprint-pole-section'
+      : mode === 'sprint' ? 'sprint-grid-section'
+      : 'grid-section'
+    window.setTimeout(() => scrollToSection(section), 60)
+  }, [])
   const [saveError, setSaveError] = useState<string | null>(null)
+  /* Gemini fix 2: sticky context strip once hero scrolls out. */
+  const heroRef = useRef<HTMLDivElement>(null)
+  const [heroVisible, setHeroVisible] = useState(true)
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      ([e]) => setHeroVisible(e.isIntersecting || e.boundingClientRect.top > 0),
+      { rootMargin: '-76px 0px 0px 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [race?.round])
 
   /* Undo snackbar (re-audit P2): Remove and Repeat-last used to destroy
      work silently. Both snapshot the picks first and offer Undo for ~6s;
@@ -229,8 +266,6 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     return () => window.clearTimeout(t)
   }, [target, onTargetHandled])
 
-  const gpComplete = top10.length === 10
-  const sprintComplete = top8.length === 8
 
   /* Pole-only / partial saves (user request 2026-12-01, corrected
      same day): ANY pick can be saved — pole-only, bonus-only, a
@@ -246,6 +281,22 @@ export function PredictScreen({ race, target, onTargetHandled }: {
   const canSaveGp = pole !== null || fl !== null || dnf !== null || top10.length > 0
   const canSaveSprint = sprintPole !== null || top8.length > 0
 
+  /* Shared save tail (all four save paths): storage failure shows
+     the same line instead of flashing "Saved" for a pick that never
+     persisted; success clears the error, flashes, drops Undo. The
+     store's picks-changed event updates shared state from the same
+     write — no direct setSaved*Pick here. Returns success. */
+  function finishSave(ok: boolean, flash: 'gp' | 'gp-pole' | 'sprint' | 'sprint-pole'): boolean {
+    if (!ok) {
+      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
+      return false
+    }
+    setSaveError(null)
+    setSavedFlash(flash)
+    setUndo(null)
+    return true
+  }
+
   function saveGp() {
     if (locked) {
       setSaveError('Picks are locked for this round — the race has started (or passed). Your saved picks are shown above and can’t be changed.')
@@ -260,21 +311,9 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     }
     const nowIso = new Date().toISOString()
     const pick: GpPick = { top10, pole, fastestLap: fl, dnf, savedAt: nowIso }
-    if (!store.saveGpPick(gpRound, pick)) {
-      // Storage can fail (full / private mode) — say so instead of
-      // flashing "Saved locally" for a pick that never persisted.
-      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
-      return
-    }
-    setSaveError(null)
     /* A save writes the current (valid or empty) DNF, so a previously
        invalidated stored DNF is gone for good — clear its note. */
-    setDnfInvalidated(null)
-    /* The store fires picks-changed on a successful save, so the
-       shared pole state (and the Paddock card) updates from the same
-       write — no direct setSavedGpPick here. */
-    setSavedFlash('gp')
-    setUndo(null)
+    if (finishSave(store.saveGpPick(gpRound, pick), 'gp')) setDnfInvalidated(null)
   }
 
   function saveSprint() {
@@ -284,15 +323,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
     }
     const nowIso = new Date().toISOString()
     const pick: SprintPick = { top8, pole: sprintPole, savedAt: nowIso }
-    if (!store.saveSprintPick(gpRound, pick)) {
-      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
-      return
-    }
-    setSaveError(null)
-    /* Same as saveGp: the store's picks-changed event updates the
-       shared sprint-pole state (and the Paddock card). */
-    setSavedFlash('sprint')
-    setUndo(null)
+    finishSave(store.saveSprintPick(gpRound, pick), 'sprint')
   }
 
   /* Pole-only save for the pole section's SAVE POLE button (audit fix):
@@ -304,13 +335,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
       setSaveError('Pole picks are locked — qualifying has started.')
       return
     }
-    if (!saveGpPoleOnly()) {
-      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
-      return
-    }
-    setSaveError(null)
-    setSavedFlash('gp-pole')
-    setUndo(null)
+    finishSave(saveGpPoleOnly(), 'gp-pole')
   }
 
   function saveSprintPole() {
@@ -318,13 +343,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
       setSaveError('Sprint pole picks are locked — sprint qualifying has started.')
       return
     }
-    if (!saveSprintPoleOnly()) {
-      setSaveError('Couldn’t save on this device — storage may be full or unavailable. Your pick is still on screen; try again.')
-      return
-    }
-    setSaveError(null)
-    setSavedFlash('sprint-pole')
-    setUndo(null)
+    finishSave(saveSprintPoleOnly(), 'sprint-pole')
   }
 
   /* Remove with Undo: snapshot the whole list first, so Undo restores
@@ -380,7 +399,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
 
   if (!race) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <ScreenTitle>Predict</ScreenTitle>
         <p className="text-sm2 leading-relaxed text-muted">The 2027 season is complete — see you in 2028.</p>
       </div>
@@ -388,9 +407,21 @@ export function PredictScreen({ race, target, onTargetHandled }: {
   }
 
   return (
-    <div className="space-y-3 pb-44">
-      {/* The visible screen title was removed as redundant (design
-          pass) — the sr-only h1 keeps one heading level per screen. */}
+    <div className="space-y-3 pb-28">
+      {!heroVisible && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })}
+          aria-label={`Back to top — Round ${race.round}, ${race.gp}, ${activeTab === 'race' ? 'Grand Prix' : 'Sprint'}`}
+          className="press fixed left-1/2 top-[calc(63px+env(safe-area-inset-top,0px))] z-20 flex min-h-9 w-[calc(100%-1.5rem)] max-w-[35rem] -translate-x-1/2 items-center justify-center gap-2 rounded-full border border-line bg-surface-elevated px-4 text-sm font-bold text-ink shadow-elevated"
+        >
+          <span className="text-f1red-text">R{race.round}</span>
+          <span className="truncate">{race.gp}</span>
+          <span aria-hidden="true" className="text-muted">·</span>
+          <span>{activeTab === 'race' ? 'Grand Prix' : 'Sprint'}</span>
+        </button>
+      )}
+      {/* sr-only h1: visible title removed as redundant (main a11y). */}
       <h1 className="sr-only">Predict</h1>
       {/* PDF takeaway #5: one line — the whole job, no banner needed. */}
 
@@ -404,7 +435,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
               type="button"
               aria-pressed={sprintTab === t}
               onClick={handleSprintTab(t)}
-              className={`press min-h-12 touch-manipulation rounded-md border px-1 font-numbers text-2xs font-bold uppercase tracking-wider ${sprintTab === t ? 'border-f1red bg-f1red/25 text-f1red-text' : 'border-line text-muted'}`}
+              className={`press min-h-12 touch-manipulation rounded-md border px-1 font-numbers text-2xs font-bold uppercase tracking-wider ${sprintTab === t ? 'border-f1red bg-surface-elevated text-ink' : 'border-line text-muted'}`}
             >
               {t === 'race' ? 'Grand Prix' : 'Sprint'}
             </button>
@@ -412,6 +443,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
         </div>
       )}
 
+      <div ref={heroRef}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="eyebrow">Round {race.round}</p>
         <TrackStatus date={race.date} pastLabel="Locked" />
@@ -426,24 +458,29 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           {race.country ? ` · ${race.country}` : ''}
         </p>
       </div>
+      </div>
       {/* PDF takeaway #2: lock grid. Day-level locks from the
           confirmed race/weekend dates + the interim rule (lib/lock.ts)
           — the exact session time is TBD, and the cells say so. The
           one-liner below states the rule in plain language (second
           PDF). This replaces the old lock line; the same words are
           not repeated anywhere else on the screen. */}
-      <div className="carbon-panel grid grid-cols-3 gap-2 p-2" role="group" aria-label="Lock times">
+      <div className="carbon-panel relative grid grid-cols-3 gap-2 p-3" role="group" aria-label="Lock timeline">
+        <span aria-hidden="true" className="absolute left-[16%] right-[16%] top-[18px] h-px bg-line" />
         {lockCells(race, activeTab).map((c) => (
-          <div key={c.label} className="min-w-0">
-            <p className="micro-label">{c.label}</p>
+          <div key={c.label} className="relative min-w-0 text-center">
+            <span aria-hidden="true" className="mx-auto block h-2.5 w-2.5 rounded-full border-2 border-surface-elevated bg-f1red" />
+            <p className="micro-label mt-1.5">{c.label}</p>
             <p className="mt-0.5 truncate text-sm2 font-bold text-ink">{c.value}</p>
             <p className="truncate text-2xs text-muted">{c.sub}</p>
           </div>
         ))}
       </div>
 
+      <WeekendChecklist sprint={race.sprint} checklist={savedChecklist} onPick={goChecklistSection} onRules={onRules} />
+
       {tabLocked && (
-        <p role="status" className="rounded-md border border-f1red/40 bg-f1red/10 px-3 py-2 text-sm font-semibold text-f1red-text">
+        <p role="status" className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink">
           Picks are locked for this round — {activeTab === 'race' ? 'the race has started (or passed)' : 'the sprint has started (or passed)'}. Saved picks are shown below and can’t be changed.
         </p>
       )}
@@ -456,23 +493,15 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           <fieldset disabled={poleLocked} className="m-0 min-w-0 border-0 p-0">
           <section
             id="pole-section"
-            className="carbon-panel scroll-mt-24 p-4"
-            style={{ borderLeftWidth: 4, borderLeftColor: 'var(--color-f1red)' }}
+className="scroll-mt-24 border-t border-line pt-4"
             aria-label="Pole position pick"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="eyebrow">Pole position · +3</p>
-                <h3 className="mt-1 text-xl">Who takes pole?</h3>
-              </div>
-              <span
-                className={`shrink-0 rounded-full border px-2.5 py-0.5 font-numbers text-2xs font-bold uppercase tracking-widest ${!pole ? 'border-line text-muted' : !poleDirty ? 'border-success/60 text-success' : 'border-f1red-text/60 text-f1red-text'}`}
-              >
-                {!pole ? 'No pick yet' : !poleDirty ? 'Saved ✓' : 'Not saved'}
-              </span>
+              <h3 className="text-xl">Who takes pole?</h3>
+              <span className="pts-badge">+3 PTS</span>
             </div>
             <div className="mt-4">
-              <PickSelect label="Pole position (Q3 winner)" value={pole} onChange={setPole} />
+              <PickSelect label="Q3 winner" value={pole} onChange={setPole} />
             </div>
             <PoleSaveButton
               state={!pole ? 'empty' : poleDirty ? 'dirty' : 'saved'}
@@ -491,21 +520,24 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <p className="mt-2 text-xs text-muted">
               {poleLocked
                 ? 'Pole picks are locked — qualifying has started.'
-                : 'Save it now and finish your top 10 later.'}
+                : pole && !poleDirty
+                  ? 'Saved — change the selection to update it.'
+                  : 'Save it now and finish your top 10 later.'}
             </p>
           </section>
           </fieldset>
 
           <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
           <section id="grid-section" className="scroll-mt-24" aria-label="Top 10 picks">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-base">Your Top 10 ({top10.length}/10)</h3>
+            <div className="mb-1 flex items-center justify-between gap-2 border-t border-line pt-4">
+              <h3 className="text-base">Your Top 10 ({top10.length}/10)</h3><span className="pts-badge">+3 PTS EXACT</span>
               {lastGp && top10.length < 10 && (
                 <button type="button" onClick={repeatLastGp} className="press tap-target btn-quiet shrink-0 px-3">
                   Repeat last picks
                 </button>
               )}
             </div>
+            <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface-raised" role="progressbar" aria-valuenow={top10.length} aria-valuemin={0} aria-valuemax={10} aria-label="Top 10 progress"><div className="h-full rounded-full bg-f1red transition-[width]" style={{ width: `${top10.length * 10}%` }} /></div>
             {top10.length === 0 && <p className="text-sm text-muted">No drivers yet. Build your grid from the 2027 entry list below.</p>}
             <ol className="divide-y divide-line">
               {top10.map((id, i) => {
@@ -526,7 +558,8 @@ export function PredictScreen({ race, target, onTargetHandled }: {
                 )
               })}
             </ol>
-            <div className="mt-3">
+            <h3 className="micro-label mt-5">Available drivers</h3>
+            <div className="mt-1">
               <AddDriversList remaining={remainingTop10} full={top10.length >= 10} onAdd={addToTop10} />
             </div>
           </section>
@@ -534,11 +567,11 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           {/* PDF takeaway #3: each bonus is its own headed block with
               its points badge — the points used to live only in the
               picker labels, one level down from where the eye lands. */}
-          <section className="carbon-panel space-y-5 p-4" aria-label="Bonus picks">
+          <section id="bonus-section" className="scroll-mt-24 space-y-4 border-t border-line pt-4" aria-label="Bonus picks">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xl">Fastest lap</h3>
-                <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 font-numbers text-2xs font-bold tracking-widest text-muted">+3</span>
+                <span className="pts-badge">+3 PTS</span>
               </div>
               <div className="mt-3">
                 <PickSelect label="Fastest lap" value={fl} onChange={setFl} />
@@ -547,7 +580,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xl">DNF call</h3>
-                <span className="shrink-0 rounded-full border border-line px-2.5 py-0.5 font-numbers text-2xs font-bold tracking-widest text-muted">+1</span>
+                <span className="pts-badge">+1 PT</span>
               </div>
               <div className="mt-3">
                 <PickSelect label="DNF pick (will not finish)" value={dnf} onChange={(v) => { setDnf(v); setDnfInvalidated(null) }} exclude={DNF_EXCLUDED} />
@@ -570,23 +603,15 @@ export function PredictScreen({ race, target, onTargetHandled }: {
           <fieldset disabled={sprintPoleLocked} className="m-0 min-w-0 border-0 p-0">
           <section
             id="sprint-pole-section"
-            className="carbon-panel scroll-mt-24 p-4"
-            style={{ borderLeftWidth: 4, borderLeftColor: 'var(--color-f1red)' }}
+className="scroll-mt-24 border-t border-line pt-4"
             aria-label="Sprint pole pick"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="eyebrow">Sprint pole · +1</p>
-                <h3 className="mt-1 text-xl">Who takes sprint pole?</h3>
-              </div>
-              <span
-                className={`shrink-0 rounded-full border px-2.5 py-0.5 font-numbers text-2xs font-bold uppercase tracking-widest ${!sprintPole ? 'border-line text-muted' : !sprintPoleDirty ? 'border-success/60 text-success' : 'border-f1red-text/60 text-f1red-text'}`}
-              >
-                {!sprintPole ? 'No pick yet' : !sprintPoleDirty ? 'Saved ✓' : 'Not saved'}
-              </span>
+              <h3 className="text-xl">Who takes sprint pole?</h3>
+              <span className="pts-badge">+1 PT</span>
             </div>
             <div className="mt-4">
-              <PickSelect label="Sprint pole" value={sprintPole} onChange={setSprintPole} />
+              <PickSelect label="Sprint qualifying winner" value={sprintPole} onChange={setSprintPole} />
             </div>
             <PoleSaveButton
               state={!sprintPole ? 'empty' : sprintPoleDirty ? 'dirty' : 'saved'}
@@ -597,21 +622,24 @@ export function PredictScreen({ race, target, onTargetHandled }: {
             <p className="mt-2 text-xs text-muted">
               {sprintPoleLocked
                 ? 'Sprint pole picks are locked — sprint qualifying has started.'
-                : 'Save it now and finish your top 8 later.'}
+                : sprintPole && !sprintPoleDirty
+                  ? 'Saved — change the selection to update it.'
+                  : 'Save it now and finish your top 8 later.'}
             </p>
           </section>
           </fieldset>
 
           <fieldset disabled={sprintLocked} className="m-0 min-w-0 border-0 p-0">
           <section id="sprint-grid-section" className="scroll-mt-24" aria-label="Sprint Top 8 picks">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-base">Your Top 8 ({top8.length}/8)</h3>
+            <div className="mb-1 flex items-center justify-between gap-2 border-t border-line pt-4">
+              <h3 className="text-base">Your Top 8 ({top8.length}/8)</h3><span className="pts-badge">+1 PT EXACT</span>
               {lastSprint && top8.length < 8 && (
                 <button type="button" onClick={repeatLastSprint} className="press tap-target btn-quiet shrink-0 px-3">
                   Repeat last picks
                 </button>
               )}
             </div>
+            <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface-raised" role="progressbar" aria-valuenow={top8.length} aria-valuemin={0} aria-valuemax={8} aria-label="Top 8 progress"><div className="h-full rounded-full bg-f1red transition-[width]" style={{ width: `${top8.length * 12.5}%` }} /></div>
             {top8.length === 0 && <p className="text-sm text-muted">No drivers yet. Build your sprint grid from the 2027 entry list below.</p>}
             <ol className="divide-y divide-line">
               {top8.map((id, i) => {
@@ -630,7 +658,8 @@ export function PredictScreen({ race, target, onTargetHandled }: {
                 )
               })}
             </ol>
-            <div className="mt-3">
+            <h3 className="micro-label mt-5">Available drivers</h3>
+            <div className="mt-1">
               <AddDriversList remaining={remainingTop8} full={top8.length >= 8} onAdd={addToTop8} />
             </div>
             <p className="mt-3 text-xs2 leading-relaxed text-muted">1 pt per exact place, +1 for sprint pole (max {MAX_SPRINT_POINTS}).</p>
@@ -644,7 +673,7 @@ export function PredictScreen({ race, target, onTargetHandled }: {
       {undo && (
         <div
           role="status"
-          className="fixed bottom-[calc(12rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
+          className="fixed bottom-[calc(11rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
         >
           <span className="min-w-0 flex-1 truncate text-sm text-ink">{undo.message}</span>
           <button type="button" onClick={handleUndoRestore} className="press min-h-12 shrink-0 px-3 text-sm font-bold text-f1red-text">
@@ -656,60 +685,35 @@ export function PredictScreen({ race, target, onTargetHandled }: {
         </div>
       )}
 
-      {/* Sticky save bar (website): sits above the bottom nav; the
-          screen's extra bottom padding keeps the last content from
-          hiding behind it. M-08: the save is a draft on this device —
-          the CTA says so, and the −15 line lives in Rules, not here.
-          PDF takeaway #1: the bar carries ONE message — the count +
-          the bonus value. No lock deadline (lock grid), no −15. */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 rounded-md border border-line bg-carbon p-3 shadow-elevated">
-        <p className="text-center text-xs2 text-muted">
-          {saveBarMessage(activeTab, top10.length, top8.length)}
-        </p>
-        {/* A11Y-09: the disabled save button's explanation is linked
-            to it via aria-describedby, so SR users get the reason. */}
+      {/* Centered save pill (user correction 2026-12-19, Concept 01):
+          one red pill centered exactly like the reference — SAVE DRAFT
+          bold, subline ONLY the count (7/10, sprint 7/8). Save flash
+          temporarily replaces the count, then it returns. Floating
+          above the circular tab bar; page bottom padding keeps the
+          driver list clear. */}
+      <div aria-hidden="true" className="floating-backdrop" />
+      <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-30 flex flex-col items-center">
         <button
           type="button"
           onClick={activeTab === 'race' ? saveGp : saveSprint}
           disabled={tabLocked || (activeTab === 'race' ? !canSaveGp : !canSaveSprint)}
-          aria-describedby={!tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'save-disabled-reason' : undefined}
-          className="press tap-target btn-primary mt-2 h-12 w-full px-4"
+          aria-label={tabLocked ? 'Picks locked' : !tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'Save draft — make a pick first' : 'Save draft on this device'}
+          className="press tap-target btn-primary flex h-[56px] min-w-[220px] flex-col !rounded-full items-center justify-center rounded-full px-10 leading-tight shadow-[0_6px_18px_rgba(227,0,3,0.35)] disabled:shadow-none"
         >
-          {tabLocked
-            ? 'Picks locked'
-            : activeTab === 'race'
-              ? gpComplete ? 'Save draft on this device'
-                : canSaveGp ? 'Save draft on this device'
-                : 'Make a pick to save'
-              : sprintComplete ? 'Save draft on this device'
-                : canSaveSprint ? 'Save draft on this device'
-                : 'Make a pick to save'}
+          <span className="text-[14px] font-extrabold uppercase tracking-[0.06em]">
+            {tabLocked ? 'Picks locked' : 'Save draft'}
+          </span>
+          <span className="text-[11px] font-semibold normal-case tracking-normal opacity-90" role="status">
+            {((activeTab === 'race' && (savedFlash === 'gp' || savedFlash === 'gp-pole')) ||
+              (activeTab === 'sprint' && (savedFlash === 'sprint' || savedFlash === 'sprint-pole')))
+              ? 'Saved \u2713'
+              : activeTab === 'race'
+                ? `${top10.length}/10`
+                : `${top8.length}/8`}
+          </span>
         </button>
-        {/* Explain the disabled button inline: any pick can be saved.
-            No −15 here — it lives in Rules only. */}
-        {!tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) && (
-          <p id="save-disabled-reason" className="mt-2 text-center text-xs text-muted">
-            {activeTab === 'race'
-              ? 'Pick a pole, a bonus, or add drivers — any pick can be saved now.'
-              : 'Pick a sprint pole, or add drivers — any pick can be saved now.'}
-          </p>
-        )}
-        {/* PROD-06: a pole-only save says so plainly — "Pole saved —
-            Top 10 still needed" — so nobody mistakes it for a full
-            save. A full save keeps the draft line. */}
-        {((activeTab === 'race' && (savedFlash === 'gp' || savedFlash === 'gp-pole')) ||
-          (activeTab === 'sprint' && (savedFlash === 'sprint' || savedFlash === 'sprint-pole'))) && (
-          <p className="mt-2 flex items-center gap-2 text-sm text-success" role="status">
-            <IconCheck />{' '}
-            {savedFlash === 'gp-pole'
-              ? 'Pole saved — Top 10 still needed.'
-              : savedFlash === 'sprint-pole'
-                ? 'Sprint pole saved — Top 8 still needed.'
-                : 'Draft saved on this device.'}
-          </p>
-        )}
         {saveError && (
-          <div className="mt-2"><AlertBox role="alert">{saveError}</AlertBox></div>
+          <div className="mt-2 w-full"><AlertBox role="alert">{saveError}</AlertBox></div>
         )}
       </div>
     </div>

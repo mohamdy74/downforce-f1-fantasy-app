@@ -94,7 +94,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
     ['Season', '2027 · 24 rounds · 11 teams · 22 drivers'],
   ]
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
         <button
           type="button"
@@ -106,7 +106,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         </button>
       </div>
       <ScreenTitle>Profile</ScreenTitle>
-      <section className="carbon-panel p-4 text-center">
+      <section className="carbon-panel p-3.5 text-center">
         <img src="icon.svg" alt="Downforce logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
@@ -155,7 +155,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           </>
         )}
       </section>
-      <section className="carbon-panel p-4" aria-labelledby="display-name-heading">
+      <section className="carbon-panel p-3.5" aria-labelledby="display-name-heading">
         <h2 id="display-name-heading" className="text-base">Display name</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {editingName ? (
@@ -205,7 +205,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           </>
         )}
       </section>
-      <section className="carbon-panel p-4">
+      <section className="carbon-panel p-3.5">
         <h2 className="text-base">Account status</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <dl className="divide-y divide-line">
@@ -217,7 +217,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           ))}
         </dl>
       </section>
-      <section className="carbon-panel p-4" aria-labelledby="updates-heading">
+      <section className="carbon-panel p-3.5" aria-labelledby="updates-heading">
         <h2 id="updates-heading" className="text-base">App updates</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {/* P3-23: the manual check exists only in the installed app —

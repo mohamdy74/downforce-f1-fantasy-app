@@ -19,11 +19,11 @@ import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
     every row. */
 export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Driver2027; right?: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-12 items-center gap-3 py-2 pl-3">
+    <div className="relative flex min-h-12 items-center gap-3 py-1 pl-3">
       <span aria-hidden="true" className="team-rail absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: teamTextVar(driver.team) }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
-        <div className="text-base font-semibold break-words text-ink">{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
+        <div className="text-[15px] font-semibold leading-tight break-words text-ink">{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="truncate whitespace-nowrap text-xs2 text-muted">{driver.team}</span>
           {driver.numberNote && (
@@ -60,11 +60,11 @@ export function OrderedPickRow({ driver, position, isLast = false, isNew = false
   const isP1 = position === 1
   const lastName = driver.name.split(' ').slice(-1)[0]!
   return (
-    <li className={`flex min-h-14 items-center gap-2 rounded-sm px-1 py-1 ${isP1 ? 'bg-gold/[0.07]' : ''} ${isNew ? 'pick-row-enter' : ''}`}>
-      <span className={`num-display w-9 shrink-0 text-center text-2xl font-black ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{String(position).padStart(2, '0')}</span>
+    <li className={`flex min-h-12 items-center gap-2 rounded-sm px-1 py-0.5 ${isP1 ? 'bg-gold/[0.07]' : ''} ${isNew ? 'pick-row-enter' : ''}`}>
+      <span className={`num-display w-8 shrink-0 text-center text-xl font-black ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{String(position).padStart(2, '0')}</span>
       <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <div className="min-w-0 flex-1">
-        <div className="text-base font-semibold break-words text-ink">{lastName}</div>
+        <div className="text-[15px] font-semibold leading-tight break-words text-ink">{lastName}</div>
         <div className="flex min-w-0 items-center gap-1">
           <span className="truncate whitespace-nowrap text-2xs text-muted">{driver.team} · #{driver.number}</span>
           {driver.numberNote && (
@@ -300,12 +300,12 @@ export function AddDriversList({ remaining, full, onAdd }: {
           className="field-input placeholder:text-muted"
         />
       </div>
-      <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex gap-2 overflow-x-auto pb-2 pt-2`} role="group" aria-label="Filter drivers by team">
+      <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex scroll-px-1 gap-2 overflow-x-auto px-0.5 pb-2 pt-2`} role="group" aria-label="Filter drivers by team">
         <button
           type="button"
           onClick={() => setTeamFilter(null)}
           aria-pressed={teamFilter === null}
-          className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
+          className={`press flex min-h-9 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent shadow-[0_0_14px_rgba(227,0,3,0.45)]' : 'border-line bg-surface-raised text-muted'}`}
         >
           All
         </button>
@@ -317,17 +317,19 @@ export function AddDriversList({ remaining, full, onAdd }: {
               type="button"
               onClick={() => setTeamFilter(t)}
               aria-pressed={active}
-              className={`press flex min-h-12 shrink-0 items-center gap-2 rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${active ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
+              style={active ? { borderColor: TEAM_RAIL_COLORS[t], boxShadow: `0 0 0 1px ${TEAM_RAIL_COLORS[t]}, 0 0 16px ${TEAM_RAIL_COLORS[t]}66` } : undefined}
+              className={`press flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider transition-shadow ${active ? 'bg-surface-raised text-ink' : 'border-line bg-surface-raised text-muted'}`}
             >
               {/* Dec 7 P2-4: the dot uses the RAIL colour, not the raw team
                   colour — on the active red fill the raw dot failed 3:1
                   for 10 of 11 teams (Ferrari 1.02:1); the rail colour is
                   the 3:1-safe variant. */}
-              <span className="team-dot h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: TEAM_RAIL_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
+              <span className="team-dot h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TEAM_RAIL_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
               {t}
             </button>
           )
         })}
+        <span aria-hidden="true" className="w-3 shrink-0" />
       </div>
       <div className="divide-y divide-line">
         {visible.map((d) => (

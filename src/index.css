@@ -4,7 +4,7 @@
    (~/workspace/downforce-website-design-system.md, incl. the
    "Corrections from Assessment B" section). The old Paddock Noir /
    GRID PULSE / APEX TELEMETRY split is deleted: ONE visual language.
-   Tokens are the website's (smoked-slate #10121a, F1 red #e30003,
+   Tokens are the website's (neutral near-black #0b0b10 (Arena dark, user pick 2026-12-19), F1 red #e30003,
    gold #ffd230 for P1/winner ONLY), with the Assessment B corrections:
    radius 4/6/10 (not 6/8/12), lighter text-red for small text
    (#ff5a4d — site red fails AA at 11–12px), team-text tokens live in
@@ -19,10 +19,10 @@
    (untouched). */
 @theme {
   /* Semantic tokens — components use these, never ad-hoc hex. */
-  --color-carbon: #10121a;
-  --color-surface: #1f2231;
-  --color-surface-raised: #282c3c;
-  --color-surface-elevated: #232739;
+  --color-carbon: #0b0b10;
+  --color-surface: #17171f;
+  --color-surface-raised: #23232d;
+  --color-surface-elevated: #1c1c24;
   --color-line: rgba(255, 255, 255, 0.09);
   --color-f1red: #e30003;
   --color-f1red-deep: #b30500;
@@ -46,10 +46,10 @@
   --color-destructive: #d21f3c;
   --color-fl: #c084fc;
   --color-on-accent: #ffffff;
-  /* Next-session row wash — #512326 dark, #fbe4e4 light. Red text must
+  /* Next-session row wash — #3d1a1c dark, #fbe4e4 light. Red text must
      never be put on it (4.22:1 — Dec 7 P3-19 guardrail); the row uses
      ink/muted text + a white-on-red pill instead. */
-  --color-row-next: #512326;
+  --color-row-next: #3d1a1c;
 
   /* Type — two families (user pick 2026-12-02, refined same day):
      Exo 2 for display (Black 900, true italic faces to 900 — see
@@ -84,9 +84,9 @@
      old --radius-xl/--radius-2xl were all 10px — three tokens, one
      value. Rows use rounded-sm (4px); panels and buttons rounded-md
      (6px); sheets rounded-lg (10px). */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
 
   /* Shadow scale. */
   --shadow-elevated: 0 18px 44px -16px rgba(0, 0, 0, 0.9);
@@ -215,14 +215,14 @@ html.light .btn-white { border: 1px solid rgba(33, 29, 24, 0.14); }
    every rail/dot gets a hairline edge (the colour itself is untouched). */
 html.light .team-rail, html.light .team-dot { box-shadow: inset 0 0 0 1px rgba(33, 29, 24, 0.20); }
 
-html, body { background: #10121a; color: #fafafa; }
+html, body { background: #0b0b10; color: #fafafa; }
 /* Prism backdrop (website styles.css:493+): four layered gradients over
    the smoked-slate base. Cards on mobile are SOLID (the website's own
    767px switch — translucency reads washed-out on small screens), so
    the aura shows only through the gutters between panels.
    LAUNCH FLASH: the prism is gated on `html.app-ready` — main.tsx adds
    the class after the first real paint. Before mount the page is flat
-   #10121a (the splash image's own background), so the gradient can
+   #0b0b10, so the gradient can
    never flash over an empty #root while the JS chunk parses. */
 html:not(.app-ready) body::before { display: none; }
 body::before {
@@ -240,7 +240,7 @@ body::before {
     linear-gradient(125deg, transparent 32%, rgba(255, 242, 226, 0.07) 48%, transparent 62%),
     radial-gradient(ellipse at 25% 18%, rgba(227, 0, 3, 0.10), rgba(255, 106, 31, 0.05), transparent 60%),
     radial-gradient(ellipse at 80% 65%, rgba(149, 91, 227, 0.08), rgba(227, 0, 3, 0.05), transparent 60%),
-    linear-gradient(135deg, #12141f, #171522, #12131c);
+    linear-gradient(135deg, #0d0d12, #111116, #0b0b10);
 }
 body {
   font-family: var(--font-sans);
@@ -280,29 +280,32 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
    1px hairline border, top-light inset edge. Radius 6px (rounded-md
    in Tailwind v4). */
 .carbon-panel {
-  background: linear-gradient(145deg, #1f2231, #191b27);
+  background: linear-gradient(145deg, #1c1c24, #14141b);
   border: 1px solid rgba(255, 255, 255, 0.085);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   box-shadow:
     0 10px 30px -10px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
+/* Weekend round capsule (user 2026-12-19): pill radius over the
+   panel's 6px — unlayered here so it beats the layered utility. */
+.round-capsule { border-radius: 999px; }
 /* Website .tower-row, mobile-solid variant: 90° slate gradient; the
    left edge is the accent slot (4px, team colour / gold / red). */
 .tower-row {
-  background: linear-gradient(90deg, #212430, #191b26);
+  background: linear-gradient(90deg, #1e1e27, #14141b);
   border-top: 1px solid rgba(255, 255, 255, 0.075);
   border-right: 1px solid rgba(255, 255, 255, 0.075);
   border-bottom: 1px solid rgba(255, 255, 255, 0.075);
   border-left: 4px solid rgba(255, 255, 255, 0.09);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 /* Kerb strip (website @utility kerb-strip): 2px red→gold→red line with
    a red glow, directly under the header. */
 .kerb-strip {
   height: 2px;
   background-image: linear-gradient(90deg, transparent, var(--color-f1red) 30%, var(--color-gold) 50%, var(--color-f1red) 70%, transparent);
-  box-shadow: 0 0 12px var(--color-f1red);
+  /* Gemini fix: no glow spill — scrolled text collided with it. */
 }
 /* Start lights are gone (m-05): the .start-lights motif shipped with
    0 references — the retired design system called for it, the app
@@ -432,6 +435,23 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
    hit area is not. */
 .tap-target { min-height: 48px; min-width: 48px; }
 
+/* Bottom tab bar: lifted surface + upward shadow so it separates from
+   scrolling content in both themes (dark neutral / light warm). */
+.bottom-nav { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+/* Gemini fix 1: opaque gradient behind floating save pill + tab bar so
+   scrolled rows never peek through the gaps. */
+.floating-backdrop {
+  position: fixed; left: 0; right: 0; bottom: -24px;
+  height: calc(220px + env(safe-area-inset-bottom, 0px));
+  z-index: 9; pointer-events: none;
+  background: linear-gradient(to top, var(--color-carbon) 78%, transparent);
+}
+html {
+  scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+}
+html.light .bottom-nav { box-shadow: 0 10px 28px rgba(33, 29, 24, 0.16); }
+
 /* Compact 36dp icon button with the hit area expanded via an invisible
    overlay. 6px per side: adjacent buttons sit 12px apart (gap-3), so
    the expanded areas exactly touch and never overlap. (The website's
@@ -527,8 +547,8 @@ main:focus-visible { outline: none; }
 .race-hero {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-md);
-  padding: 18px;
+  border-radius: var(--radius-lg);
+  padding: 16px;
   background: linear-gradient(135deg, #191d29 0%, #10131c 62%);
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #f4f4f1;
@@ -578,14 +598,14 @@ html.light .race-hero .hero-meta { color: var(--color-muted); }
    line show through the DAYS/HRS/MIN/SEC boxes. .count-boxes is
    already `relative` in App.tsx, so the opaque boxes also paint
    above the absolute .hero-track. */
-.count-boxes { display: flex; gap: 8px; margin-top: 14px; }
+.count-boxes { display: flex; gap: 6px; margin-top: 12px; }
 .count-box {
   flex: 1;
   min-width: 0;
   background: #1f2433;
   border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 10px;
-  padding: 7px 0;
+  border-radius: 14px;
+  padding: 6px 0;
   text-align: center;
 }
 html.light .count-box {
@@ -721,7 +741,7 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
   -webkit-mask-image: linear-gradient(90deg, transparent, black 36px, black calc(100% - 36px), transparent);
 }
 
-/* B-01: honest empty states + invite card. */
+/* B-01: honest empty states. */
 .empty-state-title {
   font-family: var(--font-display);
   font-weight: 900;
@@ -736,37 +756,8 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
   line-height: 1.55;
   color: var(--color-muted);
 }
-.invite-card { padding: 16px; }
-.invite-label {
-  font-family: var(--font-numbers);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-.invite-code {
-  margin-top: 8px;
-  font-family: var(--font-numbers);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--color-ink);
-}
-.invite-actions { display: flex; gap: 8px; margin-top: 12px; }
-.invite-actions .btn-primary, .invite-actions .btn-secondary { flex: 1; min-height: 48px; }
-.btn-secondary {
-  background: var(--color-surface-raised);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: var(--color-ink);
-  border-radius: var(--radius-md);
-  font-family: var(--font-numbers);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.invite-note { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--color-muted); }
-
 /* Perf hillclimb: skip rendering off-screen cards in long lists. */
 .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+
+/* Compact identity pass (user 2026-12-19): one pts-badge language. */
+.pts-badge { display:inline-flex; shrink:0; align-items:center; border:1px solid var(--color-line); border-radius:999px; padding:2px 10px; font-family:var(--font-numbers); font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--color-muted); white-space:nowrap; }

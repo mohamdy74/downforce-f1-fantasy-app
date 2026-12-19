@@ -20,7 +20,7 @@ function Row({ className = '' }: { className?: string }) {
 
 function ScreenSkeleton({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="space-y-4" role="status" aria-label={label}>
+    <div className="space-y-3" role="status" aria-label={label}>
       <span className="sr-only">Loading…</span>
       {children}
     </div>
