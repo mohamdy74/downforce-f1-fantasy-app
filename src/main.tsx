@@ -61,11 +61,24 @@ createRoot(document.getElementById('root')!).render(
    3s timeout is the safety net so a stalled mount can never leave
    the splash stuck forever. On the web SplashScreen.hide() is a
    no-op; the class toggle still applies. */
+function hideAnimatedSplash() {
+  const el = document.getElementById('df-splash')
+  if (!el) return
+  el.classList.add('df-splash-exit')
+  window.setTimeout(() => {
+    el.remove()
+  }, 320)
+}
+
 function firstPaint() {
   document.documentElement.classList.add('app-ready')
   if (Capacitor.isNativePlatform()) {
     void SplashScreen.hide()
   }
+  const prefersReduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.setTimeout(hideAnimatedSplash, prefersReduced ? 0 : 720)
 }
 requestAnimationFrame(() => {
   requestAnimationFrame(firstPaint)

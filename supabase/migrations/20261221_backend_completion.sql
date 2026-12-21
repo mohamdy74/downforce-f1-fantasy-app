@@ -556,7 +556,7 @@ grant select on public.leaderboard_2027 to authenticated;
 --   arvid_lindblad, verstappen = max_verstappen). OpenF1 keys drivers
 --   by car number, which drivers_2027.number already carries.
 --   sync_state is the single-flight throttle: claim_sync() atomically
---   wins the right to sync at most once per 5 minutes (force bypasses
+--   wins the right to sync at most once per 2 minutes (force bypasses
 --   for the steward, secret-checked in the Edge Function). Unlike
 --   2026, last_status/last_error record failures honestly — a failed
 --   sync never stamps success.
@@ -605,7 +605,7 @@ begin
   set last_claimed_at = now()
   where id = 1
     and (p_force or last_claimed_at is null
-         or last_claimed_at < now() - interval '5 minutes')
+         or last_claimed_at < now() - interval '2 minutes')
   returning true into v_claimed;
   return coalesce(v_claimed, false);
 end;

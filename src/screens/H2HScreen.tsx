@@ -45,10 +45,12 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
     }
   }, [])
   const memberIds = members.map((m) => m.userId)
+  const firstMemberId = members[0]?.userId ?? ''
+  const secondMemberId = members[1]?.userId ?? ''
   useEffect(() => {
-    if (!a && memberIds[0]) setA(memberIds[0])
-    if (!b && memberIds[1]) setB(memberIds[1])
-  }, [members, a, b, memberIds])
+    if (!a && firstMemberId) setA(firstMemberId)
+    if (!b && secondMemberId) setB(secondMemberId)
+  }, [a, b, firstMemberId, secondMemberId])
   /* A player can never face themselves: each picker lists every player
      except the one on the other side, and the setters swap instead of
      duplicating — if a pick would collide with the other side, the other

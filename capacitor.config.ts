@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   // WebView background while the page loads: the smoked-slate base,
   // exactly the splash image's own background (#10121a — measured from
   // splash.png corners), so launch never shows the default white.
-  backgroundColor: '#10121a',
+  backgroundColor: '#000000',
   // The native splash stays up until the app's first real paint:
   // launchAutoHide false + SplashScreen.hide() in main.tsx after the
   // first frame. Without this the system splash hides at the WebView's

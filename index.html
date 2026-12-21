@@ -5,7 +5,8 @@
     <!-- Favicon is icon.svg — the new gradient-D artwork (white D on the
          #0c0c0c → #ea0608 diagonal gradient), the same artwork as the
          launcher icon and public/icon.png (Dec 7 audit P1-5). -->
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Theme before first paint: the stored choice (dark default)
          sets the `light` class and the page background here, so a
@@ -23,13 +24,38 @@
     </script>
     <!-- First paint is dark even before the stylesheet loads, so cold
          launch never flashes white. -->
-    <style>html,body{background:#0b0b10}html.light,html.light body{background:#faf9f6}</style>
+    <style>
+      html,body{background:#10121a}
+      html.light,html.light body{background:#faf9f6}
+      #df-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000000;background-image:radial-gradient(circle at 50% 44%,rgba(225,6,0,.15) 0%,rgba(0,0,0,.92) 34%,#000000 62%);transition:opacity .28s ease,visibility .28s ease;pointer-events:none}
+      #df-splash.df-splash-exit{opacity:0;visibility:hidden}
+      #df-splash-mark-wrap{position:relative;width:136px;height:136px;display:flex;align-items:center;justify-content:center}
+      #df-splash-glow{position:absolute;inset:8px;border-radius:999px;background:radial-gradient(circle,rgba(225,6,0,.38) 0%,rgba(225,6,0,0) 70%);opacity:0;transform:scale(.82);animation:dfGlow .7s cubic-bezier(.22,1,.36,1) forwards}
+      #df-splash-mark{position:relative;width:128px;height:128px;object-fit:contain;opacity:0;transform:scale(.88);animation:dfMarkIn .55s cubic-bezier(.22,1,.36,1) .04s forwards}
+      #df-splash-word{font-family:'Exo 2',system-ui,-apple-system,sans-serif;font-size:21px;font-weight:800;letter-spacing:.34em;padding-left:.34em;color:#f5f6fa;opacity:0;transform:translateY(8px);animation:dfWordIn .45s cubic-bezier(.22,1,.36,1) .14s forwards}
+      #df-splash-word span{color:#e10600}
+      #df-splash-line{width:96px;height:2px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08)}
+      #df-splash-line>i{display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#e10600,#ff4b3a,transparent);transform:translateX(-100%);animation:dfSweep .68s cubic-bezier(.4,0,.2,1) .1s forwards}
+      @keyframes dfMarkIn{to{opacity:1;transform:scale(1)}}
+      @keyframes dfGlow{0%{opacity:0;transform:scale(.75)}55%{opacity:.95;transform:scale(1.06)}100%{opacity:.65;transform:scale(1)}}
+      @keyframes dfWordIn{to{opacity:1;transform:translateY(0)}}
+      @keyframes dfSweep{to{transform:translateX(100%)}}
+      @media (prefers-reduced-motion:reduce){#df-splash-mark,#df-splash-glow,#df-splash-word,#df-splash-line>i{animation:none!important;opacity:1!important;transform:none!important}}
+    </style>
     <meta name="theme-color" content="#0b0b10" />
     <meta name="description" content="DOWNFORCE — 2027 Fantasy Racing League. Predict the Top 10, pole, fastest lap and DNFs." />
     <title>DOWNFORCE — 2027</title>
   </head>
   <body>
     <div id="root"></div>
+    <div id="df-splash" aria-hidden="true">
+      <div id="df-splash-mark-wrap">
+        <div id="df-splash-glow"></div>
+        <img id="df-splash-mark" src="/splash-mark.png" alt="" width="128" height="128" decoding="sync" />
+      </div>
+      <div id="df-splash-word">DOWN<span>F</span>ORC<span>E</span></div>
+      <div id="df-splash-line"><i></i></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

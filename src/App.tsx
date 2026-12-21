@@ -194,16 +194,32 @@ export default function App() {
   const [, setLocksVersion] = useState(0)
   useEffect(() => {
     let cancelled = false
-    void triggerResultsSync()
-    loadRaceLocks()
-      .then((locks) => {
-        if (cancelled || locks.size === 0) return
-        setServerLocks(locks)
-        setLocksVersion((v) => v + 1)
-      })
-      .catch(() => {})
+    const run = () => {
+      if (cancelled) return
+      void triggerResultsSync()
+      loadRaceLocks()
+        .then((locks) => {
+          if (cancelled || locks.size === 0) return
+          setServerLocks(locks)
+          setLocksVersion((v) => v + 1)
+        })
+        .catch(() => {})
+    }
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const id = idleWindow.requestIdleCallback(run, { timeout: 2500 })
+      return () => {
+        cancelled = true
+        idleWindow.cancelIdleCallback?.(id)
+      }
+    }
+    const t = window.setTimeout(run, 1200)
     return () => {
       cancelled = true
+      window.clearTimeout(t)
     }
   }, [])
   useEffect(() => {

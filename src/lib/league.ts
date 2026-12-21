@@ -43,16 +43,44 @@ export function mapLeaderboardRow(row: LeaderboardRow): LeaguePlayer {
   }
 }
 
+const CACHE_TTL_MS = 30_000
+let playersCache: { at: number; data: LeaguePlayer[] } | null = null
+let playersInFlight: Promise<LeaguePlayer[]> | null = null
+let membersCache: { at: number; data: LeagueMember[] } | null = null
+let membersInFlight: Promise<LeagueMember[]> | null = null
+
+/** Clear cached league data (e.g. after sign-out or manual refresh). */
+export function clearLeagueCache(): void {
+  playersCache = null
+  playersInFlight = null
+  membersCache = null
+  membersInFlight = null
+}
+
 /** League leaderboard, ranked. [] in demo/unconfigured mode. */
-export async function loadLeaguePlayers(): Promise<LeaguePlayer[]> {
-  const supabase = await getSupabase()
-  if (!supabase) return []
-  const { data, error } = await supabase
-    .from('leaderboard_2027')
-    .select('user_id, rank, name, points, exact_top10, poles, rounds_played, rounds')
-    .order('rank', { ascending: true })
-  if (error) throw new Error(`Leaderboard failed to load: ${error.message}`)
-  return ((data ?? []) as LeaderboardRow[]).map(mapLeaderboardRow)
+export async function loadLeaguePlayers(force = false): Promise<LeaguePlayer[]> {
+  if (!force && playersCache && Date.now() - playersCache.at < CACHE_TTL_MS) {
+    return playersCache.data
+  }
+  if (!force && playersInFlight) return playersInFlight
+  const task = (async () => {
+    const supabase = await getSupabase()
+    if (!supabase) return []
+    const { data, error } = await supabase
+      .from('leaderboard_2027')
+      .select('user_id, rank, name, points, exact_top10, poles, rounds_played, rounds')
+      .order('rank', { ascending: true })
+    if (error) throw new Error(`Leaderboard failed to load: ${error.message}`)
+    const mapped = ((data ?? []) as LeaderboardRow[]).map(mapLeaderboardRow)
+    playersCache = { at: Date.now(), data: mapped }
+    return mapped
+  })()
+  playersInFlight = task
+  try {
+    return await task
+  } finally {
+    if (playersInFlight === task) playersInFlight = null
+  }
 }
 
 interface MemberRow {
@@ -62,22 +90,36 @@ interface MemberRow {
 }
 
 /** League roster (for the 1v1 opponent pickers), by userId. */
-export async function loadLeagueMembers(): Promise<LeagueMember[]> {
-  const supabase = await getSupabase()
-  if (!supabase) return []
-  const { data, error } = await supabase
-    .from('league_members')
-    .select('user_id, role, profiles(display_name)')
-    .order('joined_at', { ascending: true })
-  if (error) throw new Error(`League roster failed to load: ${error.message}`)
-  return ((data ?? []) as MemberRow[]).map((row) => {
-    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
-    return {
-      userId: row.user_id,
-      name: profile?.display_name?.trim() || 'Player',
-      role: row.role === 'admin' ? 'admin' : 'member',
-    }
-  })
+export async function loadLeagueMembers(force = false): Promise<LeagueMember[]> {
+  if (!force && membersCache && Date.now() - membersCache.at < CACHE_TTL_MS) {
+    return membersCache.data
+  }
+  if (!force && membersInFlight) return membersInFlight
+  const task = (async () => {
+    const supabase = await getSupabase()
+    if (!supabase) return []
+    const { data, error } = await supabase
+      .from('league_members')
+      .select('user_id, role, profiles(display_name)')
+      .order('joined_at', { ascending: true })
+    if (error) throw new Error(`League roster failed to load: ${error.message}`)
+    const mapped: LeagueMember[] = ((data ?? []) as MemberRow[]).map((row) => {
+      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
+      return {
+        userId: row.user_id,
+        name: profile?.display_name?.trim() || 'Player',
+        role: row.role === 'admin' ? 'admin' : 'member',
+      }
+    })
+    membersCache = { at: Date.now(), data: mapped }
+    return mapped
+  })()
+  membersInFlight = task
+  try {
+    return await task
+  } finally {
+    if (membersInFlight === task) membersInFlight = null
+  }
 }
 
 interface RaceLockRow {

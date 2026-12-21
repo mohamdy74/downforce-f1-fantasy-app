@@ -133,8 +133,11 @@ races, 10 sprints, existing profile auto-joined the league.
 
 - Edge Function `supabase/functions/sync-results/index.ts`:
   Jolpica/Ergast official results + sprint first; OpenF1 provisional
-  fallback on race day .. +4 days (provisional scores computed but
-  hidden until the official result finalizes the round). Recent
+  fallback on race day .. +4 days. Immediacy is the user priority
+  (2026-12-21): a complete provisional field finalizes at once so
+  points show right after the race (pole/FL/sprint enriched from
+  OpenF1 sessions), then the official sync overwrites + recomputes.
+  Cron + throttle run every 2 minutes. Recent
   finalized rounds (21 days) are re-fetched for post-race
   corrections — not just the last round. Every Supabase write error
   is checked; `sync_state` records ok/partial/error honestly.

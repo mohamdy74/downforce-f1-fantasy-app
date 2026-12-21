@@ -3,13 +3,14 @@
 // Ports the 2026 website pipeline, cleaned up:
 //   Jolpica/Ergast = official source (results + sprint).
 //   OpenF1 = fast provisional fallback when the official result has
-//     not landed yet (race day .. +4 days); provisional scores are
-//     computed but stay hidden until the official result finalizes
-//     the round (races_2027.results_finalized).
+//     not landed yet (race day .. +4 days); a complete provisional
+//     field finalizes immediately so points show right after the
+//     race (user priority), then the official sync overwrites and
+//     recomputes. Pole/FL/sprint are enriched from OpenF1 sessions.
 //   F1 Live Timing / ESPN live fallbacks are deliberately phase 2:
 //     fragile feeds, and Jolpica + OpenF1 cover final scoring.
 // Triggers: app-open invoke (throttled server-side by claim_sync,
-// 5 min), pg_cron + pg_net every 10 min, steward force with the
+// 2 min), pg_cron + pg_net every 10 min, steward force with the
 // x-sync-secret header. Service-role key lives in Edge Function
 // secrets only — never in the app.
 //
@@ -112,6 +113,51 @@ async function openF1Rows(
   const results = (await fetchJson(
     `https://api.openf1.org/v1/session_result?session_key=${session.session_key}`,
   )) as any[]
+  // Enrichment (best-effort): pole from qualifying, fastest lap from
+  // race laps, sprint result + sprint pole from the sprint sessions —
+  // so provisional points are as complete as possible immediately.
+  const allSessions = (await fetchJson(
+    `https://api.openf1.org/v1/sessions?year=${SEASON}`,
+  ).catch(() => [])) as any[]
+  const raceDay = new Date(`${raceDate}T00:00:00Z`).getTime()
+  const nearRace = (s: any) => {
+    const t = new Date(String(s.date_start ?? '')).getTime()
+    return Number.isFinite(t) && t <= raceDay + 86_400_000 && t >= raceDay - 3 * 86_400_000
+  }
+  const sessionResult = async (name: string) => {
+    const s = allSessions.filter((x) => x.session_name === name && nearRace(x))
+      .sort((x, y) => String(y.date_start).localeCompare(String(x.date_start)))[0]
+    if (!s) return []
+    return (await fetchJson(
+      `https://api.openf1.org/v1/session_result?session_key=${s.session_key}`,
+    ).catch(() => [])) as any[]
+  }
+  const [quali, sprintQuali, sprint] = await Promise.all([
+    sessionResult('Qualifying'),
+    sessionResult('Sprint Qualifying'),
+    sessionResult('Sprint'),
+  ])
+  const poleNumber = Number(quali.find((r) => Number(r.position) === 1)?.driver_number)
+  const sprintPoleNumber = Number(sprintQuali.find((r) => Number(r.position) === 1)?.driver_number)
+  const sprintPos = new Map<number, number>()
+  for (const r of sprint) {
+    if (!r.dnf && !r.dns && !r.dsq && r.position != null) {
+      sprintPos.set(Number(r.driver_number), Number(r.position))
+    }
+  }
+  let fastestNumber = NaN
+  const laps = (await fetchJson(
+    `https://api.openf1.org/v1/laps?session_key=${session.session_key}`,
+  ).catch(() => [])) as any[]
+  let bestLap = Infinity
+  for (const lap of laps) {
+    const t = Number(lap.lap_duration)
+    if (Number.isFinite(t) && t > 0 && t < bestLap) {
+      bestLap = t
+      fastestNumber = Number(lap.driver_number)
+    }
+  }
+
   const rows: ResultRow[] = []
   for (const r of results) {
     const driverId = byNumber.get(Number(r.driver_number))
@@ -125,10 +171,10 @@ async function openF1Rows(
       driver_id: driverId,
       position: finished && r.position != null ? Number(r.position) : null,
       finished,
-      pole: false, // not in session_result; official sync fills it
-      fastest_lap: false,
-      sprint_position: null,
-      sprint_pole: false,
+      pole: Number(r.driver_number) === poleNumber,
+      fastest_lap: Number(r.driver_number) === fastestNumber,
+      sprint_position: sprintPos.get(Number(r.driver_number)) ?? null,
+      sprint_pole: Number(r.driver_number) === sprintPoleNumber,
       source: 'openf1',
       provisional: true,
       fetched_at: new Date().toISOString(),
@@ -240,7 +286,21 @@ Deno.serve(async (req: Request) => {
             p_allow_provisional: true,
           })
           if (scoreError) throw new Error(`round ${race.round} provisional scoring: ${scoreError.message}`)
-          synced.push({ round: race.round, source: 'openf1', finalized: false })
+          // Immediacy first (user priority 2026-12-21): a complete
+          // provisional field finalizes the round NOW so points show
+          // right after the race; the official Jolpica sync later
+          // overwrites the same rows and recomputes (correction
+          // window), so provisional numbers self-correct.
+          let finalized = false
+          if (rows.length >= 20) {
+            const { error: finError } = await supabase
+              .from('races_2027')
+              .update({ results_finalized: true, results_finalized_at: new Date().toISOString() })
+              .eq('round', race.round)
+            if (finError) throw new Error(`round ${race.round} provisional finalize: ${finError.message}`)
+            finalized = true
+          }
+          synced.push({ round: race.round, source: 'openf1', finalized })
         }
       }
     }
