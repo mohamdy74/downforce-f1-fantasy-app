@@ -141,7 +141,14 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
     const el = heroRef.current
     if (!el || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(
-      ([e]) => setHeroVisible(e.isIntersecting || e.boundingClientRect.top > 0),
+      ([e]) => {
+        if (el.offsetParent === null) return
+        if (window.scrollY < 48) {
+          setHeroVisible(true)
+          return
+        }
+        setHeroVisible(e.isIntersecting || e.boundingClientRect.top > 0)
+      },
       { rootMargin: '-76px 0px 0px 0px' },
     )
     io.observe(el)

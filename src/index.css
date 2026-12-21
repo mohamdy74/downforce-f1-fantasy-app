@@ -690,10 +690,10 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
    reduced motion. The class is applied by App.tsx to the active
    screen wrapper. */
 @media (prefers-reduced-motion: no-preference) {
-  .tab-enter { animation: tab-enter 140ms ease-out; }
+  .tab-enter { animation: tab-enter 120ms ease-out; }
   @keyframes tab-enter {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: none; }
+    from { opacity: 0.92; }
+    to { opacity: 1; }
   }
 }
 
