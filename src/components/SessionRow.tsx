@@ -1,46 +1,33 @@
-// Home session row (website tower-row): number + session name + day/date
-// + countdown + status pill. The next session is red-tinted with a red
-// PICK pill and a red left border; later sessions are tower rows with an
-// OPEN pill; past sessions get a green DONE pill. Tapping a row opens
-// the matching Predict mode — except a finished (DONE) row, which opens
-// Results instead: the row promises history, not a fresh pick form
-// (PROD-16). Session times do not exist in the 2027
-// data — day/date only, never invented times.
+// Home session row — inner straight red rail for next session (no curved border crescent)
+// and countdown aligned with lib/lock.ts (00:00:00Z).
 
 import type { PredictMode, SessionInfo } from '../lib/predict'
-import { countdownParts, fmtDay } from '../lib/utils'
+import { countdownToLockParts, fmtDay } from '../lib/utils'
 import { StatusPill } from './StatusPill'
 
 export type SessionStatus = 'next' | 'open' | 'done'
 
-/* `now` comes from HomeTab's single countdown tick — the rows derive
-   their countdowns from it instead of each owning a 1s interval. */
 export function SessionRow({ index, session, status, onPick, onResults, now }: {
   index: number
   session: SessionInfo
   status: SessionStatus
   onPick: (mode: PredictMode) => void
-  /** Where a finished (DONE) row goes — Results, not Predict. */
   onResults?: () => void
   now: number
 }) {
-  const cd = countdownParts(session.date, now)
+  const cd = countdownToLockParts(session.date, now)
   const dayLabel = fmtDay(session.date)
-  // Minutes only matter on the day itself — before that, days+hours is
-  // enough and keeps the row to two lines.
   const countdownText = cd.done ? '' : cd.d > 0 ? `${cd.d}d ${cd.h}h` : cd.h > 0 ? `${cd.h}h ${cd.m}m` : `${cd.m}m`
   return (
     <li>
       <button
         type="button"
         onClick={() => (status === 'done' ? onResults?.() : onPick(session.mode))}
-        // Name from content (Label-in-Name): a custom aria-label can
-        // never contain the row's exact visible text (number, name,
-        // day · countdown, pill) — axe flagged every rephrased label.
-        style={status === 'next' ? { borderLeftColor: 'var(--color-f1red)' } : undefined}
-        className={`press tap-target tower-row flex w-full items-center gap-3 px-3 py-2 text-left ${status === 'next' ? 'row-next' : ''}`}
+        className={`press tap-target tower-row relative flex w-full items-center gap-3 overflow-hidden px-3 py-2 text-left ${status === 'next' ? 'row-next border-l-0 pl-4' : ''}`}
       >
-        {/* aria-hidden: the <ol> already numbers the rows. */}
+        {status === 'next' && (
+          <span aria-hidden="true" className="absolute bottom-2.5 left-1.5 top-2.5 w-1 rounded-full bg-f1red" />
+        )}
         <span aria-hidden="true" className="num w-6 shrink-0 text-center text-base font-bold text-muted">{index + 1}.</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm2 font-semibold text-ink">{session.name}</span>

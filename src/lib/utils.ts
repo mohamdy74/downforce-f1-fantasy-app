@@ -37,6 +37,16 @@ export function countdownParts(targetIso: string, now: number) {
   return { d, h, m, s, done: diff <= 0 }
 }
 
+/** Countdown to 00:00:00Z on the session date — matches lib/lock.ts interim locks. */
+export function countdownToLockParts(targetIso: string, now: number) {
+  const diff = Math.max(0, new Date(`${targetIso}T00:00:00Z`).getTime() - now)
+  const d = Math.floor(diff / 86400000)
+  const h = Math.floor((diff % 86400000) / 3600000)
+  const m = Math.floor((diff % 3600000) / 60000)
+  const s = Math.floor((diff % 60000) / 1000)
+  return { d, h, m, s, done: diff <= 0 }
+}
+
 /** One-second tick for a countdown. `active=false` runs no interval at
     all (used when the owning screen is hidden), and the interval pauses
     while the document is hidden so backgrounded tabs cost no CPU. The

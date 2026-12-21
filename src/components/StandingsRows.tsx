@@ -22,12 +22,13 @@ const PODIUM: Record<number, string> = {
 
 /** Per-round mini cells (R1–R6). */
 function RoundCells({ rounds }: { rounds?: number[] }) {
+  const list = rounds && rounds.length > 0 ? rounds : [undefined, undefined, undefined, undefined, undefined, undefined]
   return (
     <div className="grid grid-cols-6 gap-1.5">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
+      {list.map((pts, i) => (
         <div key={i} className="rounded-sm border border-line bg-surface-raised px-1 py-2 text-center">
           <div className="num text-2xs font-semibold text-muted">R{i + 1}</div>
-          <div className="num text-sm font-bold text-ink">{rounds ? rounds[i] : '—'}</div>
+          <div className="num text-sm font-bold text-ink">{pts !== undefined ? pts : '—'}</div>
         </div>
       ))}
     </div>
@@ -47,11 +48,12 @@ function ExpandToggle({ expanded, label }: { expanded: boolean; label: string })
   )
 }
 
-export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded, onToggle }: {
+export function PodiumBlock({ player, identityKey, gapToSecond, isTied = false, isYou, expanded, onToggle }: {
   player: LeaguePlayer
   /** Stable identity key for the avatar colour (user key for YOU, raw name otherwise). */
   identityKey: string
   gapToSecond: number
+  isTied?: boolean
   isYou: boolean
   expanded: boolean
   onToggle: () => void
@@ -78,7 +80,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
               over P2; everyone else's is their DEFICIT to the leader
               — the old "GAP +4" read the same for both. */}
           <div className="mt-0.5 text-xs2 font-semibold">
-            {player.points} PTS · {player.rank === 1 ? `LEADS BY ${gapToSecond}` : `${gapToSecond} BEHIND`}
+            {player.points} PTS · {isTied ? 'TIED' : player.rank === 1 ? `LEADS BY ${gapToSecond}` : `${gapToSecond} BEHIND`}
           </div>
         </div>
         <ExpandToggle expanded={expanded} label="round points" />
@@ -116,7 +118,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-sm2 font-semibold text-ink">
-              {player.name}{isYou ? ' (You)' : ''}
+              {player.name}
             </span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}
           </div>

@@ -1,9 +1,5 @@
-// Weekend checklist (Arena take, 2026-12-19): one glance answers
-// "are my picks done?" — Pole, Top 10, Fastest Lap, DNF, plus Sprint
-// Pole + Sprint Top 8 on sprint weekends only (denominator follows).
-// State comes from the SAVED picks (lib/predict weekendChecklist);
-// every row deep-links to its Predict section. Compact on Paddock,
-// full on Predict — same component, tighter rows.
+// Weekend checklist — unified green completion semantics, tinted check badges,
+// optional maxPoints badge in the header, and deep links to each Predict section.
 import type { PredictMode, WeekendChecklist as Checklist } from '../lib/predict'
 import { IconCheck, IconChevronRight } from './icons'
 
@@ -14,9 +10,10 @@ interface Item {
   value: string
 }
 
-export function WeekendChecklist({ sprint, checklist, onPick, onRules, compact = false }: {
+export function WeekendChecklist({ sprint, checklist, maxPoints, onPick, onRules, compact = false }: {
   sprint: boolean
   checklist: Checklist
+  maxPoints?: number
   onPick: (mode: PredictMode) => void
   onRules: () => void
   compact?: boolean
@@ -34,21 +31,24 @@ export function WeekendChecklist({ sprint, checklist, onPick, onRules, compact =
       : []),
   ]
   const doneCount = items.filter((i) => i.done).length
-  /* Gemini fix 4: live bonus summary (pole + FL + DNF) — here, not on
-     the count-only save pill. */
-  const bonusesPicked = [checklist.poleCode, checklist.flCode, checklist.dnfCode].filter(Boolean).length
+  const pct = items.length > 0 ? doneCount / items.length : 0
   return (
     <section className="carbon-panel p-3.5" aria-label="Weekend checklist">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base">Weekend checklist</h2>
-        <span className="font-numbers text-sm font-bold text-ink" aria-label={`${doneCount} of ${items.length} picks saved`}>
-          {doneCount}/{items.length}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          {maxPoints !== undefined && (
+            <span className="pts-badge">{maxPoints} PTS MAX</span>
+          )}
+          <span className="font-numbers text-sm font-bold text-ink" aria-label={`${doneCount} of ${items.length} picks saved`}>
+            {doneCount}/{items.length}
+          </span>
+        </div>
       </div>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-raised" role="img" aria-hidden="true">
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-raised" aria-hidden="true">
         <div
-          className="h-full w-full origin-left rounded-full bg-f1red transition-transform"
-          style={{ transform: `scaleX(${doneCount / items.length})` }}
+          className="h-full w-full origin-left rounded-full bg-success transition-transform duration-200"
+          style={{ transform: `scaleX(${pct})` }}
         />
       </div>
       <ul className={compact ? 'mt-1 divide-y divide-line' : 'mt-2 divide-y divide-line'}>
@@ -58,11 +58,11 @@ export function WeekendChecklist({ sprint, checklist, onPick, onRules, compact =
               type="button"
               onClick={() => onPick(item.mode)}
               aria-label={`${item.label}: ${item.done ? `saved, ${item.value}` : item.value} — open in Predict`}
-              className={`press flex w-full items-center justify-between gap-2 text-left min-h-12 ${compact ? 'py-1.5' : 'py-2'}`}
+              className={`press flex min-h-11 w-full items-center justify-between gap-2 text-left ${compact ? 'py-1' : 'py-2'}`}
             >
               <span className="flex min-w-0 items-center gap-2.5">
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded ${item.done ? 'bg-success text-on-accent' : 'border border-line'}`}
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${item.done ? 'border-success/40 bg-success/15 text-success' : 'border-line bg-transparent'}`}
                   aria-hidden="true"
                 >
                   {item.done ? <IconCheck /> : null}
@@ -77,15 +77,12 @@ export function WeekendChecklist({ sprint, checklist, onPick, onRules, compact =
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm font-semibold text-muted" role="status">
-        Bonuses {bonusesPicked}/3 picked
-      </p>
       <button
         type="button"
         onClick={onRules}
-        className="press tap-target mt-1 flex items-center gap-1.5 text-sm font-bold text-f1red-text"
+        className="press tap-target mt-1 flex items-center gap-1 text-sm font-bold text-f1red-text"
       >
-        How scoring works
+        How scoring works →
       </button>
     </section>
   )

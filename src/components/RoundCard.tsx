@@ -34,12 +34,14 @@ export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, on
           R{race.round}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-base leading-tight font-semibold text-ink">{race.shortName} GP</span>
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-base leading-tight font-semibold text-ink">{race.shortName} GP</span>
+            {isNext && <StatusPill tone="red">NEXT</StatusPill>}
+          </span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <span className="truncate text-xs2 text-muted">{race.circuit} · {fmtDay(race.date)}</span>
-            {race.sprint && <StatusPill tone="red-outline">SPRINT</StatusPill>}
+            {race.sprint && <StatusPill tone="muted-outline">SPRINT</StatusPill>}
             {isCompleted && <StatusPill tone="green">COMPLETED</StatusPill>}
-            {isNext && <StatusPill tone="red">NEXT</StatusPill>}
           </span>
         </span>
         <span className="flex shrink-0 items-center justify-center" aria-hidden="true">

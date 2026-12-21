@@ -33,7 +33,7 @@ import { AddDriversList, OrderedPickRow, PickSelect } from '../components/Driver
 import { PoleSaveButton } from '../components/PoleSaveButton'
 import { TrackStatus } from '../components/TrackStatus'
 import { AlertBox } from '../components/AlertBox'
-import { WeekendChecklist } from '../components/WeekendChecklist'
+import { IconCheck } from '../components/icons'
 import { IconX } from '../components/icons'
 
 export type PredictTarget = {
@@ -422,7 +422,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })}
           aria-label={`Back to top — Round ${race.round}, ${race.gp}, ${activeTab === 'race' ? 'Grand Prix' : 'Sprint'}`}
-          className="press fixed left-1/2 top-[calc(63px+env(safe-area-inset-top,0px))] z-20 flex min-h-9 w-[calc(100%-1.5rem)] max-w-[35rem] -translate-x-1/2 items-center justify-center gap-2 rounded-full border border-line bg-surface-elevated px-4 text-sm font-bold text-ink shadow-elevated"
+          className="press fixed left-1/2 top-[calc(62px+env(safe-area-inset-top,0px))] z-20 flex min-h-9 w-full max-w-xl -translate-x-1/2 items-center justify-center gap-2 border-b border-line bg-carbon/95 px-4 text-sm font-bold text-ink backdrop-blur-sm"
         >
           <span className="text-f1red-text">R{race.round}</span>
           <span className="truncate">{race.gp}</span>
@@ -486,7 +486,33 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
         ))}
       </div>
 
-      <WeekendChecklist sprint={race.sprint} checklist={savedChecklist} onPick={goChecklistSection} onRules={onRules} />
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jump to section">
+        {([
+          { label: 'Pole', done: savedChecklist.poleCode !== null, mode: 'pole' as PredictMode },
+          { label: 'Top 10', done: savedChecklist.top10Count === 10, mode: 'race' as PredictMode },
+          { label: 'FL', done: savedChecklist.flCode !== null, mode: 'bonus' as PredictMode },
+          { label: 'DNF', done: savedChecklist.dnfCode !== null, mode: 'bonus' as PredictMode },
+          ...(race.sprint
+            ? [
+                { label: 'Sprint Pole', done: savedChecklist.sprintPoleCode !== null, mode: 'sprintPole' as PredictMode },
+                { label: 'Sprint 8', done: savedChecklist.top8Count === 8, mode: 'sprint' as PredictMode },
+              ]
+            : []),
+        ]).map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => goChecklistSection(c.mode)}
+            className={`press inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 font-numbers text-2xs font-bold uppercase tracking-wider ${c.done ? 'border-success/40 bg-success/15 text-success' : 'border-line bg-surface-raised text-muted'}`}
+          >
+            {c.done && <span className="scale-75" aria-hidden="true"><IconCheck /></span>}
+            {c.label}
+          </button>
+        ))}
+        <button type="button" onClick={onRules} className="press ml-auto font-numbers text-2xs font-bold uppercase tracking-wider text-f1red-text">
+          Rules →
+        </button>
+      </div>
 
       {tabLocked && (
         <p role="status" className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink">
@@ -546,7 +572,7 @@ className="scroll-mt-24 border-t border-line pt-4"
                 </button>
               )}
             </div>
-            <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface-raised" role="progressbar" aria-valuenow={top10.length} aria-valuemin={0} aria-valuemax={10} aria-label="Top 10 progress"><div className="h-full rounded-full bg-f1red transition-[width]" style={{ width: `${top10.length * 10}%` }} /></div>
+            <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface-raised" role="progressbar" aria-valuenow={top10.length} aria-valuemin={0} aria-valuemax={10} aria-label="Top 10 progress"><div className={`h-full rounded-full transition-[width] ${top10.length === 10 ? 'bg-success' : 'bg-f1red'}`} style={{ width: `${top10.length * 10}%` }} /></div>
             {top10.length === 0 && <p className="text-sm text-muted">No drivers yet. Build your grid from the 2027 entry list below.</p>}
             <ol className="divide-y divide-line">
               {top10.map((id, i) => {
@@ -568,6 +594,9 @@ className="scroll-mt-24 border-t border-line pt-4"
               })}
             </ol>
             <h3 className="micro-label mt-5">Available drivers</h3>
+            {top10.length >= 10 && (
+              <p className="mt-1 text-xs2 text-muted">Top 10 full — remove a driver above to swap.</p>
+            )}
             <div className="mt-1">
               <AddDriversList remaining={remainingTop10} full={top10.length >= 10} onAdd={addToTop10} />
             </div>
@@ -648,7 +677,7 @@ className="scroll-mt-24 border-t border-line pt-4"
                 </button>
               )}
             </div>
-            <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface-raised" role="progressbar" aria-valuenow={top8.length} aria-valuemin={0} aria-valuemax={8} aria-label="Top 8 progress"><div className="h-full rounded-full bg-f1red transition-[width]" style={{ width: `${top8.length * 12.5}%` }} /></div>
+            <div className="mb-3 h-1 overflow-hidden rounded-full bg-surface-raised" role="progressbar" aria-valuenow={top8.length} aria-valuemin={0} aria-valuemax={8} aria-label="Top 8 progress"><div className={`h-full rounded-full transition-[width] ${top8.length === 8 ? 'bg-success' : 'bg-f1red'}`} style={{ width: `${top8.length * 12.5}%` }} /></div>
             {top8.length === 0 && <p className="text-sm text-muted">No drivers yet. Build your sprint grid from the 2027 entry list below.</p>}
             <ol className="divide-y divide-line">
               {top8.map((id, i) => {
@@ -668,6 +697,9 @@ className="scroll-mt-24 border-t border-line pt-4"
               })}
             </ol>
             <h3 className="micro-label mt-5">Available drivers</h3>
+            {top8.length >= 8 && (
+              <p className="mt-1 text-xs2 text-muted">Top 8 full — remove a driver above to swap.</p>
+            )}
             <div className="mt-1">
               <AddDriversList remaining={remainingTop8} full={top8.length >= 8} onAdd={addToTop8} />
             </div>
@@ -707,7 +739,7 @@ className="scroll-mt-24 border-t border-line pt-4"
           onClick={activeTab === 'race' ? saveGp : saveSprint}
           disabled={tabLocked || (activeTab === 'race' ? !canSaveGp : !canSaveSprint)}
           aria-label={tabLocked ? 'Picks locked' : !tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'Save draft — make a pick first' : 'Save draft on this device'}
-          className="press tap-target btn-primary flex h-[56px] min-w-[220px] flex-col !rounded-full items-center justify-center rounded-full px-10 leading-tight shadow-[0_6px_18px_rgba(227,0,3,0.35)] disabled:shadow-none"
+          className="press tap-target btn-primary flex h-[48px] min-w-[200px] flex-col !rounded-full items-center justify-center rounded-full px-8 leading-tight shadow-[0_4px_12px_rgba(227,0,3,0.22)] disabled:shadow-none"
         >
           <span className="text-sm font-extrabold uppercase tracking-[0.06em]">
             {tabLocked ? 'Picks locked' : 'Save draft'}

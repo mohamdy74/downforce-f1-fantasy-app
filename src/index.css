@@ -426,9 +426,9 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
    scrolled rows never peek through the gaps. */
 .floating-backdrop {
   position: fixed; left: 0; right: 0; bottom: -24px;
-  height: calc(220px + env(safe-area-inset-bottom, 0px));
+  height: calc(210px + env(safe-area-inset-bottom, 0px));
   z-index: 9; pointer-events: none;
-  background: linear-gradient(to top, var(--color-carbon) 78%, transparent);
+  background: linear-gradient(to top, var(--color-carbon) 84%, transparent);
 }
 html {
   scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
@@ -513,7 +513,8 @@ main:focus-visible { outline: none; }
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 1.25em;
+  font-size: 1.32em;
+  padding-right: 0.1em;
   line-height: 1;
 }
 .lockup-surname {
@@ -533,7 +534,7 @@ main:focus-visible { outline: none; }
   overflow: hidden;
   border-radius: var(--radius-lg);
   padding: 16px;
-  background: linear-gradient(135deg, #191d29 0%, #10131c 62%);
+  background: linear-gradient(135deg, #1b1b24 0%, #121218 62%);
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #f4f4f1;
   box-shadow:
@@ -586,7 +587,7 @@ html.light .race-hero .hero-meta { color: var(--color-muted); }
 .count-box {
   flex: 1;
   min-width: 0;
-  background: #1f2433;
+  background: #23232e;
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 14px;
   padding: 6px 0;

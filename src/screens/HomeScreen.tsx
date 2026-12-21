@@ -100,11 +100,14 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
           )}
           <div className="relative flex items-center justify-between gap-2">
             {upcoming ? (
-              <span className="inline-flex shrink-0 items-center rounded-full bg-f1red px-2.5 py-1 font-numbers text-2xs font-bold uppercase tracking-[0.14em] text-on-accent">Next race</span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-f1red/40 bg-f1red/15 px-2.5 py-0.5 font-numbers text-2xs font-bold uppercase tracking-[0.14em] text-f1red-text">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-f1red" />
+                Next race
+              </span>
             ) : (
               <span className="hero-eyebrow">Season complete</span>
             )}
-            {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full border border-f1red px-2 py-0.5 text-2xs font-bold tracking-[0.08em] text-f1red-text">SPRINT</span>}
+            {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface-raised px-2 py-0.5 font-numbers text-2xs font-bold tracking-[0.08em] text-ink">SPRINT</span>}
           </div>
           <h1 id="next-gp-heading" className="title relative mt-2">
             {upcoming ? (
@@ -158,20 +161,17 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
       </button>
 
       {upcoming && checklist && (
-        <>
-          {/* Weekend target — what the weekend is worth (second PDF). */}
-          <p className="px-1 text-xs2 leading-relaxed text-muted">
-            <span className="font-bold uppercase tracking-wide text-ink">Weekend target · {maxPointsForWeekend(upcoming.sprint)} points available</span>
-            {' — '}
-            {upcoming.sprint
-              ? 'Ten GP positions, pole, fastest lap and DNF, plus sprint grid and sprint pole.'
-              : 'Ten GP positions, pole, fastest lap and DNF.'}
-          </p>
-          <WeekendChecklist sprint={upcoming.sprint} checklist={checklist} onPick={goPredict} onRules={onRules} compact />
-        </>
+        <WeekendChecklist
+          sprint={upcoming.sprint}
+          checklist={checklist}
+          maxPoints={maxPointsForWeekend(upcoming.sprint)}
+          onPick={goPredict}
+          onRules={onRules}
+          compact
+        />
       )}
 
-      <section aria-label="Season progress">
+      <section className="pt-1" aria-label="Season progress">
         <div className="flex items-center justify-between">
           <span className="micro-label">Season progress</span>
           <span className="micro-label">{doneCount} / {RACES_2027.length} races</span>
@@ -186,7 +186,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
         </div>
       </section>
 
-      <section aria-labelledby="sessions-heading">
+      <section className="pt-2" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading" className="mb-3 text-base">Weekend sessions</h2>
         <ol className="space-y-2">
           {sessions.map((s, i) => (

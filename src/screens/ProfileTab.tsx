@@ -89,7 +89,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
 
   const statusRows: [string, string][] = [
     ['Signed in', session ? `Yes — ${email}` : 'No'],
-    ['Supabase', supabaseConfigured ? 'Configured' : 'Not configured'],
+    ['Account sync', supabaseConfigured ? 'Connected' : 'Not connected'],
     ['Picks stored', 'On this device only'],
     ['Season', '2027 · 24 rounds · 11 teams · 22 drivers'],
   ]
@@ -107,7 +107,9 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
       </div>
       <ScreenTitle>Profile</ScreenTitle>
       <section className="carbon-panel p-3.5 text-center">
-        <img src="icon.svg" alt="Downforce logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
+        {!session && (
+          <img src="icon.svg" alt="DOWNFORCE logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
+        )}
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
             this device, and there are no lock reminders yet (the

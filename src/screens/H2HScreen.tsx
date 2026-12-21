@@ -16,7 +16,7 @@
 // with a red ▲/▼ delta — gold stays on the round winner only, so a
 // screen no longer carries 6–7 gold numerals.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RACES_2027, type LeaguePlayer } from '../data/season2027'
 import { loadLeagueMembers, loadLeaguePlayers } from '../lib/league'
 import { PlayerPicker } from '../components/PlayerPicker'
@@ -26,6 +26,10 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
   const names = loadLeagueMembers()
   const [a, setA] = useState(names[0] ?? '')
   const [b, setB] = useState(names[1] ?? '')
+  useEffect(() => {
+    if (!a && names[0]) setA(names[0])
+    if (!b && names[1]) setB(names[1])
+  }, [names, a, b])
   /* A player can never face themselves: each picker lists every player
      except the one on the other side, and the setters swap instead of
      duplicating — if a pick would collide with the other side, the other
@@ -64,15 +68,14 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
           <section className="carbon-panel empty-state p-5 text-center">
             <p className="empty-state-title">Your first duel starts here</p>
             <p className="empty-state-copy">
-              Leagues open with the January backend — your first duel
-              unlocks once they do.
+              Leagues launch soon — pick a rival and compare every round once the season opens.
             </p>
           </section>
           <section className="carbon-panel p-3.5" aria-hidden="true">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
-              <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-ink">YOU</p><p className="text-2xs text-muted">— pts</p></div>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+              <div className="rounded-md border border-line/60 border-t-2 border-t-f1red/60 bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-ink">YOU</p><p className="text-2xs text-muted">— pts</p></div>
               <span className="display text-xl font-black italic text-f1red-text">VS</span>
-              <div className="rounded-md bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-muted">?</p><p className="text-2xs text-muted">rival</p></div>
+              <div className="rounded-md border border-line/60 bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-muted">?</p><p className="text-2xs text-muted">rival</p></div>
             </div>
           </section>
           <section className="carbon-panel p-3.5">
@@ -97,7 +100,7 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
                     <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
                       <p className="text-2xs font-bold tracking-[0.12em] text-muted">{label}</p>
                       <p className="num num-display mt-1 text-2xl font-bold text-ink">{v}</p>
-                      <p className="num mt-0.5 text-2xs font-bold text-f1red-text" aria-hidden="true">
+                      <p className={`num mt-0.5 text-2xs font-bold ${delta > 0 ? 'text-success' : delta < 0 ? 'text-danger' : 'text-muted'}`} aria-hidden="true">
                         {delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '—'}
                       </p>
                       <span className="sr-only">
@@ -112,9 +115,9 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
           <ol className="space-y-2">
             {rounds.map(({ race, sa, sb }) => (
               <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">
-                <span className={`num num-display text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : 'text-ink'}`}>{sa}</span>
+                <span className={`num num-display text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : sa < sb ? 'text-muted' : 'text-ink'}`}>{sa}</span>
                 <span className="text-center text-xs2 font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
-                <span className={`num num-display text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : 'text-ink'}`}>{sb}</span>
+                <span className={`num num-display text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : sb < sa ? 'text-muted' : 'text-ink'}`}>{sb}</span>
               </li>
             ))}
           </ol>

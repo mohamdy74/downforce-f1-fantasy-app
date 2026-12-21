@@ -220,22 +220,24 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         </button>
       </div>
 
-      <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex gap-1.5 overflow-x-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`} role="group" aria-label="Rounds">
-        {chips.map((r) => {
-          const on = r.round === race.round
-          return (
-            <button
-              key={r.round}
-              type="button"
-              onClick={handleOpenChip(r)}
-              aria-pressed={on}
-              className={`press flex min-h-12 shrink-0 items-center rounded-full border px-3.5 font-numbers text-2xs font-bold uppercase tracking-widest ${on ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
-            >
-              R{r.round}
-            </button>
-          )
-        })}
-      </div>
+      {chips.length > 1 && (
+        <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex gap-1.5 overflow-x-auto py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`} role="group" aria-label="Rounds">
+          {chips.map((r) => {
+            const on = r.round === race.round
+            return (
+              <button
+                key={r.round}
+                type="button"
+                onClick={handleOpenChip(r)}
+                aria-pressed={on}
+                className={`press flex min-h-11 shrink-0 items-center rounded-full border px-3.5 font-numbers text-2xs font-bold uppercase tracking-widest ${on ? 'border-f1red bg-f1red/15 text-f1red-text' : 'border-line text-muted'}`}
+              >
+                R{r.round}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -309,11 +311,12 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         className="press tap-target btn-quiet w-full px-4"
       >
         {!reminderOn
-          ? 'Set a reminder for this race (on this device only)'
+          ? 'Set reminder'
           : reminderStatus(race) === 'scheduled'
-            ? 'Reminder set — you will be notified 1 hour before the race ✓'
-            : 'Reminder saved — it will be set once the race time is confirmed (session times not published yet) ✓'}
+            ? 'Reminder set ✓'
+            : 'Reminder saved (time TBD) ✓'}
       </button>
+      <p className="text-center text-2xs text-muted">On this device only · notified 1 hour before start once times are published.</p>
       {isNext && (
         <button type="button" onClick={onPredict} className="press tap-target btn-primary w-full px-4">
           Predict this GP

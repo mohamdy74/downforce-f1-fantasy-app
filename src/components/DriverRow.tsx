@@ -78,13 +78,13 @@ export const OrderedPickRow = memo(function OrderedPickRow({ driver, position, i
             nothing with no feedback. m-03: the dimming is the shared
             `.icon-btn:disabled` rule — a per-button opacity-40 would
             composite the whole control and fail contrast. */}
-        <button type="button" aria-label={`Move ${driver.name} up`} disabled={position === 1} onClick={() => onMove(-1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
+        <button type="button" aria-label={`Move ${driver.name} up`} disabled={position === 1} onClick={() => onMove(-1)} className="press hit-48 flex h-9 w-9 items-center justify-center rounded-sm text-ink transition-colors active:bg-surface-raised disabled:text-muted/40">
           <IconChevronUp />
         </button>
-        <button type="button" aria-label={`Move ${driver.name} down`} disabled={isLast} onClick={() => onMove(1)} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center">
+        <button type="button" aria-label={`Move ${driver.name} down`} disabled={isLast} onClick={() => onMove(1)} className="press hit-48 flex h-9 w-9 items-center justify-center rounded-sm text-ink transition-colors active:bg-surface-raised disabled:text-muted/40">
           <IconChevronDown />
         </button>
-        <button type="button" aria-label={`Remove ${driver.name}`} onClick={onRemove} className="press hit-48 icon-btn flex h-9 w-9 items-center justify-center text-danger">
+        <button type="button" aria-label={`Remove ${driver.name}`} onClick={onRemove} className="press hit-48 flex h-9 w-9 items-center justify-center rounded-sm text-danger/85 transition-colors active:bg-surface-raised">
           <IconX />
         </button>
       </div>
@@ -305,7 +305,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
           type="button"
           onClick={() => setTeamFilter(null)}
           aria-pressed={teamFilter === null}
-          className={`press flex min-h-9 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent shadow-[0_0_14px_rgba(227,0,3,0.45)]' : 'border-line bg-surface-raised text-muted'}`}
+          className={`press flex min-h-9 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
         >
           All
         </button>
