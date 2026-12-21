@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DOWNFORCE adaptive launcher icon background: solid #10121a matching
+     the metallic crimson D foreground and seamless Android splash. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#10121a" />
+</shape>
