@@ -12,6 +12,11 @@
 #   public *;
 #}
 
+# Preserve Capacitor native plugin methods for the in-app APK updater
+# when R8/ProGuard minification is enabled in release builds.
+-keep class com.downforce.fantasy.ApkUpdaterPlugin { *; }
+-keepclassmembers class com.downforce.fantasy.ApkUpdaterPlugin { *; }
+
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable

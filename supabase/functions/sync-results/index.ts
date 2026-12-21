@@ -23,6 +23,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 const SEASON = 2027
 const CORRECTION_WINDOW_DAYS = 21 // re-fetch recent finalized rounds
 const FALLBACK_WINDOW_DAYS = 4 // OpenF1 provisional window after race day
+const FETCH_TIMEOUT_MS = 12_000
+const EXPECTED_GRID_SIZE = 22 // 11 teams × 2 drivers in 2027 (incl. Cadillac)
 
 interface RaceRow {
   round: number
@@ -52,10 +54,29 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder()
+  const ab = enc.encode(a)
+  const bb = enc.encode(b)
+  if (ab.length !== bb.length) return false
+  let diff = 0
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i]
+  return diff === 0
+}
+
 async function fetchJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { Accept: 'application/json' } })
-  if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`)
-  return res.json()
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+    if (!res.ok) throw new Error(`GET ${url} -> ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -191,13 +212,17 @@ Deno.serve(async (req: Request) => {
   )
   const body = await req.json().catch(() => ({}))
   const force = body?.force === true
-  if (force && req.headers.get('x-sync-secret') !== Deno.env.get('SYNC_SECRET')) {
-    return json({ error: 'force sync requires the sync secret' }, 401)
+  if (force) {
+    const expectedSecret = Deno.env.get('SYNC_SECRET') ?? ''
+    const providedSecret = req.headers.get('x-sync-secret') ?? ''
+    if (!expectedSecret || !constantTimeEqual(providedSecret, expectedSecret)) {
+      return json({ error: 'force sync requires the sync secret' }, 401)
+    }
   }
 
   const { data: claimed, error: claimError } = await supabase.rpc('claim_sync', { p_force: force })
   if (claimError) return json({ error: claimError.message }, 500)
-  if (!claimed) return json({ skipped: true, reason: 'throttled (5 min)' })
+  if (!claimed) return json({ skipped: true, reason: 'throttled (2 min)' })
 
   const errors: string[] = []
   const synced: { round: number; source: string; finalized: boolean }[] = []
@@ -221,6 +246,7 @@ Deno.serve(async (req: Request) => {
       if (d.jolpica_id) byJolpicaId.set(d.jolpica_id, d.id)
       byNumber.set(d.number, d.id)
     }
+    const expectedFieldSize = byNumber.size > 0 ? byNumber.size : EXPECTED_GRID_SIZE
 
     const targets = ((races ?? []) as RaceRow[]).filter((race) => {
       if (!race.results_finalized) return true
@@ -248,7 +274,7 @@ Deno.serve(async (req: Request) => {
       const sprintResults = (sprintJson as any)?.MRData?.RaceTable?.Races?.[0]?.SprintResults ?? []
       /* eslint-enable @typescript-eslint/no-explicit-any */
 
-      if (official.length >= 20) {
+      if (official.length >= expectedFieldSize) {
         const rows = jolpicaRows(race.round, official, sprintResults, byJolpicaId, errors)
         const { error } = await supabase
           .from('results')
@@ -292,7 +318,7 @@ Deno.serve(async (req: Request) => {
           // overwrites the same rows and recomputes (correction
           // window), so provisional numbers self-correct.
           let finalized = false
-          if (rows.length >= 20) {
+          if (rows.length >= expectedFieldSize) {
             const { error: finError } = await supabase
               .from('races_2027')
               .update({ results_finalized: true, results_finalized_at: new Date().toISOString() })

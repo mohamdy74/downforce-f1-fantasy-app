@@ -155,7 +155,7 @@ export async function loadRaceLocks(): Promise<Map<number, ServerLocks>> {
 
 /** App-open results sync trigger (mirrors the 2026 BackgroundSync):
     fire-and-forget invoke of the sync-results Edge Function. The
-    server throttles via claim_sync (5 min), so calling on every
+    server throttles via claim_sync (2 min), so calling on every
     launch is cheap; failures are silent — cron is the backstop. */
 export async function triggerResultsSync(): Promise<void> {
   const supabase = await getSupabase()

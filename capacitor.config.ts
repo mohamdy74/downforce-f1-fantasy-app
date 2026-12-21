@@ -4,9 +4,8 @@ const config: CapacitorConfig = {
   appId: 'com.downforce.fantasy',
   appName: 'DOWNFORCE',
   webDir: 'dist',
-  // WebView background while the page loads: the smoked-slate base,
-  // exactly the splash image's own background (#10121a — measured from
-  // splash.png corners), so launch never shows the default white.
+  // WebView background while the page loads: AMOLED black (#000000)
+  // matching the splash screen, so launch never shows the default white.
   backgroundColor: '#000000',
   // The native splash stays up until the app's first real paint:
   // launchAutoHide false + SplashScreen.hide() in main.tsx after the

@@ -1,4 +1,4 @@
-// In-app update check for the Capacitor Android app.
+// In-app update check + native Android installer for DOWNFORCE.
 //
 // How it works:
 //   * Every Actions build publishes a GitHub Release tagged
@@ -8,53 +8,51 @@
 //   * checkForUpdate() fetches the latest release from the public GitHub
 //     API (no auth needed), extracts the build number from the tag, and
 //     compares it with the installed build from App.getInfo().build
-//     (Android versionCode). If the release is newer and has an .apk
-//     asset, the app can offer it.
+//     (Android versionCode).
+//   * On Android, downloadUpdate() uses the native ApkUpdaterPlugin to:
+//       1. Download the APK directly into the app's private cache dir
+//          (emitting live downloadProgress events — never opening a
+//          browser or GitHub webpage),
+//       2. Compute and verify its SHA-256 checksum natively in Java
+//          (avoiding WebView CORS restrictions), and
+//       3. Launch the Android system package installer via FileProvider.
 //
-// Integrity (SEC-01): a release is only offered after BOTH of these hold:
-//   * the release publishes a "<apk>.sha256" asset next to the APK, and
-//   * the APK bytes downloaded from the release hash to exactly that
-//     value (SHA-256 via crypto.subtle).
-//   A missing hash file, an unparsable hash, a download failure, or a
-//   hash mismatch all mean "check failed" — the update is never offered
-//   and downloadUpdate() refuses to open it. A tampered asset alone can
-//   therefore never replace the app. The release signature (SEC-02 —
-//   the APK is signed with the release keystore held only in CI
-//   secrets) is the second layer: an APK signed with any other key
-//   cannot install over the real app either.
-//   NOTE: verification happens when the update is checked (the APK is
-//   downloaded once, hashed, and discarded) and again when the user
-//   taps Download. The check-time download runs at most once a day,
-//   and only when a newer release actually exists.
+// Integrity (SEC-01 & SEC-02):
+//   * A release is only offered when a valid 64-hex SHA-256 digest is
+//     resolved (from GitHub asset.digest, release body, or .sha256 asset).
+//   * ApkUpdaterPlugin verifies the downloaded APK bytes match that
+//     SHA-256 before launching the installer (constant-time compare).
+//   * Release APKs are signed with the CI release keystore, so Android
+//     also rejects any APK signed with a different key.
 //
-// States (PROD-09): checkForUpdate() distinguishes three outcomes so
-// the UI never claims "up to date" when no check ran:
-//   * 'update-available' — a newer, hash-verified release exists.
+// States (PROD-09):
+//   * 'update-available' — a newer release with a verified SHA-256 exists.
 //   * 'up-to-date' — a check ran and the installed build is current.
-//   * 'check-failed' — the check could not run or could not verify
-//     (web, offline, rate-limited, bad response, missing/unparsable
-//     hash, download failure, hash mismatch). `available` mirrors
-//     status === 'update-available' for existing callers.
-//
-// Safety rules — this must never annoy or break the app:
-//   * No-ops on the web (not a native platform) and when offline.
-//   * At most one check per day unless forced (Profile's manual check).
-//   * Nothing is downloaded without a tap: downloadUpdate() only opens
-//     the APK URL in the system browser after re-verifying it, and
-//     Android asks the user to confirm the install (same sideload
-//     permission as the first install).
+//   * 'check-failed' — the check could not run or verify (web, offline,
+//     rate-limited, bad response, missing/unparsable hash).
+
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 
 const REPO = 'mohamdy74/downforce-f1-fantasy-app'
 const RELEASES_LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`
 const LAST_CHECK_KEY = 'downforce-update-last-check'
 const LAST_STATUS_KEY = 'downforce-update-last-status'
+const LAST_UPDATE_INFO_KEY = 'downforce-update-last-info'
 const CHECK_INTERVAL_MS = 15 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 
 export type UpdateStatus = 'up-to-date' | 'check-failed' | 'update-available'
+export type UpdateDownloadPhase = 'downloading' | 'verifying' | 'installing'
+
+export interface UpdateProgress {
+  phase: UpdateDownloadPhase
+  /** 0..100, or -1 when Content-Length is unknown. */
+  percent: number
+  downloadedBytes: number
+  totalBytes: number
+}
 
 export interface UpdateInfo {
   available: boolean
@@ -66,8 +64,29 @@ export interface UpdateInfo {
   build?: number
   /** Direct .apk download URL (browser_download_url of the release asset). */
   url?: string
-  /** Expected SHA-256 of the APK, from the release's "<apk>.sha256" asset. */
+  /** Expected SHA-256 of the APK, from GitHub API digest / notes / .sha256 asset. */
   sha256?: string
+}
+
+interface ApkUpdaterPlugin {
+  canInstallPackages(): Promise<{ allowed: boolean }>
+  openInstallPermissionSettings(): Promise<{ opened: boolean }>
+  downloadAndInstall(options: { url: string; sha256: string }): Promise<{ ok: boolean }>
+  addListener(
+    eventName: 'downloadProgress',
+    listenerFunc: (progress: UpdateProgress) => void,
+  ): Promise<PluginListenerHandle>
+}
+
+const ApkUpdater = registerPlugin<ApkUpdaterPlugin>('ApkUpdater')
+
+export class UpdateDownloadError extends Error {
+  code?: string
+  constructor(message: string, code?: string) {
+    super(message)
+    this.name = 'UpdateDownloadError'
+    this.code = code
+  }
 }
 
 interface ReleaseAsset {
@@ -86,6 +105,23 @@ interface Release {
 
 const upToDate: UpdateInfo = { available: false, status: 'up-to-date' }
 const checkFailed: UpdateInfo = { available: false, status: 'check-failed' }
+
+/** Allow only HTTPS URLs hosted on GitHub release domains. */
+export function isAllowedUpdateUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl)
+    if (parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase()
+    return (
+      host === 'github.com' ||
+      host === 'objects.githubusercontent.com' ||
+      host === 'release-assets.githubusercontent.com' ||
+      host.endsWith('.githubusercontent.com')
+    )
+  } catch {
+    return false
+  }
+}
 
 /** Build number is the integer after the last "-" in the tag, e.g. v0.2.0-7 → 7. */
 export function parseTagBuild(tag: string): number | null {
@@ -164,7 +200,9 @@ async function fetchApiAssetText(apiUrl: string): Promise<string | null> {
     const res = await fetchWithTimeout(apiUrl, FETCH_TIMEOUT_MS, { headers: { Accept: 'application/octet-stream' } })
     if (!res.ok) return null
     return await res.text()
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 async function fetchLatestRelease(): Promise<Release | null> {
@@ -180,7 +218,9 @@ async function fetchLatestRelease(): Promise<Release | null> {
 }
 
 function findApkAsset(release: Release): ReleaseAsset | undefined {
-  return release.assets?.find((a) => a.name?.endsWith('.apk') && a.browser_download_url)
+  return release.assets?.find(
+    (a) => a.name?.endsWith('.apk') && a.browser_download_url && isAllowedUpdateUrl(a.browser_download_url),
+  )
 }
 
 function findHashAsset(release: Release, apkName: string): ReleaseAsset | undefined {
@@ -198,22 +238,48 @@ function readLastStatus(): UpdateStatus {
   return 'up-to-date'
 }
 
-/** Stamp this check (date + outcome) so a slow network doesn't retry the
- *  GitHub API on every launch. Returns the result unchanged. */
+function readCachedUpdateInfo(): UpdateInfo | null {
+  try {
+    const raw = localStorage.getItem(LAST_UPDATE_INFO_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<UpdateInfo>
+    if (
+      parsed.available &&
+      parsed.status === 'update-available' &&
+      typeof parsed.version === 'string' &&
+      typeof parsed.build === 'number' &&
+      typeof parsed.url === 'string' &&
+      isAllowedUpdateUrl(parsed.url) &&
+      typeof parsed.sha256 === 'string' &&
+      /^[0-9a-fA-F]{64}$/.test(parsed.sha256)
+    ) {
+      return parsed as UpdateInfo
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/** Stamp this check (date + outcome + cached update metadata) so a slow
+ *  network doesn't retry the GitHub API on every launch, and reopening
+ *  within the throttle window still surfaces a known update. */
 function stampResult(result: UpdateInfo): UpdateInfo {
   try {
     localStorage.setItem(LAST_CHECK_KEY, String(Date.now()))
     localStorage.setItem(LAST_STATUS_KEY, result.status)
+    if (result.available) {
+      localStorage.setItem(LAST_UPDATE_INFO_KEY, JSON.stringify(result))
+    } else {
+      localStorage.removeItem(LAST_UPDATE_INFO_KEY)
+    }
   } catch {
     // storage unavailable — nothing to stamp
   }
   return result
 }
 
-/** True only inside the installed Android app (Capacitor native shell).
-    The manual "Check for updates" button and the back-button listener
-    both gate on this — the web build has no updater and no hardware
-    back button. */
+/** True only inside the installed Android app (Capacitor native shell). */
 export function isNativePlatform(): boolean {
   return Capacitor.isNativePlatform()
 }
@@ -221,22 +287,26 @@ export function isNativePlatform(): boolean {
 export async function checkForUpdate(force = false): Promise<UpdateInfo> {
   const now = Date.now()
   try {
-    // Web has no updater: report it as a failed check, never "up to date".
-    // (Profile hides the manual check on web — see isNativePlatform()
-    // below; App ignores non-available.)
     if (!isNativePlatform()) return checkFailed
-    if (!force) {
-      const last = Number(localStorage.getItem(LAST_CHECK_KEY) ?? 0)
-      if (Number.isFinite(last) && now - last < CHECK_INTERVAL_MS) {
-        // No fresh check ran — report the last known outcome, with
-        // available:false (there is no fresh verified URL to offer).
-        return { available: false, status: readLastStatus() }
-      }
-    }
 
     const installed = await App.getInfo()
     const installedBuild = parseInt(installed.build, 10)
     if (!Number.isFinite(installedBuild)) return stampResult(checkFailed)
+
+    if (!force) {
+      const last = Number(localStorage.getItem(LAST_CHECK_KEY) ?? 0)
+      if (Number.isFinite(last) && now - last < CHECK_INTERVAL_MS) {
+        const cached = readCachedUpdateInfo()
+        if (cached && cached.build !== undefined && cached.build > installedBuild) {
+          return cached
+        }
+        const lastStatus = readLastStatus()
+        if (lastStatus === 'update-available') {
+          return upToDate
+        }
+        return { available: false, status: lastStatus }
+      }
+    }
 
     const release = await fetchLatestRelease()
     if (!release) return stampResult(checkFailed)
@@ -253,10 +323,6 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
     const expected = await resolveExpectedSha256(release, apk)
     if (!expected) return stampResult(checkFailed)
 
-    // NOTE: APK bytes cannot be fetched in the WebView (release-assets
-    // sends no CORS headers) — the published hash + Android signature
-    // check on install are the integrity layers.
-
     return stampResult({
       available: true,
       status: 'update-available',
@@ -266,15 +332,11 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
       sha256: expected,
     })
   } catch {
-    // Offline, aborted, bad JSON, storage unavailable — never surface this
-    // as "up to date". Still stamp the check so a persistently slow
-    // network doesn't retry the GitHub API on every launch.
     return stampResult(checkFailed)
   }
 }
 
-/** Expected SHA-256 for an APK URL, resolved from the latest release's
- *  "<apk>.sha256" asset. Null when the release or the hash is missing. */
+/** Expected SHA-256 for an APK URL, resolved from the latest release. */
 async function expectedHashForApkUrl(apkUrl: string): Promise<string | null> {
   const release = await fetchLatestRelease()
   if (!release) return null
@@ -283,30 +345,57 @@ async function expectedHashForApkUrl(apkUrl: string): Promise<string | null> {
   return resolveExpectedSha256(release, apk)
 }
 
+/** Open Android's "Install unknown apps" settings screen for DOWNFORCE. */
+export async function openInstallPermissionSettings(): Promise<boolean> {
+  if (!isNativePlatform()) return false
+  try {
+    const res = await ApkUpdater.openInstallPermissionSettings()
+    return Boolean(res.opened)
+  } catch {
+    return false
+  }
+}
+
 /**
- * Re-verify the APK at tap time, then open its download URL in the system
- * browser (user confirms install). Throws — and opens nothing — when the
- * release publishes no hash or the downloaded bytes fail verification.
- * Pass the hash from checkForUpdate when the caller has it; otherwise it
- * is resolved from the latest release.
+ * Download the APK natively inside the app, verify its SHA-256 checksum
+ * before installation, and launch the Android package installer directly.
+ * Throws `UpdateDownloadError` on failure (including
+ * `INSTALL_PERMISSION_REQUIRED` when Android needs unknown-apps permission).
  */
-export async function downloadUpdate(url: string, expectedSha256?: string): Promise<void> {
+export async function downloadUpdate(
+  url: string,
+  expectedSha256?: string,
+  onProgress?: (progress: UpdateProgress) => void,
+): Promise<void> {
+  if (!isAllowedUpdateUrl(url)) {
+    throw new UpdateDownloadError('Update URL is not a trusted GitHub release link.', 'INVALID_URL')
+  }
   const expected = expectedSha256 ?? (await expectedHashForApkUrl(url))
-  if (!expected) {
-    throw new Error('Update has no published SHA-256 hash — refusing to download.')
+  if (!expected || !/^[0-9a-fA-F]{64}$/.test(expected)) {
+    throw new UpdateDownloadError('Update has no published SHA-256 hash — refusing to download.', 'INVALID_HASH')
   }
-  // Trigger direct APK download via system handler (downloads straight to
-  // Downloads without loading GitHub's release webpage).
-  if (typeof document !== 'undefined') {
-    const a = document.createElement('a')
-    a.href = url
-    a.download = ''
-    a.rel = 'noopener'
-    a.style.display = 'none'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    return
+
+  if (isNativePlatform()) {
+    let listener: PluginListenerHandle | undefined
+    try {
+      if (onProgress) {
+        listener = await ApkUpdater.addListener('downloadProgress', onProgress)
+      }
+      await ApkUpdater.downloadAndInstall({ url, sha256: expected.toLowerCase() })
+      return
+    } catch (err) {
+      const e = err as { message?: string; code?: string }
+      throw new UpdateDownloadError(
+        e?.message || 'Could not download or install the update.',
+        e?.code,
+      )
+    } finally {
+      if (listener) {
+        void listener.remove().catch(() => {})
+      }
+    }
   }
+
+  // Non-native fallback (web / preview only).
   await Browser.open({ url })
 }

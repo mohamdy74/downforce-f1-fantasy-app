@@ -58,4 +58,7 @@
          needs the runtime POST_NOTIFICATIONS permission, requested on
          first bell tap (see src/lib/notifications.ts). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- In-app native APK updater: required on Android 8+ to launch the
+         system package installer for the verified update APK. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

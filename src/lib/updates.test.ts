@@ -2,7 +2,7 @@
 // Vitest only — no network, no Capacitor, no DOM: every function under
 // test is pure (or WebCrypto-only). Run with `npm test` / `npx vitest run`.
 import { describe, expect, it } from 'vitest'
-import { parseSha256File, parseTagBuild, sha256Hex, verifyApkHash } from './updates'
+import { isAllowedUpdateUrl, parseSha256File, parseTagBuild, sha256Hex, verifyApkHash } from './updates'
 
 const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 const ABC_SHA256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
@@ -80,5 +80,20 @@ describe('verifyApkHash', () => {
     await expect(verifyApkHash(bytes('abc'), 'not-a-hash')).resolves.toBe(false)
     await expect(verifyApkHash(bytes('abc'), 'abc123')).resolves.toBe(false)
     await expect(verifyApkHash(bytes('abc'), '')).resolves.toBe(false)
+  })
+})
+
+describe('isAllowedUpdateUrl', () => {
+  it('allows HTTPS GitHub release URLs', () => {
+    expect(isAllowedUpdateUrl('https://github.com/mohamdy74/downforce-f1-fantasy-app/releases/download/v0.2.0-10/Downforce.apk')).toBe(true)
+    expect(isAllowedUpdateUrl('https://objects.githubusercontent.com/github-production-release-asset/123/app.apk')).toBe(true)
+    expect(isAllowedUpdateUrl('https://release-assets.githubusercontent.com/123/app.apk')).toBe(true)
+  })
+
+  it('rejects HTTP and non-GitHub hosts', () => {
+    expect(isAllowedUpdateUrl('http://github.com/mohamdy74/downforce-f1-fantasy-app/releases/download/v1/app.apk')).toBe(false)
+    expect(isAllowedUpdateUrl('https://evil.example.com/app.apk')).toBe(false)
+    expect(isAllowedUpdateUrl('https://github.com.evil.com/app.apk')).toBe(false)
+    expect(isAllowedUpdateUrl('not-a-url')).toBe(false)
   })
 })

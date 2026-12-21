@@ -19,7 +19,7 @@ import {
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useAppSession } from './lib/useAppSession'
-import { checkForUpdate, downloadUpdate, isNativePlatform, type UpdateInfo, type UpdateStatus } from './lib/updates'
+import { checkForUpdate, downloadUpdate, isNativePlatform, openInstallPermissionSettings, UpdateDownloadError, type UpdateInfo, type UpdateProgress, type UpdateStatus } from './lib/updates'
 import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
 import { resolveBackAction } from './lib/backNav'
@@ -33,7 +33,7 @@ import { RoundPicker } from './components/RoundPicker'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
-import { IconX } from './components/icons'
+import { UpdatePrompt } from './components/UpdatePrompt'
 import type { PredictTarget } from './screens/PredictScreen'
 import { HomeScreen } from './screens/HomeScreen'
 
@@ -311,6 +311,9 @@ export default function App() {
      window; the timeout re-enables the button (Browser.open may never
      resolve on the web, where the tab stays open). */
   const [downloadingUpdate, setDownloadingUpdate] = useState(false)
+  const [updateProgress, setUpdateProgress] = useState<UpdateProgress | null>(null)
+  const [updateError, setUpdateError] = useState<string | null>(null)
+  const [updateNeedsPermission, setUpdateNeedsPermission] = useState(false)
   const downloadingRef = useRef(false)
 
   useEffect(() => {
@@ -344,19 +347,31 @@ export default function App() {
     if (!updateInfo?.url || downloadingRef.current) return
     downloadingRef.current = true
     setDownloadingUpdate(true)
+    setUpdateError(null)
+    setUpdateNeedsPermission(false)
+    setUpdateProgress({ phase: 'downloading', percent: 0, downloadedBytes: 0, totalBytes: 0 })
     try {
-      await downloadUpdate(updateInfo.url, updateInfo.sha256)
-    } catch {
-      // Opening the browser failed — the banner stays; the user can retry.
+      await downloadUpdate(updateInfo.url, updateInfo.sha256, (progress) => {
+        setUpdateProgress(progress)
+      })
+    } catch (err) {
+      if (err instanceof UpdateDownloadError && err.code === 'INSTALL_PERMISSION_REQUIRED') {
+        setUpdateNeedsPermission(true)
+        setUpdateError('Enable "Install unknown apps" for DOWNFORCE in Android settings, then tap Install now.')
+      } else {
+        setUpdateError(err instanceof Error ? err.message : 'Update failed. Please try again.')
+      }
     } finally {
-      window.setTimeout(() => {
-        downloadingRef.current = false
-        setDownloadingUpdate(false)
-      }, 1500)
+      downloadingRef.current = false
+      setDownloadingUpdate(false)
+      setUpdateProgress(null)
     }
   }, [updateInfo])
   const onDownloadUpdate = useCallback(() => { void handleDownloadUpdate() }, [handleDownloadUpdate])
-  const dismissUpdateBanner = useCallback(() => setUpdateDismissed(true), [])
+  const onOpenInstallSettings = useCallback(() => { void openInstallPermissionSettings() }, [])
+  const dismissUpdateBanner = useCallback(() => {
+    if (!downloadingRef.current) setUpdateDismissed(true)
+  }, [])
 
   /* Android system back button (M-06): sheet → weekend detail →
      sub-screen → WebView history → exit. The old order checked
@@ -458,20 +473,18 @@ export default function App() {
       <div aria-live="polite" role="status" className="sr-only">{navAnnouncement}</div>
       <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={goProfile} onRules={openRules} />
 
-      {updateInfo?.available && !updateDismissed && (
-        /* p-04: the banner used to pack headline + copy + button + icon
-           into one row — at 360dp it pushed the hero below the fold on
-           a launch-with-update. The copy now stacks above the actions. */
-        <div className="mx-4 mt-4 rounded-lg border border-line border-l-4 border-l-f1red bg-surface-elevated px-3 py-3 shadow-elevated" role="status" aria-live="polite">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-ink">Update available — {updateInfo.version}</p>
-              <p className="text-sm text-muted">A newer build is ready to download.</p>
-            </div>
-            <button type="button" onClick={dismissUpdateBanner} aria-label="Dismiss update notice" className="press tap-target icon-btn flex shrink-0 items-center justify-center"><IconX /></button>
-          </div>
-          <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
-        </div>
+      {updateInfo?.available && (
+        <UpdatePrompt
+          updateInfo={updateInfo}
+          open={!updateDismissed}
+          downloading={downloadingUpdate}
+          progress={updateProgress}
+          error={updateError}
+          needsPermission={updateNeedsPermission}
+          onDownload={onDownloadUpdate}
+          onOpenSettings={onOpenInstallSettings}
+          onDismiss={dismissUpdateBanner}
+        />
       )}
 
       {/* Screens mount on first visit, then stay mounted; only the active
