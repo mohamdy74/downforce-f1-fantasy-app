@@ -1,6 +1,6 @@
-# Downforce F1 Fantasy — 2027 Android App
+# DOWNFORCE — 2027 Android App
 
-**An open-source Formula 1 fantasy and prediction league app for Android,
+**An open-source fantasy racing prediction league app for Android,
 built from scratch for the 2027 season.**
 
 ![Build](https://github.com/mohamdy74/downforce-f1-fantasy-app/actions/workflows/build-apk.yml/badge.svg)
