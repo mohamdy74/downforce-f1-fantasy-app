@@ -34,7 +34,7 @@ export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, on
           R{race.round}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-base leading-tight font-semibold text-ink" title={race.gp}>{race.shortName} GP</span>
+          <span className="block truncate text-base leading-tight font-semibold text-ink">{race.shortName} GP</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <span className="truncate text-xs2 text-muted">{race.circuit} · {fmtDay(race.date)}</span>
             {race.sprint && <StatusPill tone="red-outline">SPRINT</StatusPill>}

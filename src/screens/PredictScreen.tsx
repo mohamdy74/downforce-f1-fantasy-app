@@ -115,6 +115,10 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
     () => weekendChecklist(store.gpPick(gpRound), store.sprintPick(gpRound)),
     [gpRound, picksTick],
   )
+  const checklistTimerRef = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (checklistTimerRef.current !== null) window.clearTimeout(checklistTimerRef.current)
+  }, [])
   const goChecklistSection = useCallback((mode: PredictMode) => {
     const sprintMode = mode === 'sprint' || mode === 'sprintPole'
     setSprintTab(sprintMode ? 'sprint' : 'race')
@@ -123,7 +127,11 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       : mode === 'sprintPole' ? 'sprint-pole-section'
       : mode === 'sprint' ? 'sprint-grid-section'
       : 'grid-section'
-    window.setTimeout(() => scrollToSection(section), 60)
+    if (checklistTimerRef.current !== null) window.clearTimeout(checklistTimerRef.current)
+    checklistTimerRef.current = window.setTimeout(() => {
+      checklistTimerRef.current = null
+      scrollToSection(section)
+    }, 60)
   }, [])
   const [saveError, setSaveError] = useState<string | null>(null)
   /* Gemini fix 2: sticky context strip once hero scrolls out. */
@@ -173,8 +181,9 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
     setJustAddedId(id)
   }, [])
 
-  const remainingTop10 = DRIVERS_2027.filter((d) => !top10.includes(d.id))
-  const remainingTop8 = DRIVERS_2027.filter((d) => !top8.includes(d.id))
+  const remainingTop10 = useMemo(() => DRIVERS_2027.filter((d) => !top10.includes(d.id)), [top10])
+  const remainingTop8 = useMemo(() => DRIVERS_2027.filter((d) => !top8.includes(d.id)), [top8])
+  const lockTimelineCells = useMemo(() => (race ? lockCells(race, activeTab) : []), [race, activeTab])
   const [lastGp, setLastGp] = useState(() => initialScan.lastGp)
   const [lastSprint, setLastSprint] = useState(() => initialScan.lastSprint)
 
@@ -465,14 +474,14 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           one-liner below states the rule in plain language (second
           PDF). This replaces the old lock line; the same words are
           not repeated anywhere else on the screen. */}
-      <div className="carbon-panel relative grid grid-cols-3 gap-2 p-3" role="group" aria-label="Lock timeline">
+      <div className="carbon-panel relative grid grid-cols-3 gap-1.5 p-2.5 sm:gap-2 sm:p-3" role="group" aria-label="Lock timeline">
         <span aria-hidden="true" className="absolute left-[16%] right-[16%] top-[18px] h-px bg-line" />
-        {lockCells(race, activeTab).map((c) => (
+        {lockTimelineCells.map((c) => (
           <div key={c.label} className="relative min-w-0 text-center">
             <span aria-hidden="true" className="mx-auto block h-2.5 w-2.5 rounded-full border-2 border-surface-elevated bg-f1red" />
-            <p className="micro-label mt-1.5">{c.label}</p>
-            <p className="mt-0.5 truncate text-sm2 font-bold text-ink">{c.value}</p>
-            <p className="truncate text-2xs text-muted">{c.sub}</p>
+            <p className="micro-label mt-1.5 break-words leading-tight">{c.label}</p>
+            <p className="mt-0.5 break-words text-xs2 font-bold leading-tight text-ink sm:text-sm2">{c.value}</p>
+            <p className="break-words text-2xs leading-tight text-muted">{c.sub}</p>
           </div>
         ))}
       </div>
@@ -673,7 +682,7 @@ className="scroll-mt-24 border-t border-line pt-4"
       {undo && (
         <div
           role="status"
-          className="fixed bottom-[calc(11rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
+          className="fixed bottom-[calc(12rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
         >
           <span className="min-w-0 flex-1 truncate text-sm text-ink">{undo.message}</span>
           <button type="button" onClick={handleUndoRestore} className="press min-h-12 shrink-0 px-3 text-sm font-bold text-f1red-text">
@@ -700,10 +709,10 @@ className="scroll-mt-24 border-t border-line pt-4"
           aria-label={tabLocked ? 'Picks locked' : !tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'Save draft — make a pick first' : 'Save draft on this device'}
           className="press tap-target btn-primary flex h-[56px] min-w-[220px] flex-col !rounded-full items-center justify-center rounded-full px-10 leading-tight shadow-[0_6px_18px_rgba(227,0,3,0.35)] disabled:shadow-none"
         >
-          <span className="text-[14px] font-extrabold uppercase tracking-[0.06em]">
+          <span className="text-sm font-extrabold uppercase tracking-[0.06em]">
             {tabLocked ? 'Picks locked' : 'Save draft'}
           </span>
-          <span className="text-[11px] font-semibold normal-case tracking-normal opacity-90" role="status">
+          <span className="text-2xs font-semibold normal-case tracking-normal opacity-90" role="status">
             {((activeTab === 'race' && (savedFlash === 'gp' || savedFlash === 'gp-pole')) ||
               (activeTab === 'sprint' && (savedFlash === 'sprint' || savedFlash === 'sprint-pole')))
               ? 'Saved \u2713'

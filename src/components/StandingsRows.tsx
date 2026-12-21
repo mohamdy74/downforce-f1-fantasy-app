@@ -69,7 +69,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isYou, expanded,
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-base font-bold uppercase" title={player.name}>{player.name}</span>
+            <span className="truncate text-base font-bold uppercase">{player.name}</span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}
           </div>
           {/* Re-audit P2: the sub-line at opacity-80 was 4.31:1 on
@@ -115,7 +115,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="truncate text-sm2 font-semibold text-ink" title={player.name}>
+            <span className="truncate text-sm2 font-semibold text-ink">
               {player.name}{isYou ? ' (You)' : ''}
             </span>
             {isYou && <StatusPill tone="red">YOU</StatusPill>}

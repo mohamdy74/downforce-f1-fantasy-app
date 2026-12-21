@@ -10,7 +10,7 @@
 // a green COMPLETED pill. Turn data: src/data/tracks2027.ts (verified
 // against Wikipedia / formula1.com).
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { RACES_2027, type Race2027 } from '../data/season2027'
 import { trackData } from '../data/tracks2027'
 import { store } from '../lib/store'
@@ -99,6 +99,17 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
   const handleOpenRace = useCallback((race: Race2027) => {
     onOpenRace(race)
   }, [onOpenRace])
+  const togglingReminderRef = useRef(false)
+  const handleToggleReminder = useCallback(async () => {
+    if (!weekendRace || togglingReminderRef.current) return
+    togglingReminderRef.current = true
+    try {
+      await toggleReminder(weekendRace)
+      setReminders(store.reminders())
+    } finally {
+      togglingReminderRef.current = false
+    }
+  }, [weekendRace])
 
   if (weekendRace) {
     return (
@@ -107,10 +118,7 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
         isNext={weekendRace.round === nextRound}
         isCompleted={isRacePast(weekendRace, now)}
         reminderOn={reminders.includes(String(weekendRace.round))}
-        onToggleReminder={async () => {
-          await toggleReminder(weekendRace)
-          setReminders(store.reminders())
-        }}
+        onToggleReminder={() => { void handleToggleReminder() }}
         onBack={onCloseRace}
         onOpenRace={onOpenRace}
         onPredict={goPredict}
@@ -181,7 +189,19 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   // last 6, most recent first.
   const chips = RACES_2027.filter((r) => isRacePast(r, now) || r.round === nextRound).slice(-6).reverse()
   const data = trackData(race.circuit)
-  const sessions = sessionsForDetail(race)
+  const sessions = useMemo(
+    () =>
+      sessionsForDetail(race).map((s) => {
+        const d = new Date(`${s.date}T12:00:00Z`)
+        return {
+          ...s,
+          weekday: d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }),
+          dayNum: d.getUTCDate(),
+          isRaceDay: s.date === race.date,
+        }
+      }),
+    [race],
+  )
   /* P3-22: stable chip handler factory — the old inline arrow was a
      fresh identity per chip per render. */
   const handleOpenChip = useCallback((r: Race2027) => () => onOpenRace(r), [onOpenRace])
@@ -262,15 +282,11 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
             name's length. No time exists in the data yet: TBD is
             explicit, never an invented start. */}
         <div className="mt-3 divide-y divide-line">
-          {sessions.map((s) => {
-            const d = new Date(`${s.date}T12:00:00Z`)
-            const weekday = d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
-            const isRaceDay = s.date === race.date
-            return (
+          {sessions.map((s) => (
               <div key={s.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                 <span className="w-12 shrink-0 text-center">
-                  <span className={`block text-2xs font-bold uppercase tracking-widest ${isRaceDay ? 'text-f1red-text' : 'text-muted'}`}>{weekday}</span>
-                  <span className={`num block text-xl font-black leading-tight ${isRaceDay ? 'text-f1red-text' : 'text-ink'}`}>{d.getUTCDate()}</span>
+                  <span className={`block text-2xs font-bold uppercase tracking-widest ${s.isRaceDay ? 'text-f1red-text' : 'text-muted'}`}>{s.weekday}</span>
+                  <span className={`num block text-xl font-black leading-tight ${s.isRaceDay ? 'text-f1red-text' : 'text-ink'}`}>{s.dayNum}</span>
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm2 font-semibold text-ink">{s.name}</span>
                 {s.time ? (
@@ -279,8 +295,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
                   <StatusPill tone="muted-outline">TBD</StatusPill>
                 )}
               </div>
-            )
-          })}
+          ))}
         </div>
       </section>
 

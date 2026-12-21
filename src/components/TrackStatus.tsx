@@ -29,14 +29,14 @@ export function TrackStatus({ date, pastLabel = 'Completed' }: {
   if (isPoleLocked(race, now)) {
     return (
       <span className={`${base} border-f1red-text/60 text-f1red-text`}>
-        <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-f1red-text" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-f1red-text" aria-hidden="true" />
         Closing soon
       </span>
     )
   }
   return (
     <span className={`${base} border-success/40 text-success`}>
-      <span className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-success" aria-hidden="true" />
+      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" aria-hidden="true" />
       Track open
     </span>
   )

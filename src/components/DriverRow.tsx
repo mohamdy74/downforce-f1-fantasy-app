@@ -23,7 +23,7 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
       <span aria-hidden="true" className="team-rail absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: teamTextVar(driver.team) }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
-        <div className="text-[15px] font-semibold leading-tight break-words text-ink">{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
+        <div className="text-sm2 font-semibold leading-tight break-words text-ink">{driver.name}{driver.rookie ? ' · Rookie' : ''}</div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="truncate whitespace-nowrap text-xs2 text-muted">{driver.team}</span>
           {driver.numberNote && (
@@ -46,7 +46,7 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
     clipping at a larger system font scale; the surname wraps instead of
     truncating. P1 keeps the gold numeral + subtle gold tint —
     gold is P1/winner only, and this is P1. */
-export function OrderedPickRow({ driver, position, isLast = false, isNew = false, onMove, onRemove }: {
+export const OrderedPickRow = memo(function OrderedPickRow({ driver, position, isLast = false, isNew = false, onMove, onRemove }: {
   driver: Driver2027
   position: number
   /** True on the list's last row — its Move-down button is disabled. */
@@ -64,7 +64,7 @@ export function OrderedPickRow({ driver, position, isLast = false, isNew = false
       <span className={`num-display w-8 shrink-0 text-center text-xl font-black ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{String(position).padStart(2, '0')}</span>
       <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <div className="min-w-0 flex-1">
-        <div className="text-[15px] font-semibold leading-tight break-words text-ink">{lastName}</div>
+        <div className="text-sm2 font-semibold leading-tight break-words text-ink">{lastName}</div>
         <div className="flex min-w-0 items-center gap-1">
           <span className="truncate whitespace-nowrap text-2xs text-muted">{driver.team} · #{driver.number}</span>
           {driver.numberNote && (
@@ -90,7 +90,7 @@ export function OrderedPickRow({ driver, position, isLast = false, isNew = false
       </div>
     </li>
   )
-}
+})
 
 /** Bonus-pick driver picker (Race mode: Pole / Fastest Lap / DNF).
     The native <select> opened the OS-white sheet with no team colours,

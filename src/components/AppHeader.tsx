@@ -34,7 +34,6 @@ export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () =>
       onClick={onToggle}
       aria-label={toLight ? 'Switch to light mode' : 'Switch to dark mode'}
       aria-pressed={!toLight}
-      title={toLight ? 'Light mode' : 'Dark mode'}
       className="press hit-48 icon-btn flex h-9 w-9 shrink-0 items-center justify-center"
     >
       {toLight ? <IconSun /> : <IconMoon />}

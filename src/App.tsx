@@ -25,6 +25,7 @@ import { closeTopSheet } from './lib/useBottomSheet'
 import { resolveBackAction } from './lib/backNav'
 import { scrollToTop } from './lib/motion'
 import { humanDateLabel } from './lib/lock'
+import { cairoTodayIso } from './lib/utils'
 import type { PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
 import { RoundPicker } from './components/RoundPicker'
@@ -46,14 +47,7 @@ const ResultsScreen = lazy(() => import('./screens/ResultsScreen').then((m) => (
 const ProfileTab = lazy(() => import('./screens/ProfileTab').then((m) => ({ default: m.ProfileTab })))
 const RulesScreen = lazy(() => import('./components/RulesScreen').then((m) => ({ default: m.RulesScreen })))
 
-/* Perf hillclimb: prefetch the two most-visited lazy screens when the
-   browser is idle, so the first tab switch never waits on a chunk. */
-if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-  window.requestIdleCallback(() => {
-    void import('./screens/PredictScreen').catch(() => {})
-    void import('./screens/WeekendScreen').catch(() => {})
-  }, { timeout: 3000 })
-}
+/* Prefetch runs inside App's mount effect below so it never competes with first paint. */
 
 /* Each lazy screen has its own designed skeleton (components/Skeleton)
    as the Suspense fallback — a tab never shows a blank page or a bare
@@ -178,17 +172,11 @@ export default function App() {
   /* The next race is re-derived when the day changes (the app notices on
      return to foreground / focus) — it must not stay frozen at the launch
      day when the app sits open past midnight or race day. */
-  const [today, setToday] = useState(() => new Date().toDateString())
-  /* FE-03: mounted screens keep a render-frozen `now` (WeekendScreen
-     captures Date.now() at render and never refreshes it). The day
-     string alone only re-renders across midnight — this tick forces a
-     re-render of the whole (unmemoized) tree on every return to
-     foreground / focus, so hidden screens' dates refresh too. */
-  const [visibleTick, setVisibleTick] = useState(0)
+  const [todayIso, setTodayIso] = useState(() => cairoTodayIso())
   useEffect(() => {
     const refresh = () => {
-      setToday(new Date().toDateString())
-      setVisibleTick((t) => t + 1)
+      const next = cairoTodayIso()
+      setTodayIso((prev) => (prev === next ? prev : next))
     }
     const onVis = () => {
       if (!document.hidden) refresh()
@@ -200,7 +188,26 @@ export default function App() {
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  const upcoming = useMemo(() => nextRace(), [today, visibleTick])
+  useEffect(() => {
+    const run = () => {
+      void import('./screens/PredictScreen').catch(() => {})
+      void import('./screens/WeekendScreen').catch(() => {})
+    }
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const id = idleWindow.requestIdleCallback(run, { timeout: 3000 })
+      return () => idleWindow.cancelIdleCallback?.(id)
+    }
+    const t = window.setTimeout(run, 1200)
+    return () => window.clearTimeout(t)
+  }, [])
+  const upcoming = useMemo(() => {
+    void todayIso
+    return nextRace()
+  }, [todayIso])
 
   /* PROD-08: the round Predict shows. Null = follow the next race;
      a round number = that round (past rounds are read-only in
@@ -208,7 +215,10 @@ export default function App() {
      always resets to the next race. */
   const [predictRound, setPredictRound] = useState<number | null>(null)
   const predictRace = resolvePredictRace(upcoming, predictRound)
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const roundOptions = useMemo(
+    () => RACES_2027.map((r) => ({ round: r.round, label: roundOptionLabel(r, upcoming?.round ?? null, todayIso) })),
+    [upcoming?.round, todayIso],
+  )
   /* Picking the next race again clears the explicit choice so the
      picker keeps following the next race across rollovers. */
   const handlePredictRoundSelect = useCallback((round: number) => {
@@ -461,7 +471,7 @@ export default function App() {
               <RoundPicker
                 label="Round"
                 value={predictRace?.round ?? null}
-                options={RACES_2027.map((r) => ({ round: r.round, label: roundOptionLabel(r, upcoming?.round ?? null, todayIso) }))}
+                options={roundOptions}
                 emptyLabel="Season complete — choose a past round"
                 onChange={handlePredictRoundSelect}
               />

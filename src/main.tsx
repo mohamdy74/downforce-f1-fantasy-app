@@ -25,10 +25,11 @@ import exo2_900NormalUrl from '@fontsource/exo-2/files/exo-2-latin-900-normal.wo
 import exo2_900ItalicUrl from '@fontsource/exo-2/files/exo-2-latin-900-italic.woff2?url'
 import rajdhani_500Url from '@fontsource/rajdhani/files/rajdhani-latin-500-normal.woff2?url'
 import rajdhani_600Url from '@fontsource/rajdhani/files/rajdhani-latin-600-normal.woff2?url'
+import rajdhani_700Url from '@fontsource/rajdhani/files/rajdhani-latin-700-normal.woff2?url'
 import exo2_700ItalicUrl from '@fontsource/exo-2/files/exo-2-latin-700-italic.woff2?url'
 import allura_400Url from '@fontsource/allura/files/allura-latin-400-normal.woff2?url'
 
-for (const href of [exo2_900NormalUrl, exo2_900ItalicUrl, rajdhani_500Url, rajdhani_600Url, exo2_700ItalicUrl, allura_400Url]) {
+for (const href of [exo2_900NormalUrl, exo2_900ItalicUrl, rajdhani_500Url, rajdhani_600Url, rajdhani_700Url, exo2_700ItalicUrl, allura_400Url]) {
   const link = document.createElement('link')
   link.rel = 'preload'
   link.as = 'font'

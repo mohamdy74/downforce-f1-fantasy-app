@@ -13,7 +13,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
-  "description": "Downforce F1 Fantasy — 2027 Formula 1 Fantasy & Prediction League (Android app, Capacitor + Vite + React + TypeScript). Built from scratch; not the website.",
+  "description": "DOWNFORCE — 2027 Fantasy Racing League (Android app, Capacitor + Vite + React + TypeScript). Built from scratch; not the website.",
   "devDependencies": {
     "@capacitor/cli": "^7.4.0",
     "@eslint/js": "^10.0.1",

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.downforce.fantasy',
-  appName: 'Downforce F1 Fantasy',
+  appName: 'DOWNFORCE',
   webDir: 'dist',
   // WebView background while the page loads: the smoked-slate base,
   // exactly the splash image's own background (#10121a — measured from

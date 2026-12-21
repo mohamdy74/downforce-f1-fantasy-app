@@ -180,8 +180,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
           {RACES_2027.map((r) => (
             <span
               key={r.round}
-              title={r.gp}
-              className={`h-2 flex-1 rounded-sm ${isRacePast(r, now) ? 'bg-f1red' : r.round === upcoming?.round ? 'animate-pulse bg-f1red' : 'bg-surface-raised'}`}
+              className={`h-2 flex-1 rounded-sm ${isRacePast(r, now) ? 'bg-f1red' : r.round === upcoming?.round ? 'bg-f1red ring-1 ring-f1red-text/60' : 'bg-surface-raised'}`}
             />
           ))}
         </div>

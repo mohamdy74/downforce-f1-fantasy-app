@@ -47,15 +47,31 @@ export function useCountdown(targetIso: string, active = true) {
   useEffect(() => {
     if (!active) return
     let t: number | undefined
-    const start = () => {
-      setNow(Date.now())
-      t = window.setInterval(() => setNow(Date.now()), 1000)
+    const tickDelay = () => {
+      const current = Date.now()
+      const { d, done } = countdownParts(targetIso, current)
+      // When more than 7 days away, seconds are hidden — tick every 60s instead of 1s.
+      if (done) return null
+      return d <= 7 ? 1000 : 60_000
     }
     const stop = () => {
       if (t !== undefined) {
-        window.clearInterval(t)
+        window.clearTimeout(t)
         t = undefined
       }
+    }
+    const schedule = () => {
+      stop()
+      const delay = tickDelay()
+      if (delay === null) return
+      t = window.setTimeout(() => {
+        setNow(Date.now())
+        schedule()
+      }, delay)
+    }
+    const start = () => {
+      setNow(Date.now())
+      schedule()
     }
     const onVis = () => {
       if (document.hidden) stop()
@@ -67,8 +83,22 @@ export function useCountdown(targetIso: string, active = true) {
       stop()
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [active])
+  }, [active, targetIso])
   return { ...countdownParts(targetIso, now), now }
+}
+
+/** Today's ISO date (YYYY-MM-DD) in Africa/Cairo timezone. */
+export function cairoTodayIso(now: number = Date.now()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(now))
+  } catch {
+    return new Date(now).toISOString().slice(0, 10)
+  }
 }
 
 /** A race counts as past once its race day is over (23:59:59Z).

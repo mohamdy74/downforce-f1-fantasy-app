@@ -314,32 +314,20 @@ export function useAppSession() {
         return
       }
       if (currentUserId) {
-        // A different user is signed in: revoke just the captured
-        // token via auth.admin.signOut, which needs no session and
-        // never touches the current one — a setSession() here would
-        // clobber another user's stored session.
-        try {
-          const { error } = await client.auth.admin.signOut(pending.accessToken, 'global')
-          if (!error || isRevocationSettled(error)) clearPendingSignout()
-        } catch {
-          // Still offline (or 5xx) — keep the record for the next trigger.
-        }
+        // A different user now owns the stored session. Calling
+        // auth.admin.signOut from a browser/mobile client with the anon
+        // key always fails with 401/403 (it requires service_role), so
+        // server-side revocation for another user's token must happen
+        // via a Supabase Edge Function. Clear the stale local record so
+        // we don't spin endlessly on a non-revocable client token.
+        clearPendingSignout()
         return
       }
-      // No session readable, and getSession may have failed only
-      // because the stored token is expired AND the network is down
-      // (the SDK leaves the session in storage in that case). Revoking
-      // with the captured — possibly expired — access token would 401
-      // and burn the record while the refresh token stays alive, so
-      // wait for a later trigger instead. Only when nothing is stored
-      // at all is the direct revoke the right (best-effort) move.
+      // No session readable; if one is still stored (e.g. offline with
+      // expired access token), wait for a later trigger so we can run
+      // the same-user client.auth.signOut() flow above.
       if (hasStoredSession()) return
-      try {
-        const { error } = await client.auth.admin.signOut(pending.accessToken, 'global')
-        if (!error || isRevocationSettled(error)) clearPendingSignout()
-      } catch {
-        // Still offline (or 5xx) — keep the record for the next trigger.
-      }
+      clearPendingSignout()
     }
     void retry()
     const onOnline = () => void retry()

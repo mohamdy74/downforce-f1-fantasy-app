@@ -7,7 +7,7 @@
 // wires it (src/lib/league.ts) — as an honest "No league yet" state
 // The podium is gated on leaderboard.length >= 3.
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { DRIVERS_2027 } from '../data/season2027'
 import { loadLeaguePlayers } from '../lib/league'
 import { FilterChips } from '../components/FilterChips'
@@ -20,10 +20,11 @@ type StandingsView = 'league' | 'drivers'
 export function StandingsScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
   const [view, setView] = useState<StandingsView>('league')
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
-  const leaderboard = loadLeaguePlayers()
+  const leaderboard = useMemo(() => loadLeaguePlayers(), [])
   const leader = leaderboard[0]
-  const podium = leaderboard.slice(0, 3)
-  const rest = leaderboard.slice(3)
+  const hasPodium = leaderboard.length >= 3
+  const podium = hasPodium ? leaderboard.slice(0, 3) : []
+  const rest = hasPodium ? leaderboard.slice(3) : leaderboard
   const gapToSecond = leader && leaderboard[1] ? leader.points - leaderboard[1].points : 0
   /* The leaderboard's own row IS the user — show their display name
      there (custom → Google → Momo) and keep the YOU tag on it. */
