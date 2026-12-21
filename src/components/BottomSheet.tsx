@@ -2,6 +2,7 @@
 // Behaviour (open state, Escape, focus trap, scroll lock) lives in useBottomSheet.
 
 import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type TouchEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { IconX } from './icons'
 
 export function BottomSheet({ label, onClose, sheetRef, onKeyDown, children, closeLabel, dismissLabel }: {
@@ -40,7 +41,7 @@ export function BottomSheet({ label, onClose, sheetRef, onKeyDown, children, clo
     startYRef.current = null
   }
 
-  return (
+  const sheet = (
     <div className="fixed inset-0 z-[60] flex items-end justify-center">
       <button
         type="button"
@@ -77,4 +78,5 @@ export function BottomSheet({ label, onClose, sheetRef, onKeyDown, children, clo
       </div>
     </div>
   )
+  return typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet
 }

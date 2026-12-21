@@ -481,19 +481,17 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           one-liner below states the rule in plain language (second
           PDF). This replaces the old lock line; the same words are
           not repeated anywhere else on the screen. */}
-      <div className="carbon-panel relative grid grid-cols-3 gap-1.5 p-2.5 sm:gap-2 sm:p-3" role="group" aria-label="Lock timeline">
-        <span aria-hidden="true" className="absolute left-[16%] right-[16%] top-[18px] h-px bg-line" />
+      <div className="carbon-panel grid grid-cols-3 divide-x divide-line px-1 py-2.5 sm:py-3" role="group" aria-label="Lock timeline">
         {lockTimelineCells.map((c) => (
-          <div key={c.label} className="relative min-w-0 text-center">
-            <span aria-hidden="true" className="mx-auto block h-2.5 w-2.5 rounded-full border-2 border-surface-elevated bg-f1red" />
-            <p className="micro-label mt-1.5 break-words leading-tight">{c.label}</p>
-            <p className="mt-0.5 break-words text-xs2 font-bold leading-tight text-ink sm:text-sm2">{c.value}</p>
-            <p className="break-words text-2xs leading-tight text-muted">{c.sub}</p>
+          <div key={c.label} className="min-w-0 px-1.5 text-center">
+            <p className="micro-label break-words leading-tight">{c.label}</p>
+            <p className="mt-1 break-words text-xs2 font-bold leading-tight text-ink sm:text-sm2">{c.value}</p>
+            <p className="mt-0.5 break-words text-2xs leading-tight text-muted">{c.sub}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Jump to section">
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Jump to section">
         {([
           { label: 'Pole', done: savedChecklist.poleCode !== null, mode: 'pole' as PredictMode },
           { label: 'Top 10', done: savedChecklist.top10Count === 10, mode: 'race' as PredictMode },
@@ -510,13 +508,13 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
             key={c.label}
             type="button"
             onClick={() => goChecklistSection(c.mode)}
-            className={`press inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 font-numbers text-2xs font-bold uppercase tracking-wider ${c.done ? 'border-success/40 bg-success/15 text-success' : 'border-line bg-surface-raised text-muted'}`}
+            className={`press inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 font-numbers text-2xs font-bold uppercase tracking-wider ${c.done ? 'border-success/40 bg-success/15 text-success' : 'border-line bg-surface-raised text-muted'}`}
           >
             {c.done && <span className="scale-75" aria-hidden="true"><IconCheck /></span>}
             {c.label}
           </button>
         ))}
-        <button type="button" onClick={onRules} className="press ml-auto font-numbers text-2xs font-bold uppercase tracking-wider text-f1red-text">
+        <button type="button" onClick={onRules} className="press ml-auto shrink-0 whitespace-nowrap pl-1 font-numbers text-2xs font-bold uppercase tracking-wider text-f1red-text">
           Rules →
         </button>
       </div>
@@ -741,25 +739,34 @@ className="scroll-mt-24 border-t border-line pt-4"
           driver list clear. */}
       <div aria-hidden="true" className="floating-backdrop" />
       <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-30 flex flex-col items-center">
-        <button
-          type="button"
-          onClick={activeTab === 'race' ? saveGp : saveSprint}
-          disabled={tabLocked || (activeTab === 'race' ? !canSaveGp : !canSaveSprint)}
-          aria-label={tabLocked ? 'Picks locked' : !tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'Save draft — make a pick first' : 'Save draft on this device'}
-          className="press tap-target btn-primary flex h-[48px] min-w-[200px] flex-col !rounded-full items-center justify-center rounded-full px-8 leading-tight shadow-[0_4px_12px_rgba(227,0,3,0.22)] disabled:shadow-none"
-        >
-          <span className="text-sm font-extrabold uppercase tracking-[0.06em]">
-            {tabLocked ? 'Picks locked' : 'Save draft'}
-          </span>
-          <span className="text-2xs font-semibold normal-case tracking-normal opacity-90" role="status">
-            {((activeTab === 'race' && (savedFlash === 'gp' || savedFlash === 'gp-pole')) ||
-              (activeTab === 'sprint' && (savedFlash === 'sprint' || savedFlash === 'sprint-pole')))
-              ? 'Saved \u2713'
-              : activeTab === 'race'
-                ? `${top10.length}/10`
-                : `${top8.length}/8`}
-          </span>
-        </button>
+        {(() => {
+          const isSavedState =
+            (activeTab === 'race' && (savedFlash === 'gp' || savedFlash === 'gp-pole')) ||
+            (activeTab === 'sprint' && (savedFlash === 'sprint' || savedFlash === 'sprint-pole'))
+          const countLabel = activeTab === 'race' ? `${top10.length}/10` : `${top8.length}/8`
+          return (
+            <button
+              type="button"
+              onClick={activeTab === 'race' ? saveGp : saveSprint}
+              disabled={tabLocked || (activeTab === 'race' ? !canSaveGp : !canSaveSprint)}
+              aria-label={tabLocked ? 'Picks locked' : !tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'Save draft — make a pick first' : 'Save draft on this device'}
+              className={`press tap-target flex h-[48px] min-w-[200px] flex-col items-center justify-center rounded-full px-8 leading-tight transition-colors ${
+                isSavedState && !tabLocked
+                  ? 'border border-success/50 bg-[#0d1f16] text-success shadow-none'
+                  : 'btn-primary !rounded-full shadow-[0_4px_12px_rgba(227,0,3,0.22)] disabled:shadow-none'
+              }`}
+            >
+              <span className="text-sm font-extrabold uppercase tracking-[0.06em]" role={isSavedState ? 'status' : undefined}>
+                {tabLocked ? 'Picks locked' : isSavedState ? 'Saved \u2713' : 'Save draft'}
+              </span>
+              {!isSavedState && (
+                <span className="text-2xs font-semibold normal-case tracking-normal opacity-90" role="status">
+                  {countLabel}
+                </span>
+              )}
+            </button>
+          )
+        })()}
         {saveError && (
           <div className="mt-2 w-full"><AlertBox role="alert">{saveError}</AlertBox></div>
         )}
