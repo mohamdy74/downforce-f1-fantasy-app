@@ -24,7 +24,8 @@ import { applyTheme, loadTheme, saveTheme, type Theme } from './lib/theme'
 import { closeTopSheet } from './lib/useBottomSheet'
 import { resolveBackAction } from './lib/backNav'
 import { scrollToTop } from './lib/motion'
-import { humanDateLabel } from './lib/lock'
+import { humanDateLabel, setServerLocks } from './lib/lock'
+import { loadRaceLocks, triggerResultsSync } from './lib/league'
 import { cairoTodayIso } from './lib/utils'
 import type { PredictMode } from './lib/predict'
 import { AppHeader } from './components/AppHeader'
@@ -186,6 +187,23 @@ export default function App() {
     return () => {
       document.removeEventListener('visibilitychange', onVis)
       window.removeEventListener('focus', refresh)
+    }
+  }, [])
+  /* Server lock timestamps (races_2027) override the interim lock
+     rule per session once fetched; failure keeps the interim rule. */
+  const [, setLocksVersion] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    void triggerResultsSync()
+    loadRaceLocks()
+      .then((locks) => {
+        if (cancelled || locks.size === 0) return
+        setServerLocks(locks)
+        setLocksVersion((v) => v + 1)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
     }
   }, [])
   useEffect(() => {
@@ -505,7 +523,7 @@ export default function App() {
         {visited.has('standings') && (
           <div className={tab === 'standings' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<StandingsSkeleton />}>
-              <StandingsScreen displayName={displayName} userKey={userKey} />
+              <StandingsScreen userKey={userKey} />
             </Suspense>
           </div>
         )}

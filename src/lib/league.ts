@@ -1,18 +1,122 @@
-// League data seam (Arena B-01). No league source is wired yet:
-// there is no league_members table, and the leaderboard_2027 view
-// only fills once server-side scoring runs (January backend batch).
-// Until then the league is empty by definition, and the screens
-// render their honest "No league yet" states. When the backend
-// lands, these two functions become the fetch — the screens and the
-// podium gating (leaderboard.length >= 3) stay the same.
-import type { LeaguePlayer } from '../data/season2027'
+// League data seam — backed by Supabase (leaderboard_2027 view +
+// league_members roster + races_2027 server locks, see
+// supabase/migrations/20261221_backend_completion.sql).
+//
+// Demo/unconfigured mode (no Supabase env) returns [] cleanly and the
+// screens render their honest "No league yet" states. A configured
+// backend that errors THROWS, so screens can show a real error state
+// instead of a fake empty league. Identity is always userId —
+// display names may duplicate and are never used as keys.
 
-/** League leaderboard, ranked. Empty until the backend wires it. */
-export function loadLeaguePlayers(): LeaguePlayer[] {
-  return []
+import type { LeaguePlayer } from '../data/season2027'
+import { getSupabase } from './supabase'
+import type { ServerLocks } from './lock'
+
+export interface LeagueMember {
+  userId: string
+  name: string
+  role: 'member' | 'admin'
 }
 
-/** League member names (for the 1v1 opponent pickers). */
-export function loadLeagueMembers(): string[] {
-  return []
+interface LeaderboardRow {
+  user_id: string
+  rank: number
+  name: string
+  points: number
+  exact_top10: number
+  poles: number
+  rounds_played: number
+  rounds: (number | null)[] | null
+}
+
+/** Map one leaderboard_2027 row to the LeaguePlayer shape. */
+export function mapLeaderboardRow(row: LeaderboardRow): LeaguePlayer {
+  return {
+    userId: row.user_id,
+    rank: row.rank,
+    name: row.name,
+    points: row.points,
+    exactTop10: row.exact_top10,
+    poles: row.poles,
+    roundsPlayed: row.rounds_played,
+    rounds: row.rounds ?? undefined,
+  }
+}
+
+/** League leaderboard, ranked. [] in demo/unconfigured mode. */
+export async function loadLeaguePlayers(): Promise<LeaguePlayer[]> {
+  const supabase = await getSupabase()
+  if (!supabase) return []
+  const { data, error } = await supabase
+    .from('leaderboard_2027')
+    .select('user_id, rank, name, points, exact_top10, poles, rounds_played, rounds')
+    .order('rank', { ascending: true })
+  if (error) throw new Error(`Leaderboard failed to load: ${error.message}`)
+  return ((data ?? []) as LeaderboardRow[]).map(mapLeaderboardRow)
+}
+
+interface MemberRow {
+  user_id: string
+  role: string
+  profiles: { display_name: string | null } | { display_name: string | null }[] | null
+}
+
+/** League roster (for the 1v1 opponent pickers), by userId. */
+export async function loadLeagueMembers(): Promise<LeagueMember[]> {
+  const supabase = await getSupabase()
+  if (!supabase) return []
+  const { data, error } = await supabase
+    .from('league_members')
+    .select('user_id, role, profiles(display_name)')
+    .order('joined_at', { ascending: true })
+  if (error) throw new Error(`League roster failed to load: ${error.message}`)
+  return ((data ?? []) as MemberRow[]).map((row) => {
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
+    return {
+      userId: row.user_id,
+      name: profile?.display_name?.trim() || 'Player',
+      role: row.role === 'admin' ? 'admin' : 'member',
+    }
+  })
+}
+
+interface RaceLockRow {
+  round: number
+  pole_lock_at: string | null
+  race_lock_at: string | null
+  sprint_pole_lock_at: string | null
+  sprint_lock_at: string | null
+  lock_at: string | null
+}
+
+/** Server lock timestamps per round (empty map in demo mode or while
+    every official session time is still TBD). Legacy lock_at fills
+    any session column left null, mirroring the DB lock guard. */
+export async function loadRaceLocks(): Promise<Map<number, ServerLocks>> {
+  const locks = new Map<number, ServerLocks>()
+  const supabase = await getSupabase()
+  if (!supabase) return locks
+  const { data, error } = await supabase
+    .from('races_2027')
+    .select('round, pole_lock_at, race_lock_at, sprint_pole_lock_at, sprint_lock_at, lock_at')
+  if (error) throw new Error(`Race locks failed to load: ${error.message}`)
+  for (const row of (data ?? []) as RaceLockRow[]) {
+    locks.set(row.round, {
+      poleLockAt: row.pole_lock_at ?? row.lock_at,
+      raceLockAt: row.race_lock_at ?? row.lock_at,
+      sprintPoleLockAt: row.sprint_pole_lock_at ?? row.lock_at,
+      sprintLockAt: row.sprint_lock_at ?? row.lock_at,
+    })
+  }
+  return locks
+}
+
+/** App-open results sync trigger (mirrors the 2026 BackgroundSync):
+    fire-and-forget invoke of the sync-results Edge Function. The
+    server throttles via claim_sync (5 min), so calling on every
+    launch is cheap; failures are silent — cron is the backstop. */
+export async function triggerResultsSync(): Promise<void> {
+  const supabase = await getSupabase()
+  if (!supabase) return
+  await supabase.functions.invoke('sync-results', { body: {} }).catch(() => null)
 }

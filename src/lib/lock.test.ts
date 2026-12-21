@@ -1,5 +1,5 @@
 // PROD-01 client-side lock (TDD — written before lock.ts exists).
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { RACES_2027 } from '../data/season2027'
 import {
   isLocked,
@@ -11,6 +11,7 @@ import {
   poleLockAt,
   raceLockAt,
   sprintLockAt,
+  setServerLocks,
   sprintPoleLockAt,
 } from './lock'
 
@@ -112,5 +113,43 @@ describe('lockCells (Predict lock grid — day-level, never a clock time)', () =
       { label: 'Sprint pole lock', value: 'Fri 12 Mar', sub: 'locks · time TBD' },
       { label: 'Weekend', value: 'Sprint', sub: 'sprint weekend' },
     ])
+  })
+})
+
+describe('server lock timestamps (prefer server, interim fallback)', () => {
+  afterEach(() => setServerLocks(new Map()))
+
+  it('uses the server race lock when present', () => {
+    setServerLocks(new Map([[1, {
+      poleLockAt: null,
+      raceLockAt: '2027-03-14T13:00:00Z',
+      sprintPoleLockAt: null,
+      sprintLockAt: null,
+    }]]))
+    expect(raceLockAt(r1)).toBe(at('2027-03-14T13:00:00Z'))
+    expect(isLocked(r1, at('2027-03-14T12:00:00Z'))).toBe(false)
+    expect(isLocked(r1, at('2027-03-14T13:00:00Z'))).toBe(true)
+  })
+
+  it('falls back per-session while a server field is null', () => {
+    setServerLocks(new Map([[1, {
+      poleLockAt: '2027-03-13T15:00:00Z',
+      raceLockAt: null,
+      sprintPoleLockAt: null,
+      sprintLockAt: null,
+    }]]))
+    expect(poleLockAt(r1)).toBe(at('2027-03-13T15:00:00Z'))
+    expect(raceLockAt(r1)).toBe(at('2027-03-14T00:00:00Z'))
+    expect(sprintLockAt(r1)).toBe(at('2027-03-13T00:00:00Z'))
+  })
+
+  it('ignores an unparseable server timestamp', () => {
+    setServerLocks(new Map([[1, {
+      poleLockAt: 'not-a-date',
+      raceLockAt: null,
+      sprintPoleLockAt: null,
+      sprintLockAt: null,
+    }]]))
+    expect(poleLockAt(r1)).toBe(at('2027-03-13T00:00:00Z'))
   })
 })

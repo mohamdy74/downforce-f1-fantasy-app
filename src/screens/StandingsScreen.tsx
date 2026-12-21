@@ -1,19 +1,36 @@
 // Standings — League (podium gated on >= 3 players, expandable rows) and
 // Drivers (grouped by team without misleading 01–22 ranking numbers pre-season).
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DRIVERS_2027, TEAMS_2027, TEAM_RAIL_COLORS } from '../data/season2027'
 import { loadLeaguePlayers } from '../lib/league'
+import type { LeaguePlayer } from '../data/season2027'
 import { Notice } from '../components/ui'
 import { DriverRow } from '../components/DriverRow'
 import { PlayerRow, PodiumBlock } from '../components/StandingsRows'
 
 type StandingsView = 'league' | 'drivers'
 
-export function StandingsScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
+export function StandingsScreen({ userKey }: { userKey: string }) {
   const [view, setView] = useState<StandingsView>('league')
-  const [expanded, setExpanded] = useState<Set<number>>(new Set())
-  const leaderboard = useMemo(() => loadLeaguePlayers(), [])
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [leaderboard, setLeaderboard] = useState<LeaguePlayer[]>([])
+  const [leagueState, setLeagueState] = useState<'loading' | 'ready' | 'error'>('loading')
+  useEffect(() => {
+    let cancelled = false
+    loadLeaguePlayers()
+      .then((players) => {
+        if (cancelled) return
+        setLeaderboard(players)
+        setLeagueState('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setLeagueState('error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   const leader = leaderboard[0]
   const hasPodium = leaderboard.length >= 3
   const podium = hasPodium ? leaderboard.slice(0, 3) : []
@@ -27,11 +44,11 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
     })),
     [],
   )
-  const toggle = (rank: number) =>
+  const toggle = (userId: string) =>
     setExpanded((prev) => {
       const next = new Set(prev)
-      if (next.has(rank)) next.delete(rank)
-      else next.add(rank)
+      if (next.has(userId)) next.delete(userId)
+      else next.add(userId)
       return next
     })
 
@@ -54,7 +71,18 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
 
       <div className={view === 'league' ? undefined : 'hidden'}>
         <div className="space-y-2">
-          {leaderboard.length === 0 ? (
+          {leagueState === 'loading' ? (
+            <section className="carbon-panel p-4 text-center" role="status">
+              <p className="empty-state-copy">Loading the league table…</p>
+            </section>
+          ) : leagueState === 'error' ? (
+            <section className="carbon-panel p-4 text-center" role="alert">
+              <p className="empty-state-title">League table unavailable</p>
+              <p className="empty-state-copy">
+                The leaderboard could not be loaded. Check your connection and reopen this tab.
+              </p>
+            </section>
+          ) : leaderboard.length === 0 ? (
             <section className="carbon-panel p-4 text-center">
               <p className="empty-state-title">No league yet</p>
               <p className="empty-state-copy">
@@ -86,26 +114,26 @@ export function StandingsScreen({ displayName, userKey }: { displayName: string;
             <>
               {podium.map((p) => (
                 <PodiumBlock
-                  key={p.rank}
+                  key={p.userId}
                   player={p}
-                  identityKey={p.name === displayName ? userKey : p.name}
+                  identityKey={p.userId === userKey ? userKey : p.userId}
                   gapToSecond={p.rank === 1 ? gapToSecond : leader!.points - p.points}
                   isTied={isTiedForLead && p.points === leader!.points}
-                  isYou={p.name === displayName}
-                  expanded={expanded.has(p.rank)}
-                  onToggle={() => toggle(p.rank)}
+                  isYou={p.userId === userKey}
+                  expanded={expanded.has(p.userId)}
+                  onToggle={() => toggle(p.userId)}
                 />
               ))}
               <ol className="space-y-2">
                 {rest.map((p) => (
                   <PlayerRow
-                    key={p.rank}
+                    key={p.userId}
                     player={p}
-                    identityKey={p.name === displayName ? userKey : p.name}
+                    identityKey={p.userId === userKey ? userKey : p.userId}
                     leaderPoints={leader!.points}
-                    isYou={p.name === displayName}
-                    expanded={expanded.has(p.rank)}
-                    onToggle={() => toggle(p.rank)}
+                    isYou={p.userId === userKey}
+                    expanded={expanded.has(p.userId)}
+                    onToggle={() => toggle(p.userId)}
                   />
                 ))}
               </ol>

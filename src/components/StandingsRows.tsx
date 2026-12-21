@@ -20,15 +20,19 @@ const PODIUM: Record<number, string> = {
   3: 'bg-bronze text-gold-ink',
 }
 
-/** Per-round mini cells (R1–R6). */
-function RoundCells({ rounds }: { rounds?: number[] }) {
-  const list = rounds && rounds.length > 0 ? rounds : [undefined, undefined, undefined, undefined, undefined, undefined]
+/** Per-round mini cells: up to the last scored round (min R1–R6). */
+function RoundCells({ rounds }: { rounds?: (number | null)[] }) {
+  const lastScored = rounds ? rounds.reduce<number>((last, pts, i) => (pts !== null ? i : last), -1) : -1
+  const count = Math.max(6, lastScored + 1)
+  const list: (number | null | undefined)[] = rounds && rounds.length > 0
+    ? rounds.slice(0, count)
+    : [undefined, undefined, undefined, undefined, undefined, undefined]
   return (
     <div className="grid grid-cols-6 gap-1.5">
       {list.map((pts, i) => (
         <div key={i} className="rounded-sm border border-line bg-surface-raised px-1 py-2 text-center">
           <div className="num text-2xs font-semibold text-muted">R{i + 1}</div>
-          <div className="num text-sm font-bold text-ink">{pts !== undefined ? pts : '—'}</div>
+          <div className="num text-sm font-bold text-ink">{pts !== undefined && pts !== null ? pts : '—'}</div>
         </div>
       ))}
     </div>

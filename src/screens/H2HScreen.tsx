@@ -18,18 +18,37 @@
 
 import { useEffect, useState } from 'react'
 import { RACES_2027, type LeaguePlayer } from '../data/season2027'
-import { loadLeagueMembers, loadLeaguePlayers } from '../lib/league'
+import { loadLeagueMembers, loadLeaguePlayers, type LeagueMember } from '../lib/league'
 import { PlayerPicker } from '../components/PlayerPicker'
 
 export function H2HScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
-  const players = loadLeaguePlayers()
-  const names = loadLeagueMembers()
-  const [a, setA] = useState(names[0] ?? '')
-  const [b, setB] = useState(names[1] ?? '')
+  const [players, setPlayers] = useState<LeaguePlayer[]>([])
+  const [members, setMembers] = useState<LeagueMember[]>([])
+  const [leagueState, setLeagueState] = useState<'loading' | 'ready' | 'error'>('loading')
+  /* Selection is by userId — display names may duplicate. */
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
   useEffect(() => {
-    if (!a && names[0]) setA(names[0])
-    if (!b && names[1]) setB(names[1])
-  }, [names, a, b])
+    let cancelled = false
+    Promise.all([loadLeaguePlayers(), loadLeagueMembers()])
+      .then(([loadedPlayers, loadedMembers]) => {
+        if (cancelled) return
+        setPlayers(loadedPlayers)
+        setMembers(loadedMembers)
+        setLeagueState('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setLeagueState('error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const memberIds = members.map((m) => m.userId)
+  useEffect(() => {
+    if (!a && memberIds[0]) setA(memberIds[0])
+    if (!b && memberIds[1]) setB(memberIds[1])
+  }, [members, a, b, memberIds])
   /* A player can never face themselves: each picker lists every player
      except the one on the other side, and the setters swap instead of
      duplicating — if a pick would collide with the other side, the other
@@ -43,27 +62,42 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
     if (v === a) setA(b)
     setB(v)
   }
-  const byName = (name: string): LeaguePlayer | undefined => players.find((p) => p.name === name)
-  const shownName = (name: string) => (name === displayName ? displayName : name)
-  const ra = byName(a)?.rounds ?? []
-  const rb = byName(b)?.rounds ?? []
-  const n = Math.min(ra.length, rb.length)
+  const byId = (userId: string): LeaguePlayer | undefined => players.find((p) => p.userId === userId)
+  const nameOf = (userId: string) =>
+    userId === userKey ? displayName : members.find((m) => m.userId === userId)?.name ?? byId(userId)?.name ?? 'Player'
+  const ra = byId(a)?.rounds ?? []
+  const rb = byId(b)?.rounds ?? []
+  /* Only rounds scored for BOTH sides count toward the duel. */
+  const scored = RACES_2027
+    .map((race, i) => ({ race, sa: ra[i] ?? null, sb: rb[i] ?? null }))
+    .filter((r): r is { race: typeof r.race; sa: number; sb: number } => r.sa !== null && r.sb !== null)
   const sum = (xs: number[]) => xs.reduce((t, x) => t + x, 0)
-  const pointsA = sum(ra)
-  const pointsB = sum(rb)
-  const winsA = ra.slice(0, n).filter((x, i) => x > rb[i]!).length
-  const winsB = rb.slice(0, n).filter((x, i) => x > ra[i]!).length
-  const bestA = ra.length > 0 ? Math.max(...ra) : 0
-  const bestB = rb.length > 0 ? Math.max(...rb) : 0
+  const pointsA = sum(scored.map((r) => r.sa))
+  const pointsB = sum(scored.map((r) => r.sb))
+  const winsA = scored.filter((r) => r.sa > r.sb).length
+  const winsB = scored.filter((r) => r.sb > r.sa).length
+  const bestA = scored.length > 0 ? Math.max(...scored.map((r) => r.sa)) : 0
+  const bestB = scored.length > 0 ? Math.max(...scored.map((r) => r.sb)) : 0
   const statsA = [ ['WINS', winsA], ['POINTS', pointsA], ['BEST', bestA] ] as const
   const statsB = [ ['WINS', winsB], ['POINTS', pointsB], ['BEST', bestB] ] as const
   /* Most recent round first, like the website: R6 at the top. */
-  const rounds = RACES_2027.slice(0, n).map((r, i) => ({ race: r, sa: ra[i]!, sb: rb[i]! })).reverse()
-  const leagueEmpty = names.length === 0
+  const rounds = [...scored].reverse()
+  const leagueEmpty = leagueState === 'ready' && members.length === 0
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Head-to-head</h1>
-      {leagueEmpty ? (
+      {leagueState === 'loading' ? (
+        <section className="carbon-panel p-4 text-center" role="status">
+          <p className="empty-state-copy">Loading your league…</p>
+        </section>
+      ) : leagueState === 'error' ? (
+        <section className="carbon-panel p-4 text-center" role="alert">
+          <p className="empty-state-title">League unavailable</p>
+          <p className="empty-state-copy">
+            The league could not be loaded. Check your connection and reopen this tab.
+          </p>
+        </section>
+      ) : leagueEmpty ? (
         <div className="space-y-3">
           <section className="carbon-panel empty-state p-5 text-center">
             <p className="empty-state-title">Your first duel starts here</p>
@@ -86,9 +120,9 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
       ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <PlayerPicker label="Player A" value={a} options={names.filter((x) => x !== b)} displayName={shownName} avatarKey={(raw) => (raw === displayName ? userKey : raw)} onChange={pickA} variant="hero" />
+            <PlayerPicker label="Player A" value={a} options={memberIds.filter((x) => x !== b)} displayName={nameOf} avatarKey={(id) => (id === userKey ? userKey : id)} onChange={pickA} variant="hero" />
             <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
-            <PlayerPicker label="Player B" value={b} options={names.filter((x) => x !== a)} displayName={shownName} avatarKey={(raw) => (raw === displayName ? userKey : raw)} onChange={pickB} variant="hero" />
+            <PlayerPicker label="Player B" value={b} options={memberIds.filter((x) => x !== a)} displayName={nameOf} avatarKey={(id) => (id === userKey ? userKey : id)} onChange={pickB} variant="hero" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             {([statsA, statsB] as const).map((stats, side) => (

@@ -89,3 +89,69 @@ end-to-end on the phone.
   race's lock deadline — the UI countdown is cosmetic; the DB is the lock.
 - `scores` / `results` are writable only by the service role (sync job /
   steward), never by players. Clients never write their own points.
+
+## Backend completion (2026-12-21, APPLIED live + SQL tests passed)
+
+Migration `supabase/migrations/20261221_backend_completion.sql` builds on
+the schema + hardening above (existing table names kept:
+`predictions` / `sprint_predictions` / `results` / `scores`):
+
+- `league_members` — ONE public league (user decision 2026-12-21:
+  registering = joined, no league creation or invites). Every new
+  profile auto-joins the roster as `member` (`admin` is service-role
+  only). Members read the roster; profiles are own-write only.
+- Per-session locks on `races_2027`: `pole_lock_at`, `race_lock_at`,
+  `sprint_pole_lock_at`, `sprint_lock_at` (UTC, nullable until the
+  official 2027 session times are published — never invented; the
+  legacy `lock_at` is the fallback, then the client interim rule).
+  Field-aware triggers reject late pole / race / sprint edits and
+  deletes even with a spoofed client clock.
+- `results.finalized` — results and scores are readable only once a
+  round is finalized; writable only by the service role.
+- `compute_round_scores(round)` — the server scorer (service-role
+  execute only), mirroring `src/lib/scoring.ts` + `docs/SCORING.md`
+  exactly, including the −15 incomplete-Top-10 penalty, the
+  non-stacking perfect bonus (+10 → +15), and sprint max 9.
+  Steward-overridden rows are never overwritten.
+- `leaderboard_2027` — ranked `LeaguePlayer` shape (`user_id`, rank,
+  name, points, exact_top10, poles, rounds_played, 24-slot rounds
+  array), `security_invoker`, authenticated read.
+
+Steward flow per round: enter `results` → run
+`select public.compute_round_scores(<round>);` → set
+`finalized = true, finalized_at = now()` for that round.
+
+Apply order: schema → seed → 20261204 hardening → 20261221
+completion, then run `supabase/tests/backend_completion.test.sql`
+(transactional, rolls back). Applied to the live `downforce-2027`
+project on 2026-12-21 with the owner's go-ahead via the Management
+API; the SQL tests passed there (ALL PASSED, rolled back, no test
+residue) and live counts verified: 22 drivers (all mapped), 24
+races, 10 sprints, existing profile auto-joined the league.
+
+### Results auto-sync (2026 pipeline ported, cleaned up)
+
+- Edge Function `supabase/functions/sync-results/index.ts`:
+  Jolpica/Ergast official results + sprint first; OpenF1 provisional
+  fallback on race day .. +4 days (provisional scores computed but
+  hidden until the official result finalizes the round). Recent
+  finalized rounds (21 days) are re-fetched for post-race
+  corrections — not just the last round. Every Supabase write error
+  is checked; `sync_state` records ok/partial/error honestly.
+  F1 Live Timing / ESPN live feeds are phase 2 (fragile; Jolpica +
+  OpenF1 cover final scoring). Known kept flaw: pole = grid P1, not
+  qualifying winner after grid penalties.
+- Triggers: app-open invoke (server-throttled 5 min via
+  `claim_sync`), pg_cron + pg_net every 10 min
+  (`supabase/schedule-sync.sql`, owner-run; free tier), steward
+  force with `x-sync-secret`.
+- Driver mapping: `drivers_2027.jolpica_id` verified against the
+  Jolpica feed 2026-12-21; OpenF1 keys by car number.
+- Deployed live 2026-12-21 via the Management API: function
+  `sync-results` ACTIVE (verify_jwt off; force needs the
+  `x-sync-secret` header, secret stored in Edge Function secrets +
+  the cron job), pg_cron job `downforce-sync-results` every
+  10 minutes active. First invoke exposed missing service_role
+  table grants (fixed in the migration + live); re-invoke returned
+  `{synced: [], errors: []}` with sync_state ok — correct while no
+  2027 race has run yet.

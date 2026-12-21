@@ -162,14 +162,17 @@ export function driverById(id: string): Driver2027 | undefined {
 // optional `rounds` array feeds the per-round cells in StandingsRows.
 // ---------------------------------------------------------------------------
 export interface LeaguePlayer {
+  /** Stable identity (auth user id) — display names may duplicate. */
+  userId: string
   rank: number
   name: string
   points: number
   exactTop10: number
   poles: number
   roundsPlayed: number
-  /** Per-round scores, rounds[i] is the score in RACES_2027[i]. */
-  rounds?: number[]
+  /** Per-round scores across all 24 rounds: rounds[i] is the score
+      in RACES_2027[i], null where the round is not scored yet. */
+  rounds?: (number | null)[]
 }
 
 /** The display-name resolution falls back to this name (custom →
