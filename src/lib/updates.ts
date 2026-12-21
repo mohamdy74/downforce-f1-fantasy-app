@@ -51,7 +51,7 @@ const REPO = 'mohamdy74/downforce-f1-fantasy-app'
 const RELEASES_LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`
 const LAST_CHECK_KEY = 'downforce-update-last-check'
 const LAST_STATUS_KEY = 'downforce-update-last-status'
-const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+const CHECK_INTERVAL_MS = 15 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 
 export type UpdateStatus = 'up-to-date' | 'check-failed' | 'update-available'
@@ -74,10 +74,13 @@ interface ReleaseAsset {
   name?: string
   url?: string
   browser_download_url?: string
+  /** GitHub Releases API digest field, e.g. "sha256:<64-hex>" (CORS-safe, zero redirect). */
+  digest?: string | null
 }
 
 interface Release {
   tag_name?: string
+  body?: string | null
   assets?: ReleaseAsset[]
 }
 
@@ -100,6 +103,35 @@ export function parseTagBuild(tag: string): number | null {
 export function parseSha256File(text: string): string | null {
   const first = text.trim().split(/\s+/)[0] ?? ''
   return /^[0-9a-fA-F]{64}$/.test(first) ? first.toLowerCase() : null
+}
+
+/** Extract SHA-256 hex from GitHub asset.digest ("sha256:<64-hex>"). */
+export function parseDigestSha256(digest?: string | null): string | null {
+  if (!digest) return null
+  const m = /^sha256:([0-9a-fA-F]{64})$/i.exec(digest.trim())
+  return m ? m[1].toLowerCase() : null
+}
+
+/** Extract SHA-256 hex from release notes ("SHA256: <64-hex>"). */
+export function parseBodySha256(body?: string | null): string | null {
+  if (!body) return null
+  const m = /SHA-?256\s*[:=]\s*([0-9a-fA-F]{64})/i.exec(body)
+  return m ? m[1].toLowerCase() : null
+}
+
+async function resolveExpectedSha256(release: Release, apk: ReleaseAsset): Promise<string | null> {
+  // 1) GitHub Releases API JSON digest (CORS-safe, zero extra request)
+  const fromDigest = parseDigestSha256(apk.digest)
+  if (fromDigest) return fromDigest
+  // 2) Release notes SHA256 line (CORS-safe, zero extra request)
+  const fromBody = parseBodySha256(release.body)
+  if (fromBody) return fromBody
+  // 3) Legacy fallback: .sha256 asset (may be blocked by CORS in WebView)
+  if (!apk.name) return null
+  const hashAsset = findHashAsset(release, apk.name)
+  if (!hashAsset?.url) return null
+  const hashText = await fetchApiAssetText(hashAsset.url)
+  return hashText === null ? null : parseSha256File(hashText)
 }
 
 /** SHA-256 of `data` as lowercase hex; null when WebCrypto is unavailable. */
@@ -216,11 +248,9 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
     const apk = findApkAsset(release)
     if (!apk?.browser_download_url || !apk.name) return stampResult(checkFailed)
 
-    // SEC-01: no published hash → refuse to offer the update.
-    const hashAsset = findHashAsset(release, apk.name)
-    if (!hashAsset?.browser_download_url) return stampResult(checkFailed)
-    const hashText = hashAsset.url ? await fetchApiAssetText(hashAsset.url) : null
-    const expected = hashText === null ? null : parseSha256File(hashText)
+    // SEC-01: resolve SHA-256 from CORS-safe GitHub API JSON first
+    // (apk.digest -> release body -> .sha256 asset fallback).
+    const expected = await resolveExpectedSha256(release, apk)
     if (!expected) return stampResult(checkFailed)
 
     // NOTE: APK bytes cannot be fetched in the WebView (release-assets
@@ -249,11 +279,8 @@ async function expectedHashForApkUrl(apkUrl: string): Promise<string | null> {
   const release = await fetchLatestRelease()
   if (!release) return null
   const apk = release.assets?.find((a) => a.browser_download_url === apkUrl && a.name)
-  if (!apk?.name) return null
-  const hashAsset = findHashAsset(release, apk.name)
-  if (!hashAsset?.browser_download_url) return null
-  const hashText = hashAsset.url ? await fetchApiAssetText(hashAsset.url) : null
-  return hashText === null ? null : parseSha256File(hashText)
+  if (!apk) return null
+  return resolveExpectedSha256(release, apk)
 }
 
 /**
@@ -267,6 +294,19 @@ export async function downloadUpdate(url: string, expectedSha256?: string): Prom
   const expected = expectedSha256 ?? (await expectedHashForApkUrl(url))
   if (!expected) {
     throw new Error('Update has no published SHA-256 hash — refusing to download.')
+  }
+  // Trigger direct APK download via system handler (downloads straight to
+  // Downloads without loading GitHub's release webpage).
+  if (typeof document !== 'undefined') {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = ''
+    a.rel = 'noopener'
+    a.style.display = 'none'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    return
   }
   await Browser.open({ url })
 }

@@ -345,7 +345,7 @@ export default function App() {
     downloadingRef.current = true
     setDownloadingUpdate(true)
     try {
-      await downloadUpdate(updateInfo.url)
+      await downloadUpdate(updateInfo.url, updateInfo.sha256)
     } catch {
       // Opening the browser failed — the banner stays; the user can retry.
     } finally {
