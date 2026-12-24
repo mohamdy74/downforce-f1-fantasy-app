@@ -23,6 +23,8 @@ import { isNativePlatform } from '../lib/updates'
 import { Notice } from '../components/ui'
 import { AlertBox } from '../components/AlertBox'
 import { ScreenTitle } from '../components/ScreenTitle'
+import { RACES_2027 } from '../data/season2027'
+import { getGlobalRemindersChoice, setGlobalRemindersEnabled } from '../lib/notifications'
 import { IconChevronLeft, IconGoogleG } from '../components/icons'
 
 export function ProfileTab({ session, sessionLoading, displayName, identityKey, customName, onSaveDisplayName, signingIn, authError, onSignIn, onSignOut, onCancelSignIn, updateInfo, lastUpdateStatus, checkingUpdate, manualUpdateCheckDone, downloadingUpdate, onCheckForUpdates, onDownloadUpdate, onBack }: {
@@ -55,6 +57,9 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
      starts from the current name; empty (after trimming) is rejected
      inline and the old name stays. */
   const [editingName, setEditingName] = useState(false)
+  const [remindersOn, setRemindersOn] = useState(() => getGlobalRemindersChoice() === 'on')
+  const [togglingReminders, setTogglingReminders] = useState(false)
+  const [remindersNote, setRemindersNote] = useState<string | null>(null)
   const [nameDraft, setNameDraft] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
   const [savingName, setSavingName] = useState(false)
@@ -113,7 +118,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
             this device; lock reminders run on this device too. */}
-        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Race reminders are set per round on the Weekend tab.</p>
+        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Manage automatic race reminders below.</p>
         <div className="my-4 border-t border-line" aria-hidden="true" />
         {!supabaseConfigured ? (
           <>
@@ -218,13 +223,61 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           ))}
         </dl>
       </section>
+      <section className="carbon-panel p-3.5" aria-labelledby="reminders-heading">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="reminders-heading" className="text-base">Race reminders</h2>
+            <p className="mt-0.5 text-xs2 text-muted">
+              Auto-syncs upcoming 3 rounds · cancels once picks are saved.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={remindersOn}
+            aria-label="Toggle automatic race reminders"
+            disabled={togglingReminders}
+            onClick={() => {
+              void (async () => {
+                setTogglingReminders(true)
+                setRemindersNote(null)
+                const next = !remindersOn
+                try {
+                  const ok = await setGlobalRemindersEnabled(next, RACES_2027)
+                  setRemindersOn(next)
+                  if (next && !ok && isNativePlatform()) {
+                    setRemindersNote('Notification permission was not granted on this device.')
+                  } else {
+                    setRemindersNote(next ? 'Auto reminders enabled for upcoming rounds.' : 'All pending reminders cancelled.')
+                  }
+                } finally {
+                  setTogglingReminders(false)
+                }
+              })()
+            }}
+            className={`press relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors ${
+              remindersOn ? 'border-success/60 bg-success' : 'border-line bg-surface-raised'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${
+                remindersOn ? 'translate-x-7' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+        {remindersNote && (
+          <p className="mt-2 text-xs text-muted" role="status">{remindersNote}</p>
+        )}
+      </section>
       <section className="carbon-panel p-3.5" aria-labelledby="updates-heading">
         <h2 id="updates-heading" className="text-base">App updates</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {/* P3-23: the manual check exists only in the installed app —
             the web build has no updater (checkForUpdate returns
             "check-failed" there), so the button stays hidden on web. */}
-        <p className="text-sm leading-relaxed text-muted">{isNativePlatform() ? 'The app checks for new builds once a day. You can also check right now — nothing downloads without your tap.' : 'The app checks for new builds once a day on your phone.'}</p>
+        <p className="text-sm leading-relaxed text-muted">{isNativePlatform() ? 'The app checks for new builds automatically on launch. You can also check right now — nothing downloads without your tap.' : 'The app checks for new builds automatically on launch on your phone.'}</p>
         {updateInfo?.available ? (
           <>
             <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>

@@ -9,13 +9,12 @@
 // a green COMPLETED pill. Turn data: src/data/tracks2027.ts (verified
 // against Wikipedia / formula1.com).
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { RACES_2027, type Race2027 } from '../data/season2027'
 import { trackData } from '../data/tracks2027'
 import { SECTOR_COLORS, SECTOR_COLORS_LIGHT, SPEED_COLORS, SPEED_COLORS_LIGHT } from '../data/trackOutlines'
-import { store } from '../lib/store'
 import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
-import { reminderStatus, toggleReminder } from '../lib/notifications'
+import { getGlobalRemindersChoice } from '../lib/notifications'
 import { isRacePast, fmtDate, useVisibleNow } from '../lib/utils'
 import { cairoTimeLabel } from '../lib/lock'
 import { FilterChips } from '../components/FilterChips'
@@ -43,7 +42,7 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
   onResults: () => void
 }) {
   const [filter, setFilter] = useState<WeekendFilter>('upcoming')
-  const [reminders, setReminders] = useState<string[]>(() => store.reminders())
+  const globalRemindersOn = getGlobalRemindersChoice() === 'on'
   /* P3-27: the "tap a race / tap the bell" hint repeats what the
      detail bell already labels — it shows once and dismisses for
      good (localStorage), instead of sitting under the filter forever. */
@@ -76,17 +75,6 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
   const handleOpenRace = useCallback((race: Race2027) => {
     onOpenRace(race)
   }, [onOpenRace])
-  const togglingReminderRef = useRef(false)
-  const handleToggleReminder = useCallback(async () => {
-    if (!weekendRace || togglingReminderRef.current) return
-    togglingReminderRef.current = true
-    try {
-      await toggleReminder(weekendRace)
-      setReminders(store.reminders())
-    } finally {
-      togglingReminderRef.current = false
-    }
-  }, [weekendRace])
 
   if (weekendRace) {
     return (
@@ -94,8 +82,7 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
         race={weekendRace}
         isNext={weekendRace.round === nextRound}
         isCompleted={isRacePast(weekendRace, now)}
-        reminderOn={reminders.includes(String(weekendRace.round))}
-        onToggleReminder={() => { void handleToggleReminder() }}
+        reminderOn={globalRemindersOn}
         onBack={onCloseRace}
         onOpenRace={onOpenRace}
         onPredict={goPredict}
@@ -146,12 +133,11 @@ export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace,
 }
 
 /* Race detail: RoundChips bar (website) + track + turns + sessions. */
-function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder, onBack, onOpenRace, onPredict, onResults }: {
+function WeekendDetail({ race, isNext, isCompleted, reminderOn, onBack, onOpenRace, onPredict, onResults }: {
   race: Race2027
   isNext: boolean
   isCompleted: boolean
   reminderOn: boolean
-  onToggleReminder: () => void
   onBack: () => void
   onOpenRace: (r: Race2027) => void
   onPredict: () => void
@@ -338,26 +324,12 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         </div>
       </section>
 
-      {/* M-05: a real reminder — scheduled 1h before the official
-          race start when permission is granted. */}
-      <button
-        type="button"
-        onClick={onToggleReminder}
-        aria-pressed={reminderOn}
-        className="press tap-target btn-quiet flex w-full items-center justify-center gap-2 px-4"
-      >
-        <span className={reminderOn ? 'df-bell-ring inline-flex' : 'inline-flex'} key={reminderOn ? 'on' : 'off'}>
+      <div role="status" className="flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface-raised px-3 py-2.5 text-xs font-semibold text-muted">
+        <span className={reminderOn ? 'inline-flex text-success' : 'inline-flex text-muted'}>
           <IconBell filled={reminderOn} />
         </span>
-        <span>
-          {!reminderOn
-            ? 'Set reminder'
-            : reminderStatus(race) === 'scheduled'
-              ? 'Reminder set ✓'
-              : 'Reminder saved ✓'}
-        </span>
-      </button>
-      <p className="text-center text-2xs text-muted">On this device only · notified 1 hour before the race starts.</p>
+        <span>{reminderOn ? 'Auto reminders ON · manage in Profile' : 'Reminders off · enable in Profile'}</span>
+      </div>
       {isNext && (
         <button type="button" onClick={onPredict} className="press tap-target btn-primary w-full px-4">
           Predict this GP

@@ -34,6 +34,8 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { BottomNav, type NavTab } from './components/BottomNav'
 import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { RemindersPrompt } from './components/RemindersPrompt'
+import { getGlobalRemindersChoice, setGlobalRemindersChoice, setGlobalRemindersEnabled, syncUpcomingReminders } from './lib/notifications'
 import type { PredictTarget } from './screens/PredictScreen'
 import { HomeScreen } from './screens/HomeScreen'
 
@@ -314,6 +316,8 @@ export default function App() {
   /* Track dismissal per build number so a newer release always
      re-appears even if an earlier build was dismissed. */
   const [dismissedBuild, setDismissedBuild] = useState<number | null>(null)
+  const [remindersPromptOpen, setRemindersPromptOpen] = useState(() => getGlobalRemindersChoice() === 'unset')
+  const [enablingReminders, setEnablingReminders] = useState(false)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [manualUpdateCheckDone, setManualUpdateCheckDone] = useState(false)
   /* PROD-09: the outcome of the last manual check, so Profile can
@@ -342,6 +346,8 @@ export default function App() {
     // Force a live check on app launch so a newly published release always
     // shows the UpdatePrompt popup right away on the first screen.
     runCheck(true)
+    // Silently keep upcoming 3 rounds scheduled when global reminders are ON.
+    if (getGlobalRemindersChoice() === 'on') void syncUpcomingReminders(RACES_2027, 3)
     const onVisibility = () => {
       if (document.visibilityState === 'visible') runCheck(false)
     }
@@ -506,6 +512,12 @@ export default function App() {
       <div aria-live="polite" role="status" className="sr-only">{navAnnouncement}</div>
       <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={goProfile} onRules={openRules} onAdmin={openAdmin} />
 
+      <RemindersPrompt
+        open={remindersPromptOpen && !updateInfo?.available}
+        busy={enablingReminders}
+        onEnable={() => { void (async () => { setEnablingReminders(true); try { await setGlobalRemindersEnabled(true, RACES_2027) } finally { setEnablingReminders(false); setRemindersPromptOpen(false) } })() }}
+        onDismiss={() => { setGlobalRemindersChoice('off'); setRemindersPromptOpen(false) }}
+      />
       {updateInfo?.available && (
         <UpdatePrompt
           updateInfo={updateInfo}

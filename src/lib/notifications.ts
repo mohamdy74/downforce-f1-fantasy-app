@@ -266,3 +266,53 @@ export async function reconcileReminders(races: Race2027[]): Promise<void> {
   }
   if (changed) saveScheduled(scheduled)
 }
+
+// Global reminders switch + Smart Rolling Window (upcoming N rounds).
+// Avoids toggling 24 individual bells / flooding AlarmManager.
+const GLOBAL_REMINDERS_KEY = 'downforce:reminders-global'
+
+export type GlobalRemindersChoice = 'on' | 'off' | 'unset'
+
+export function getGlobalRemindersChoice(): GlobalRemindersChoice {
+  try {
+    const v = localStorage.getItem(GLOBAL_REMINDERS_KEY)
+    if (v === 'on' || v === 'off') return v
+  } catch { /* ignore storage errors */ }
+  return 'unset'
+}
+
+export function setGlobalRemindersChoice(choice: 'on' | 'off'): void {
+  try { localStorage.setItem(GLOBAL_REMINDERS_KEY, choice) } catch { /* ignore */ }
+}
+
+/** Schedule reminders for the next `windowSize` upcoming rounds (official session times). */
+export async function syncUpcomingReminders(races: Race2027[], windowSize = 3): Promise<number> {
+  if (getGlobalRemindersChoice() !== 'on') return 0
+  if (!Capacitor.isNativePlatform()) return 0
+  const now = Date.now()
+  const upcoming = races
+    .map((r) => ({ r, ms: r.sessions ? sessionStartMs(r, 'race') : null }))
+    .filter((x): x is { r: Race2027; ms: number } => x.ms !== null && x.ms > now)
+    .sort((a, b) => a.ms - b.ms)
+    .slice(0, windowSize)
+  let scheduledCount = 0
+  const ids: string[] = []
+  for (const { r } of upcoming) {
+    if (await scheduleFor(r)) { scheduledCount += 1; ids.push(String(r.round)) }
+  }
+  saveScheduled(ids)
+  return scheduledCount
+}
+
+/** Turn global reminders ON (permission + sync window) or OFF (cancel all). */
+export async function setGlobalRemindersEnabled(enabled: boolean, races: Race2027[]): Promise<boolean> {
+  setGlobalRemindersChoice(enabled ? 'on' : 'off')
+  if (!enabled) {
+    for (const r of races) await cancelAllForRound(r.round)
+    saveScheduled([])
+    return false
+  }
+  const permitted = await ensurePermission()
+  if (permitted) await syncUpcomingReminders(races, 3)
+  return permitted
+}
