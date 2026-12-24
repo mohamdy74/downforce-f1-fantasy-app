@@ -42,6 +42,8 @@ import { memo, useEffect, useSyncExternalStore } from 'react'
 
 // ARCH-05: outline data lives in src/data/trackOutlines.ts now.
 import { OUTLINES, FALLBACK, SECTOR_ENDS, START_FRAC, SECTOR_COLORS, SECTOR_COLORS_LIGHT, SPEED_COLORS, SPEED_COLORS_LIGHT, REVERSED_TRACE, DETAIL_STROKE } from '../data/trackOutlines'
+import { trackData } from '../data/tracks2027'
+import { computeSpeedSegments, computeTurnBadges, type TurnBadge } from '../lib/trackGeometry'
 export { DETAIL_STROKE } from '../data/trackOutlines'
 
 
@@ -412,7 +414,9 @@ type TrackLayout = {
   /** Perpendicular timing-beam tick marks at S1|S2, S2|S3, and S/F. */
   sectorTicks: TickMark[]
   /** Real GPS corner-speed classification segments (0=Fast, 1=Med, 2=Slow). */
+  speedViewBox: string
   speedSegs: SpeedSegment[]
+  turnBadges: TurnBadge[]
   start: Pt | null
   startTan: Pt | null
   dotR: number
@@ -536,30 +540,10 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
       })
     }
   }
-  // Real GPS turning-angle classification for Corners / Speed mode.
-  const speedSegs: SpeedSegment[] = []
-  if (pts && pts.length >= 3) {
-    const n = pts.length
-    const angles: number[] = []
-    for (let i = 0; i < n; i++) {
-      const prev = pts[(i - 1 + n) % n]!
-      const cur = pts[i]!
-      const next = pts[(i + 1) % n]!
-      const ax = cur.x - prev.x, ay = cur.y - prev.y
-      const bx = next.x - cur.x, by = next.y - cur.y
-      const la = Math.hypot(ax, ay) || 1
-      const lb = Math.hypot(bx, by) || 1
-      const cos = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)))
-      angles.push((Math.acos(cos) * 180) / Math.PI)
-    }
-    for (let i = 0; i < n; i++) {
-      const a = pts[i]!
-      const b = pts[(i + 1) % n]!
-      const peak = Math.max(angles[i]!, angles[(i + 1) % n]!)
-      const bucket: 0 | 1 | 2 = peak > 28 ? 2 : peak > 12 ? 1 : 0
-      speedSegs.push({ d: polyD([a, b], false), bucket })
-    }
-  }
+  // Physical curvature (meters) for Corners / Speed mode.
+  const tInfo = trackData(circuit)
+  const lengthKm = tInfo?.lengthKm ?? 5.0
+  const speedSegs: SpeedSegment[] = pts ? computeSpeedSegments(pts, lengthKm, polyD) : []
   // The START dot scales with the line so it stays visible on the
   // thinnest tracks.
   const dotR = Math.min(1.9, Math.max(1.35, strokeWidth * 0.72))
@@ -567,8 +551,11 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
   // Tight viewBox around the traced points, expanded to contain the
   // START label and sector labels when shown.
   let viewBox = '0 0 100 100'
+  let speedViewBox = '0 0 100 100'
   let label: { x: number; y: number } | null = null
+  let startLabelRect: Rect | null = null
   const sectorLabels: { x: number; y: number; text: string; rect: Rect }[] = []
+  let turnBadges: TurnBadge[] = []
   if (pts) {
     const drawn = pts
     // Rects already occupied by labels (START dot first, then sector labels).
@@ -623,6 +610,7 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
       // keeps the text off the circle).
       const spot = placeStartLabel(start, drawn, placed.slice(1), { minX, maxX, minY, maxY }, dotR)
       label = { x: spot.x, y: spot.y }
+      startLabelRect = spot.rect
       const [lx0, ly0, lx1, ly1] = spot.rect
       if (lx0 < minX) minX = lx0
       if (lx1 > maxX) maxX = lx1
@@ -632,8 +620,26 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
     }
     const pad = 4
     viewBox = `${r1(minX - pad)} ${r1(minY - pad)} ${r1(maxX - minX + pad * 2)} ${r1(maxY - minY + pad * 2)}`
+
+    // Ordered turn numbers (Corners tab only) with zero-overlap placement
+    speedViewBox = viewBox
+    if (showSectors && tInfo && startFrac !== undefined) {
+      const obs: Rect[] = []
+      if (start) obs.push([start.x - dotR - 1.2, start.y - dotR - 1.2, start.x + dotR + 1.2, start.y + dotR + 1.2])
+      if (startLabelRect) obs.push(startLabelRect)
+      turnBadges = computeTurnBadges(pts, tInfo.turns, lengthKm, startFrac, strokeWidth, obs)
+      let sMinX = minX, sMaxX = maxX, sMinY = minY, sMaxY = maxY
+      for (const b of turnBadges) {
+        if (b.rect[0] < sMinX) sMinX = b.rect[0]
+        if (b.rect[2] > sMaxX) sMaxX = b.rect[2]
+        if (b.rect[1] < sMinY) sMinY = b.rect[1]
+        if (b.rect[3] > sMaxY) sMaxY = b.rect[3]
+      }
+      const sPad = 3.5
+      speedViewBox = `${r1(sMinX - sPad)} ${r1(sMinY - sPad)} ${r1(sMaxX - sMinX + sPad * 2)} ${r1(sMaxY - sMinY + sPad * 2)}`
+    }
   }
-  return { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, startTan, dotR, label, sectorLabels }
+  return { viewBox, speedViewBox, rawD, sectorDs, sectorTicks, speedSegs, turnBadges, start, startTan, dotR, label, sectorLabels }
 }
 
 type TrackOutlineProps = {
@@ -666,12 +672,13 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
   const isLight = useIsLightTheme()
   // Start the idle warm-up of the 24 detail layouts on first mount.
   useEffect(() => { warmDetailLayouts() }, [])
-  const { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, startTan, dotR, label, sectorLabels } = getTrackLayout(circuit, showStart, showSectors, strokeWidth)
+  const { viewBox, speedViewBox, rawD, sectorDs, sectorTicks, speedSegs, turnBadges, start, startTan, dotR, label, sectorLabels } = getTrackLayout(circuit, showStart, showSectors, strokeWidth)
+  const activeViewBox = !monochrome && colorMode === 'speed' && showSectors ? speedViewBox : viewBox
   const sectorColors = isLight ? SECTOR_COLORS_LIGHT : SECTOR_COLORS
   const speedColors = isLight ? SPEED_COLORS_LIGHT : SPEED_COLORS
   return (
     <svg
-      viewBox={viewBox}
+      viewBox={activeViewBox}
       className={animate ? `${className} df-track-draw` : className}
       fill="none"
       stroke="var(--color-ink)"
@@ -867,6 +874,46 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
               stroke="none"
             >
               {s.text}
+            </text>
+          </g>
+        )
+      })}
+      {!monochrome && colorMode === 'speed' && showSectors && turnBadges.map((b) => {
+        const dist = Math.hypot(b.x - b.ax, b.y - b.ay)
+        const fs = b.r >= 2.2 ? (b.num >= 10 ? 2.2 : 2.55) : (b.num >= 10 ? 1.9 : 2.2)
+        return (
+          <g key={b.num} data-turn={b.num}>
+            {dist > b.r + 1.4 && (
+              <line
+                x1={b.ax}
+                y1={b.ay}
+                x2={b.x}
+                y2={b.y}
+                stroke="var(--color-muted)"
+                strokeOpacity={0.45}
+                strokeWidth={0.28}
+              />
+            )}
+            <circle
+              cx={b.x}
+              cy={b.y}
+              r={b.r}
+              fill="var(--color-carbon)"
+              stroke="var(--color-line)"
+              strokeWidth={0.35}
+            />
+            <text
+              x={b.x}
+              y={b.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontFamily="var(--font-numbers)"
+              fontSize={fs}
+              fontWeight="700"
+              fill="var(--color-ink)"
+              stroke="none"
+            >
+              {b.num}
             </text>
           </g>
         )
