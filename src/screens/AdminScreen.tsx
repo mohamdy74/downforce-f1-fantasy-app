@@ -404,7 +404,7 @@ export function AdminScreen({
       {/* 2. Score & Penalty Override */}
       <AccordionCard
         title="Score & Penalty Override"
-        desc="Adjust round points or waive a -25 missed-submission penalty"
+        desc="Adjust round points or waive a -15 missed-submission penalty"
         open={openId === 'score'}
         onToggle={() => setOpenId(openId === 'score' ? null : 'score')}
       >
@@ -418,7 +418,7 @@ export function AdminScreen({
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-ink">
           <input type="checkbox" checked={waivePenalty} onChange={(e) => setWaivePenalty(e.target.checked)} className="h-4 w-4 accent-f1red" />
-          Waive negative (-25) missed-submission penalty
+          Waive negative (-15) missed-submission penalty
         </label>
         <button type="button" disabled={busy} onClick={() => { void handleOverrideScore() }} className="press tap-target btn-primary w-full px-4">
           Save Score Override
