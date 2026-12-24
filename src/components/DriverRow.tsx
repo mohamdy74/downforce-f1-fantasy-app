@@ -263,7 +263,7 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
 /** Compact divider-separated "Add drivers" list (not big separate buttons).
     Team filter (Top 10 / Top 8 add lists only): a horizontal chip row —
     "All" first, then one chip per team with its colour dot — above the
-    list, FilterChips pattern/style (48 dp chips, horizontal scroll).
+    list, FilterChips pattern/style (44px min-height chips, horizontal scroll).
     Selected = red fill (the filter-chip active language — nav and tabs
     use their own, see index.css). Filtering only: pick/reorder/save/
     localStorage untouched. The single-pick lists and the bonus-picker
@@ -305,7 +305,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
           type="button"
           onClick={() => setTeamFilter(null)}
           aria-pressed={teamFilter === null}
-          className={`press flex min-h-9 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
+          className={`press flex min-h-11 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
         >
           All
         </button>
@@ -318,7 +318,7 @@ export function AddDriversList({ remaining, full, onAdd }: {
               onClick={() => setTeamFilter(t)}
               aria-pressed={active}
               style={active ? { borderColor: TEAM_RAIL_COLORS[t], boxShadow: `0 0 0 1px ${TEAM_RAIL_COLORS[t]}, 0 0 16px ${TEAM_RAIL_COLORS[t]}66` } : undefined}
-              className={`press flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider transition-shadow ${active ? 'bg-surface-raised text-ink' : 'border-line bg-surface-raised text-muted'}`}
+              className={`press flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider transition-shadow ${active ? 'bg-surface-raised text-ink' : 'border-line bg-surface-raised text-muted'}`}
             >
               {/* Dec 7 P2-4: the dot uses the RAIL colour, not the raw team
                   colour — on the active red fill the raw dot failed 3:1

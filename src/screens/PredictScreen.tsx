@@ -429,7 +429,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: smoothScrollBehavior() })}
           aria-label={`Back to top — Round ${race.round}, ${race.gp}, ${activeTab === 'race' ? 'Grand Prix' : 'Sprint'}`}
-          className="press fixed left-1/2 top-[calc(62px+env(safe-area-inset-top,0px))] z-20 flex min-h-9 w-full max-w-xl -translate-x-1/2 items-center justify-center gap-2 border-b border-line bg-carbon/95 px-4 text-sm font-bold text-ink backdrop-blur-sm"
+          className="press fixed left-1/2 top-[calc(62px+env(safe-area-inset-top,0px))] z-20 flex min-h-11 w-full max-w-xl -translate-x-1/2 items-center justify-center gap-2 border-b border-line bg-carbon/95 px-4 text-sm font-bold text-ink backdrop-blur-sm"
         >
           <span className="text-f1red-text">R{race.round}</span>
           <span className="truncate">{race.gp}</span>
@@ -508,13 +508,13 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
             key={c.label}
             type="button"
             onClick={() => goChecklistSection(c.mode)}
-            className={`press inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 font-numbers text-2xs font-bold uppercase tracking-wider ${c.done ? 'border-success/40 bg-success/15 text-success' : 'border-line bg-surface-raised text-muted'}`}
+            className={`press inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 font-numbers text-2xs font-bold uppercase tracking-wider ${c.done ? 'border-success/40 bg-success/15 text-success' : 'border-line bg-surface-raised text-muted'}`}
           >
             {c.done && <span className="scale-75" aria-hidden="true"><IconCheck /></span>}
             {c.label}
           </button>
         ))}
-        <button type="button" onClick={onRules} className="press ml-auto shrink-0 whitespace-nowrap pl-1 font-numbers text-2xs font-bold uppercase tracking-wider text-f1red-text">
+        <button type="button" onClick={onRules} className="press ml-auto inline-flex min-h-11 shrink-0 items-center whitespace-nowrap px-2 font-numbers text-2xs font-bold uppercase tracking-wider text-f1red-text">
           Rules →
         </button>
       </div>
@@ -740,28 +740,44 @@ className="scroll-mt-24 border-t border-line pt-4"
       <div aria-hidden="true" className="floating-backdrop" />
       <div className="sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] z-30 flex flex-col items-center">
         {(() => {
-          const isSavedState =
-            (activeTab === 'race' && (savedFlash === 'gp' || savedFlash === 'gp-pole')) ||
-            (activeTab === 'sprint' && (savedFlash === 'sprint' || savedFlash === 'sprint-pole'))
+          const isFullSaved =
+            (activeTab === 'race' && savedFlash === 'gp') ||
+            (activeTab === 'sprint' && savedFlash === 'sprint')
+          const isPoleOnlyFlash =
+            (activeTab === 'race' && savedFlash === 'gp-pole') ||
+            (activeTab === 'sprint' && savedFlash === 'sprint-pole')
           const countLabel = activeTab === 'race' ? `${top10.length}/10` : `${top8.length}/8`
+          const subLabel = isPoleOnlyFlash
+            ? `Pole saved · ${countLabel}`
+            : countLabel
           return (
             <button
               type="button"
               onClick={activeTab === 'race' ? saveGp : saveSprint}
               disabled={tabLocked || (activeTab === 'race' ? !canSaveGp : !canSaveSprint)}
-              aria-label={tabLocked ? 'Picks locked' : !tabLocked && ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint)) ? 'Save draft — make a pick first' : 'Save draft on this device'}
+              aria-label={
+                tabLocked
+                  ? 'Picks locked'
+                  : ((activeTab === 'race' && !canSaveGp) || (activeTab === 'sprint' && !canSaveSprint))
+                    ? 'Save draft — make a pick first'
+                    : isFullSaved
+                      ? `Draft saved on this device (${countLabel})`
+                      : isPoleOnlyFlash
+                        ? `Pole saved. Save full draft on this device (${countLabel})`
+                        : `Save draft on this device (${countLabel})`
+              }
               className={`press tap-target flex h-[48px] min-w-[200px] flex-col items-center justify-center rounded-full px-8 leading-tight transition-colors ${
-                isSavedState && !tabLocked
-                  ? 'border border-success/50 bg-[#0d1f16] text-success shadow-none'
+                isFullSaved && !tabLocked
+                  ? 'border border-success/50 bg-saved-surface text-success shadow-none'
                   : 'btn-primary !rounded-full shadow-[0_4px_12px_rgba(227,0,3,0.22)] disabled:shadow-none'
               }`}
             >
-              <span className="text-sm font-extrabold uppercase tracking-[0.06em]" role={isSavedState ? 'status' : undefined}>
-                {tabLocked ? 'Picks locked' : isSavedState ? 'Saved \u2713' : 'Save draft'}
+              <span className="text-sm font-extrabold uppercase tracking-[0.06em]" role={isFullSaved ? 'status' : undefined}>
+                {tabLocked ? 'Picks locked' : isFullSaved ? 'Saved \u2713' : 'Save draft'}
               </span>
-              {!isSavedState && (
+              {!isFullSaved && (
                 <span className="text-2xs font-semibold normal-case tracking-normal opacity-90" role="status">
-                  {countLabel}
+                  {subLabel}
                 </span>
               )}
             </button>
