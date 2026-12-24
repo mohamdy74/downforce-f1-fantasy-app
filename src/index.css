@@ -659,9 +659,6 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
    ~8% ink wash on dark (#fafafa) and on light (#211d18). */
 .row-you { background: color-mix(in srgb, var(--color-ink) 8%, transparent); }
 
-/* Header wordmark (logo lockup, FROZEN brand): DOWN ink + FORCE red,
-   Exo 2 900 roman. */
-.wordmark { font-family: var(--font-display); font-weight: 900; font-style: normal; letter-spacing: 0; }
 /* Screen titles — ONE treatment (website page h1: Exo 2 italic 900
    uppercase; 24px is the phone-size equivalent of the site's 30px). */
 .title { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.02em; font-size: 24px; line-height: 1.2; }

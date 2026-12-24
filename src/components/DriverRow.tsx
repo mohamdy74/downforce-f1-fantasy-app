@@ -1,13 +1,12 @@
 // Driver rows and pick controls (moved out of App.tsx).
 
-import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { DRIVERS_2027, TEAMS_2027, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
+import { memo, useEffect, useId, useRef, useState } from 'react'
+import { DRIVERS_2027, TEAM_RAIL_COLORS, driverById, teamTextVar, type Driver2027 } from '../data/season2027'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { smoothScrollBehavior } from '../lib/motion'
-import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { OptionCheck } from './OptionCheck'
 import { BottomSheet } from './BottomSheet'
-import { IconChevronDown, IconChevronUp, IconPlus, IconX } from './icons'
+import { IconChevronDown } from './icons'
 
 /** Driver row with a 4px team-colour rail (website: 4px left border).
     The driver number is in the team's TEXT colour (website: driver code
@@ -37,61 +36,6 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
 })
 
 /** One row of an ordered Top 10 / Top 8 list. Flat layout (no nested
-    DriverRow — the nesting duplicated the #number column and squeezed the
-    name to ~55px): position numeral + team-colour rail + last name + one
-    team line, then three compact 36px action buttons whose hit area is
-    expanded to the full 48dp via .hit-48. The buttons sit 12px apart
-    (gap-3) so the 6px-per-side hit expansions exactly touch and never
-    overlap. M-04: min-h-14 (not fixed h-14) so the row grows instead of
-    clipping at a larger system font scale; the surname wraps instead of
-    truncating. P1 keeps the gold numeral + subtle gold tint —
-    gold is P1/winner only, and this is P1. */
-export const OrderedPickRow = memo(function OrderedPickRow({ driver, position, isLast = false, isNew = false, onMove, onRemove }: {
-  driver: Driver2027
-  position: number
-  /** True on the list's last row — its Move-down button is disabled. */
-  isLast?: boolean
-  /** True on the row that was just added — it plays the pick-row-enter
-      animation once (Dec 7 P3-2), so the add reads as motion, not a jump. */
-  isNew?: boolean
-  onMove: (dir: -1 | 1) => void
-  onRemove: () => void
-}) {
-  const isP1 = position === 1
-  const lastName = driver.name.split(' ').slice(-1)[0]!
-  return (
-    <li className={`flex min-h-12 items-center gap-2 rounded-sm px-1 py-0.5 ${isP1 ? 'bg-gold/[0.07]' : ''} ${isNew ? 'pick-row-enter' : ''}`}>
-      <span className={`num-display w-8 shrink-0 text-center text-xl font-black ${isP1 ? 'text-gold-text' : 'text-ink'}`}>{String(position).padStart(2, '0')}</span>
-      <span aria-hidden="true" className="team-rail h-9 w-1 shrink-0 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
-      <div className="min-w-0 flex-1">
-        <div className="text-sm2 font-semibold leading-tight break-words text-ink">{lastName}</div>
-        <div className="flex min-w-0 items-center gap-1">
-          <span className="truncate whitespace-nowrap text-2xs text-muted">{driver.team} · #{driver.number}</span>
-          {driver.numberNote && (
-            <span className="min-w-0 rounded-full border border-line px-1 py-px text-2xs font-semibold leading-4 break-words text-muted">{driver.numberNote}</span>
-          )}
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        {/* A11Y-08: move buttons are disabled at the list edges (with
-            visible dimming) — pressing Move-up on P1 used to do
-            nothing with no feedback. m-03: the dimming is the shared
-            `.icon-btn:disabled` rule — a per-button opacity-40 would
-            composite the whole control and fail contrast. */}
-        <button type="button" aria-label={`Move ${driver.name} up`} disabled={position === 1} onClick={() => onMove(-1)} className="press hit-48 flex h-9 w-9 items-center justify-center rounded-sm text-ink transition-colors active:bg-surface-raised disabled:text-muted/40">
-          <IconChevronUp />
-        </button>
-        <button type="button" aria-label={`Move ${driver.name} down`} disabled={isLast} onClick={() => onMove(1)} className="press hit-48 flex h-9 w-9 items-center justify-center rounded-sm text-ink transition-colors active:bg-surface-raised disabled:text-muted/40">
-          <IconChevronDown />
-        </button>
-        <button type="button" aria-label={`Remove ${driver.name}`} onClick={onRemove} className="press hit-48 flex h-9 w-9 items-center justify-center rounded-sm text-danger/85 transition-colors active:bg-surface-raised">
-          <IconX />
-        </button>
-      </div>
-    </li>
-  )
-})
-
 /** Bonus-pick driver picker (Race mode: Pole / Fastest Lap / DNF).
     The native <select> opened the OS-white sheet with no team colours,
     so this is a custom in-app bottom sheet with the same props, values
@@ -260,93 +204,3 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
   )
 }
 
-/** Compact divider-separated "Add drivers" list (not big separate buttons).
-    Team filter (Top 10 / Top 8 add lists only): a horizontal chip row —
-    "All" first, then one chip per team with its colour dot — above the
-    list, FilterChips pattern/style (44px min-height chips, horizontal scroll).
-    Selected = red fill (the filter-chip active language — nav and tabs
-    use their own, see index.css). Filtering only: pick/reorder/save/
-    localStorage untouched. The single-pick lists and the bonus-picker
-    sheet do NOT get this filter. */
-export function AddDriversList({ remaining, full, onAdd }: {
-  remaining: Driver2027[]
-  full: boolean
-  onAdd: (id: string) => void
-}) {
-  const [teamFilter, setTeamFilter] = useState<string | null>(null)
-  const { ref: chipsRef, scrolled: chipsScrolled } = useScrollFade()
-  /* Re-audit P2: search across the drivers (name or team), combined
-     with the team chips — scrolling 22 rows to find one driver was
-     the slow part of picking. */
-  const [query, setQuery] = useState('')
-  const q = query.trim().toLowerCase()
-  /* FE-09: the filtered list is memoized — a keystroke re-renders
-     this list (≤22 rows, themselves memoized) instead of re-filtering
-     and re-rendering every row from scratch. */
-  const visible = useMemo(
-    () => remaining.filter((d) => (teamFilter === null || d.team === teamFilter) && (q === '' || d.name.toLowerCase().includes(q) || d.team.toLowerCase().includes(q))),
-    [remaining, teamFilter, q],
-  )
-  return (
-    <div>
-      <div className="pt-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search drivers or teams"
-          aria-label="Search drivers"
-          autoComplete="off"
-          className="field-input placeholder:text-muted"
-        />
-      </div>
-      <div ref={chipsRef} className={`${scrollFadeClass(chipsScrolled)} flex scroll-px-1 gap-2 overflow-x-auto px-0.5 pb-2 pt-2`} role="group" aria-label="Filter drivers by team">
-        <button
-          type="button"
-          onClick={() => setTeamFilter(null)}
-          aria-pressed={teamFilter === null}
-          className={`press flex min-h-11 shrink-0 items-center rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider ${teamFilter === null ? 'border-f1red bg-f1red text-on-accent' : 'border-line bg-surface-raised text-muted'}`}
-        >
-          All
-        </button>
-        {TEAMS_2027.map((t) => {
-          const active = teamFilter === t
-          return (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTeamFilter(t)}
-              aria-pressed={active}
-              style={active ? { borderColor: TEAM_RAIL_COLORS[t], boxShadow: `0 0 0 1px ${TEAM_RAIL_COLORS[t]}, 0 0 16px ${TEAM_RAIL_COLORS[t]}66` } : undefined}
-              className={`press flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 font-numbers text-2xs font-bold uppercase tracking-wider transition-shadow ${active ? 'bg-surface-raised text-ink' : 'border-line bg-surface-raised text-muted'}`}
-            >
-              {/* Dec 7 P2-4: the dot uses the RAIL colour, not the raw team
-                  colour — on the active red fill the raw dot failed 3:1
-                  for 10 of 11 teams (Ferrari 1.02:1); the rail colour is
-                  the 3:1-safe variant. */}
-              <span className="team-dot h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TEAM_RAIL_COLORS[t] ?? 'var(--color-muted)' }} aria-hidden="true" />
-              {t}
-            </button>
-          )
-        })}
-        <span aria-hidden="true" className="w-3 shrink-0" />
-      </div>
-      <div className="divide-y divide-line">
-        {visible.map((d) => (
-          <button key={d.id} type="button" disabled={full} onClick={() => onAdd(d.id)}
-            className="press tap-target flex w-full items-center gap-2 py-1 text-left disabled:opacity-40">
-            <div className="min-w-0 flex-1"><DriverRow driver={d} /></div>
-            <span className="flex shrink-0 items-center gap-1 pr-1 text-sm font-semibold text-f1red-text"><IconPlus /> Add</span>
-          </button>
-        ))}
-        {remaining.length > 0 && visible.length === 0 && (
-          <p className="py-3 text-center text-sm text-muted">
-            {q !== '' ? `No drivers match “${query.trim()}”.` : `All ${teamFilter} drivers are already in your list.`}
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ARCH-11: DriverSelectRow (dead code, 0 imports) was deleted here. */
