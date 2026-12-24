@@ -2,7 +2,7 @@
 // the website's Weekend page layout): track-outline cards; tapping a
 // race opens the race detail with the large track outline in its
 // sector colours (S1/S2/S3, no turn numbers), the start point
-// marked, the track facts below (turns · laps TBD · length), and the
+// marked, the track facts below (turns · race laps · length), and the
 // session times below (official starts, shown in Egypt time). Completed rounds are marked
 // above like the website: the RoundChips bar (completed rounds + the
 // next race, last 6, most recent first) at the top of the detail, plus
@@ -245,7 +245,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
       <section className="carbon-panel px-3 pb-4 pt-3" aria-label="Track">
         <TrackOutline circuit={race.circuit} showStart showSectors animate strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
         {data ? (
-          <TrackFacts data={data} />
+          <TrackFacts data={data} circuit={race.circuit} sprint={race.sprint} />
         ) : (
           <p className="mt-3 text-xs2 text-muted">Track data TBD.</p>
         )}

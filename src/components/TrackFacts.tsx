@@ -1,21 +1,22 @@
-// Info row under a track outline (Wave 5 track redesign, 2026-12-05):
-// turns · race laps · length. Race laps show as TBD — the 2027
-// standard GP distance is 290 km (FIA 2027 Sporting Regs
-// Art. B2.5.2), so the familiar 305 km-era lap counts are wrong for
-// 2027 and the official per-race 2027 counts are not published yet
-// (user decision 2026-12-04 23:20). Never show a 305 km-era or
-// provisional count as confirmed here.
+// Info row under a track outline: turns · race laps · length, plus
+// race distance. Laps are computed from the official circuit length
+// under the 2027 distance rule (290 km, Monaco 260 km; sprint
+// 100 km) — official per-race counts were still blank on
+// formula1.com when checked 2026-12-24.
 
-import type { TrackData } from '../data/tracks2027'
+import { raceLaps, sprintLaps, type TrackData } from '../data/tracks2027'
 
-export function TrackFacts({ data }: { data: TrackData }) {
+export function TrackFacts({ data, circuit, sprint }: { data: TrackData; circuit: string; sprint?: boolean }) {
+  const laps = raceLaps(circuit, data)
+  const distanceKm = laps * data.lengthKm
   return (
     <>
       <p className="micro-label mt-3">
-        {data.turns} turns · Race laps TBD · {data.lengthKm.toFixed(3)} km
+        {data.turns} turns · {laps} race laps · {data.lengthKm.toFixed(3)} km
       </p>
       <p className="mt-1 text-xs2 text-muted">
-        Race laps TBD — the FIA publishes official 2027 counts under the 290 km race distance.
+        Race distance {distanceKm.toFixed(3)} km ({circuit === 'Monaco' ? '260' : '290'} km rule)
+        {sprint ? ` · Sprint ${sprintLaps(data)} laps` : ''}
       </p>
       <p className="mt-1 text-xs2 text-muted">Start/finish: {data.startStraight}</p>
     </>

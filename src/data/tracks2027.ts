@@ -7,11 +7,13 @@
 // sub-turns 5A and 20A (24 markers). Spielberg is 4.326 km — the FIA
 // re-measured it in June 2025 (4.318 km before); the FIA 2025
 // circuit map states "Circuit Centreline Length = 4.326 km".
-// Race laps are NOT stored here: the 2027 standard GP distance is
-// 290 km (FIA 2027 Sporting Regs Art. B2.5.2), so the familiar
-// 305 km-era lap counts are wrong for 2027 and the official
-// per-race 2027 counts are not published yet — the track display
-// shows laps as TBD until the FIA publishes them.
+// Race laps are computed, not stored: 2027 GP distance is the
+// fewest complete laps exceeding 290 km (Monaco 260 km; FIA 2027
+// Sporting Regs Art. B2.5.2), sprint the fewest exceeding 100 km.
+// Lengths re-verified 2026-12-24 against every official
+// formula1.com/en/racing/2027/<round> page (Jeddah corrected to
+// 6.175 km); official per-race lap counts were still blank there,
+// so counts are derived by the rule at the user's decision.
 // The start/finish marker on the outline sits at the traced path
 // origin — the source track-map SVGs draw the circuit from the
 // start/finish line.
@@ -33,7 +35,7 @@ export const TRACK_DATA: Record<string, TrackData> = {
   },
   "Jeddah": {
     turns: 27,
-    lengthKm: 6.174,
+    lengthKm: 6.175,
     startStraight: "long pit straight on the west (Red Sea / Corniche) side of the map",
   },
   "Melbourne": {
@@ -151,4 +153,15 @@ export const TRACK_DATA: Record<string, TrackData> = {
 /** Turn count + length for a circuit, or undefined when unknown. */
 export function trackData(circuit: string): TrackData | undefined {
   return TRACK_DATA[circuit]
+}
+
+/** Fewest complete laps exceeding the 2027 GP distance. */
+export function raceLaps(circuit: string, data: TrackData): number {
+  const baseKm = circuit === 'Monaco' ? 260 : 290
+  return Math.floor(baseKm / data.lengthKm) + 1
+}
+
+/** Fewest complete laps exceeding the 100 km sprint distance. */
+export function sprintLaps(data: TrackData): number {
+  return Math.floor(100 / data.lengthKm) + 1
 }
