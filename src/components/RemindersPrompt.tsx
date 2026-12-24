@@ -30,8 +30,8 @@ export function RemindersPrompt({
       label={t('profile.reminders', lang)}
       onClose={busy ? () => {} : onDismiss}
       sheetRef={sheetRef}
-      closeLabel="Close reminders prompt"
-      dismissLabel="Dismiss reminders prompt"
+      closeLabel={t('reminders.closeAria', lang)}
+      dismissLabel={t('reminders.dismissAria', lang)}
     >
       <div className="space-y-4 px-4 pb-6 pt-2">
         <div className="flex items-start gap-3 rounded-lg border border-line border-l-4 border-l-f1red bg-surface px-3.5 py-3">

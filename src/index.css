@@ -845,3 +845,15 @@ html[dir="rtl"] .df-nav-pill {
   left: auto;
   right: 0.375rem;
 }
+
+/* Arabic headings: no synthesized italic slant and no letter-spacing
+   (tracking breaks Arabic letter joining). */
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] .display,
+html[dir="rtl"] .title,
+html[dir="rtl"] .empty-state-title {
+  font-style: normal;
+  letter-spacing: normal;
+}

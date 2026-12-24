@@ -28,12 +28,13 @@ import { t, toggleLang, useLang } from '../lib/i18n'
 
 /** Light/dark toggle — sun in dark mode, moon in light mode. */
 export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+  const { lang } = useLang()
   const toLight = theme === 'dark'
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={toLight ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={toLight ? t('header.toLight', lang) : t('header.toDark', lang)}
       aria-pressed={!toLight}
       className="press hit-48 icon-btn flex h-9 w-9 shrink-0 items-center justify-center"
     >
@@ -52,6 +53,7 @@ export function UserChip({ displayName, identityKey, onClick, loading }: {
   onClick: () => void
   loading?: boolean
 }) {
+  const { lang } = useLang()
   // The restored session is still loading — hold the circle's place
   // with a quiet skeleton instead of flashing the "Sign in" pill.
   if (loading && !displayName) {
@@ -67,10 +69,10 @@ export function UserChip({ displayName, identityKey, onClick, loading }: {
       <button
         type="button"
         onClick={onClick}
-        aria-label="Sign in to your profile"
+        aria-label={t('header.signInAria', lang)}
         className="press tap-target flex shrink-0 items-center gap-2 rounded-full border border-f1red-text/60 px-2.5 text-sm font-bold text-f1red-text"
       >
-        <IconUserCircle /> Sign in
+        <IconUserCircle /> {t('header.signIn', lang)}
       </button>
     )
   }
@@ -78,7 +80,7 @@ export function UserChip({ displayName, identityKey, onClick, loading }: {
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Profile — ${displayName}`}
+      aria-label={`${t('header.profileAria', lang)} ${displayName}`}
       className="press hit-48 flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
     >
       <AvatarCircle name={displayName} identityKey={identityKey} size="md" />

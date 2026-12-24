@@ -45,25 +45,25 @@ export function UpdatePrompt({
   let statusText = t('update.ready', lang)
   if (downloading) {
     if (phase === 'verifying') {
-      statusText = 'Verifying package integrity…'
+      statusText = t('update.verifyingIntegrity', lang)
     } else if (phase === 'installing') {
-      statusText = 'Opening Android installer…'
+      statusText = t('update.openingInstaller', lang)
     } else if (progress && progress.totalBytes > 0) {
-      statusText = `Downloading ${formatMb(progress.downloadedBytes)} / ${formatMb(progress.totalBytes)} (${pct ?? 0}%)`
+      statusText = `${t('update.downloading', lang)} ${formatMb(progress.downloadedBytes)} / ${formatMb(progress.totalBytes)} (${pct ?? 0}%)`
     } else if (progress && progress.downloadedBytes > 0) {
-      statusText = `Downloading ${formatMb(progress.downloadedBytes)}…`
+      statusText = `${t('update.downloading', lang)} ${formatMb(progress.downloadedBytes)}…`
     } else {
-      statusText = 'Starting download…'
+      statusText = t('update.startingDownload', lang)
     }
   }
 
   return (
     <BottomSheet
-      label={`Update available · ${updateInfo.version ?? 'New build'}`}
+      label={`${t('update.availableLabel', lang)} · ${updateInfo.version ?? t('update.newBuild', lang)}`}
       onClose={downloading ? () => {} : onDismiss}
       sheetRef={sheetRef}
-      closeLabel="Close update notice"
-      dismissLabel="Dismiss update notice"
+      closeLabel={t('update.closeAria', lang)}
+      dismissLabel={t('update.dismissAria', lang)}
     >
       <div className="space-y-4 px-4 pb-6 pt-2">
         <div className="rounded-lg border border-line border-l-4 border-l-f1red bg-surface px-3 py-3">
@@ -83,10 +83,10 @@ export function UpdatePrompt({
               {phase === 'verifying'
                 ? 'SHA-256 check'
                 : phase === 'installing'
-                  ? 'Ready to install'
+                  ? t('update.readyInstall', lang)
                   : pct !== null
                     ? `${pct}%`
-                    : 'Downloading…'}
+                    : `${t('update.downloading', lang)}…`}
             </p>
           </div>
         )}
@@ -105,14 +105,14 @@ export function UpdatePrompt({
                 onClick={onOpenSettings}
                 className="press tap-target btn-primary w-full px-4"
               >
-                Allow app installs
+                {t('update.allowInstalls', lang)}
               </button>
               <button
                 type="button"
                 onClick={onDownload}
                 className="press tap-target w-full rounded-lg border border-line bg-surface px-4 font-semibold text-ink"
               >
-                I allowed it — Install now
+                {t('update.allowedInstall', lang)}
               </button>
             </>
           ) : (
@@ -124,12 +124,12 @@ export function UpdatePrompt({
             >
               {downloading
                 ? phase === 'verifying'
-                  ? 'Verifying…'
+                  ? t('update.verifying', lang)
                   : phase === 'installing'
-                    ? 'Launching installer…'
+                    ? t('update.launchingInstaller', lang)
                     : pct !== null
-                      ? `Downloading… ${pct}%`
-                      : 'Downloading…'
+                      ? `${t('update.downloading', lang)}… ${pct}%`
+                      : `${t('update.downloading', lang)}…`
                 : error
                   ? t('update.retry', lang)
                   : t('update.now', lang)}

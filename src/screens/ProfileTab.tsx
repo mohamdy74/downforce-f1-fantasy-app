@@ -77,7 +77,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
   async function saveName() {
     const trimmed = nameDraft.trim()
     if (!trimmed) {
-      setNameError('Enter a name — it can’t be empty.')
+      setNameError(t('profile.nameEmpty', lang))
       return
     }
     const name = trimmed.slice(0, DISPLAY_NAME_MAX)
@@ -87,18 +87,18 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
     setEditingName(false)
     setNameNote(
       result.savedToAccount
-        ? 'Saved to your account.'
+        ? t('profile.savedAccount', lang)
         : session
-          ? 'Saved on this device only — couldn’t reach your account.'
-          : 'Saved on this device.',
+          ? t('profile.savedDeviceOnly', lang)
+          : t('profile.savedDevice', lang),
     )
   }
 
   const statusRows: [string, string][] = [
-    ['Signed in', session ? `Yes — ${email}` : 'No'],
-    ['Account sync', supabaseConfigured ? 'Connected' : 'Not connected'],
-    ['Picks stored', 'On this device only'],
-    ['Season', '2027 · 24 rounds · 11 teams · 22 drivers'],
+    [t('profile.statusSignedIn', lang), session ? `${t('profile.yes', lang)} — ${email}` : t('profile.no', lang)],
+    [t('profile.statusSync', lang), supabaseConfigured ? t('profile.connected', lang) : t('profile.notConnected', lang)],
+    [t('profile.statusPicks', lang), t('profile.onDeviceOnly', lang)],
+    [t('profile.statusSeason', lang), t('profile.seasonValue', lang)],
   ]
   return (
     <div className="space-y-3">
@@ -106,7 +106,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         <button
           type="button"
           onClick={onBack}
-          aria-label="Back to previous screen"
+          aria-label={t('profile.backAria', lang)}
           className="press tap-target btn-quiet flex items-center gap-1 px-3"
         >
           <IconChevronLeft /> {t('profile.back', lang)}
@@ -115,16 +115,16 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
       <ScreenTitle>{t('profile.title', lang)}</ScreenTitle>
       <section className="carbon-panel p-3.5 text-center">
         {!session && (
-          <img src="/icon.png" alt="DOWNFORCE logo" className="mx-auto h-20 w-20 rounded-2xl border border-line object-cover" />
+          <img src="/icon.png" alt={t('profile.logoAlt', lang)} className="mx-auto h-20 w-20 rounded-2xl border border-line object-cover" />
         )}
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
             this device; lock reminders run on this device too. */}
-        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Manage automatic race reminders below.</p>
+        <p className="mt-1 text-sm2 leading-relaxed text-muted">{t('profile.signInIntro', lang)}</p>
         <div className="my-4 border-t border-line" aria-hidden="true" />
         {!supabaseConfigured ? (
           <>
-            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">Continue with Google — disabled</button>
+            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">{t('profile.continueGoogleDisabled', lang)}</button>
           </>
         ) : session ? (
           <>
@@ -134,13 +134,13 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
               <AvatarCircle name={displayName} identityKey={identityKey} size="lg" />
             </div>
             <p className="mt-3 text-base font-semibold text-ink">{email}</p>
-            <p className="mt-0.5 text-sm text-muted">Signed in with Google</p>
-            <p className="mt-0.5 text-sm text-muted">No points yet — the league starts with the season.</p>
-            <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-4 inline-flex min-h-11 items-center justify-center px-6">Sign out</button>
+            <p className="mt-0.5 text-sm text-muted">{t('profile.signedInGoogle', lang)}</p>
+            <p className="mt-0.5 text-sm text-muted">{t('profile.noPoints', lang)}</p>
+            <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-4 inline-flex min-h-11 items-center justify-center px-6">{t('profile.signOut', lang)}</button>
           </>
         ) : sessionLoading ? (
           <>
-            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">Checking sign-in…</button>
+            <button type="button" disabled className="tap-target btn-quiet w-full cursor-not-allowed px-4">{t('profile.checkingSignIn', lang)}</button>
           </>
         ) : (
           <>
@@ -151,15 +151,15 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
               className="press tap-target btn-white flex w-full items-center justify-center gap-3 px-4"
             >
               <IconGoogleG />
-              {signingIn ? 'Opening Google sign-in…' : 'Continue with Google'}
+              {signingIn ? t('profile.openingGoogle', lang) : t('profile.continueGoogle', lang)}
             </button>
             {signingIn && (
-              <button type="button" onClick={onCancelSignIn} className="press tap-target btn-quiet mt-2 w-full px-4">Cancel sign-in</button>
+              <button type="button" onClick={onCancelSignIn} className="press tap-target btn-quiet mt-2 w-full px-4">{t('profile.cancelSignIn', lang)}</button>
             )}
             {authError && (
-              <div className="mt-3"><AlertBox role="alert">Sign-in failed: {authError}</AlertBox></div>
+              <div className="mt-3"><AlertBox role="alert">{t('profile.signInFailed', lang)} {authError}</AlertBox></div>
             )}
-            <p className="mt-3 text-xs leading-relaxed text-muted">You will be taken to Google in your browser, then returned to the app to finish signing in.</p>
+            <p className="mt-3 text-xs leading-relaxed text-muted">{t('profile.signInRedirect', lang)}</p>
           </>
         )}
       </section>
@@ -168,7 +168,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {editingName ? (
           <>
-            <label className="field-label" htmlFor="display-name-input">Name shown in the league</label>
+            <label className="field-label" htmlFor="display-name-input">{t('profile.nameShownLabel', lang)}</label>
             <input
               id="display-name-input"
               type="text"
@@ -188,17 +188,17 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
                 part of the input's description, so SR users hear the
                 limit and their position in it. */}
             <p id="display-name-count" className="mt-2 text-xs leading-relaxed text-muted">
-              {nameDraft.length}/{DISPLAY_NAME_MAX} characters. {session ? 'Saved to your account.' : 'Saved on this device.'}
+              {nameDraft.length}/{DISPLAY_NAME_MAX} {t('profile.characters', lang)}. {session ? t('profile.savedAccount', lang) : t('profile.savedDevice', lang)}
             </p>
             {nameError && (
               <div className="mt-2"><AlertBox id="display-name-error" role="alert">{nameError}</AlertBox></div>
             )}
             <div className="mt-3 flex gap-2">
               <button type="button" onClick={() => void saveName()} disabled={savingName} className="press tap-target btn-primary flex-1 px-4">
-                {savingName ? 'Saving…' : 'Save'}
+                {savingName ? t('profile.saving', lang) : t('profile.save', lang)}
               </button>
               <button type="button" onClick={() => setEditingName(false)} disabled={savingName} className="press tap-target btn-quiet flex-1 px-4">
-                Cancel
+                {t('profile.cancel', lang)}
               </button>
             </div>
           </>
@@ -206,9 +206,9 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           <>
             <div className="flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-base font-bold text-ink">{displayName}</p>
-              <button type="button" onClick={startEditName} className="press tap-target btn-quiet shrink-0 px-4">Edit</button>
+              <button type="button" onClick={startEditName} className="press tap-target btn-quiet shrink-0 px-4">{t('profile.edit', lang)}</button>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-muted">This is the name shown for you in the league — in the header, the standings and the leaderboard.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{t('profile.nameShownDesc', lang)}</p>
             {nameNote && <p className="mt-2 text-sm text-muted" role="status">{nameNote}</p>}
           </>
         )}
@@ -220,7 +220,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           {statusRows.map(([label, value]) => (
             <div key={label} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
               <dt className="shrink-0 text-sm text-muted">{label}</dt>
-              <dd className="min-w-0 text-right text-sm font-semibold break-words text-ink">{value}</dd>
+              <dd className="min-w-0 text-end text-sm font-semibold break-words text-ink">{value}</dd>
             </div>
           ))}
         </dl>
@@ -256,14 +256,15 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           <div className="min-w-0">
             <h2 id="reminders-heading" className="text-base">{t('profile.reminders', lang)}</h2>
             <p className="mt-0.5 text-xs2 text-muted">
-              Auto-syncs upcoming 3 rounds · cancels once picks are saved.
+              {t('profile.remindersDesc', lang)}
             </p>
           </div>
           <button
             type="button"
+            dir="ltr"
             role="switch"
             aria-checked={remindersOn}
-            aria-label="Toggle automatic race reminders"
+            aria-label={t('profile.toggleReminders', lang)}
             disabled={togglingReminders}
             onClick={() => {
               void (async () => {
@@ -274,9 +275,9 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
                   const ok = await setGlobalRemindersEnabled(next, RACES_2027)
                   setRemindersOn(next)
                   if (next && !ok && isNativePlatform()) {
-                    setRemindersNote('Notification permission was not granted on this device.')
+                    setRemindersNote(t('profile.notifNotGranted', lang))
                   } else {
-                    setRemindersNote(next ? 'Auto reminders enabled for upcoming rounds.' : 'All pending reminders cancelled.')
+                    setRemindersNote(next ? t('profile.remindersEnabled', lang) : t('profile.remindersCancelled', lang))
                   }
                 } finally {
                   setTogglingReminders(false)
@@ -305,27 +306,27 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         {/* P3-23: the manual check exists only in the installed app —
             the web build has no updater (checkForUpdate returns
             "check-failed" there), so the button stays hidden on web. */}
-        <p className="text-sm leading-relaxed text-muted">{isNativePlatform() ? 'The app checks for new builds automatically on launch. You can also check right now — nothing downloads without your tap.' : 'The app checks for new builds automatically on launch on your phone.'}</p>
+        <p className="text-sm leading-relaxed text-muted">{isNativePlatform() ? t('profile.updatesDescNative', lang) : t('profile.updatesDescWeb', lang)}</p>
         {updateInfo?.available ? (
           <>
-            <div className="mt-3"><Notice>Update available — {updateInfo.version}</Notice></div>
-            <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4">{downloadingUpdate ? 'Opening…' : 'Download update'}</button>
+            <div className="mt-3"><Notice>{t('profile.updateAvailable', lang)} {updateInfo.version}</Notice></div>
+            <button type="button" onClick={onDownloadUpdate} disabled={downloadingUpdate} className="press tap-target btn-primary mt-3 w-full px-4">{downloadingUpdate ? t('profile.opening', lang) : t('profile.downloadUpdate', lang)}</button>
           </>
         ) : manualUpdateCheckDone ? (
           /* PROD-09: three states, never "up to date" when no check
              ran. A failed check (web, offline, bad response) says so
              instead of claiming the app is current. */
           lastUpdateStatus === 'up-to-date' ? (
-            <p className="mt-3 text-sm text-muted" role="status">You&apos;re up to date.</p>
+            <p className="mt-3 text-sm text-muted" role="status">{t('profile.upToDate', lang)}</p>
           ) : lastUpdateStatus === 'check-failed' ? (
-            <p className="mt-3 text-sm text-muted" role="status">Couldn&apos;t check for updates — check your connection and try again.</p>
+            <p className="mt-3 text-sm text-muted" role="status">{t('profile.checkFailed', lang)}</p>
           ) : (
-            <p className="mt-3 text-sm text-muted" role="status">The update check didn&apos;t return a result — try again.</p>
+            <p className="mt-3 text-sm text-muted" role="status">{t('profile.checkNoResult', lang)}</p>
           )
         ) : null}
         {isNativePlatform() && (
           <button type="button" onClick={onCheckForUpdates} disabled={checkingUpdate} className="press tap-target btn-quiet mt-3 w-full px-4">
-            {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}
+            {checkingUpdate ? t('profile.checkingUpdates', lang) : t('profile.checkUpdates', lang)}
           </button>
         )}
       </section>
