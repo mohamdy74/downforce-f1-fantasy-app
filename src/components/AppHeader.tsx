@@ -104,16 +104,25 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
       <div className="flex items-center gap-2 px-3 pb-3 pt-3">
-        {/* Brand mark: icon.svg is the new gradient-D artwork (white bold
-            italic D on the #0c0c0c → #ea0608 diagonal gradient), the same
-            artwork as the launcher icon and public/icon.png — no gold bar,
-            gold stays P1/winner-only (Dec 7 audit P1-5). */}
-        {/* Wordmark (one <h1> per screen rule: Predict/Weekend render
-            their own <h1>, so the brand text is a <p> with the same
-            style). */}
-        <p className="wordmark min-w-0 flex-1 truncate text-lg2 leading-none">
-          <span className="text-ink">DOWN</span><span className="text-f1red-text">FORCE</span>
-        </p>
+        {/* Brand lockup: new DRS-wing D emblem (dark carbon badge keeps both
+            red blades and silver wing crisp in light and dark themes) paired
+            with italicized motorsport display typography. */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="flex h-8 w-10 shrink-0 items-center justify-center rounded-lg border border-black/15 bg-[#121016] px-1 shadow-sm dark:border-white/10">
+            <img
+              src="/splash-mark.png"
+              alt=""
+              width="34"
+              height="18"
+              className="h-[18px] w-[34px] object-contain"
+              aria-hidden="true"
+            />
+          </span>
+          <p className="min-w-0 truncate font-display text-[17px] font-black italic uppercase leading-none tracking-[0.07em]">
+            <span className="text-ink">DOWN</span>
+            <span className="text-f1red-text">FORCE</span>
+          </p>
+        </div>
         <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         <HeaderMenu session={session} onRules={onRules} onProfile={onProfile} onAdmin={onAdmin} />
