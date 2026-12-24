@@ -85,7 +85,7 @@ export function UserChip({ displayName, identityKey, onClick, loading }: {
   )
 }
 
-export function AppHeader({ session, sessionLoading, displayName, identityKey, theme, onToggleTheme, onProfile, onRules }: {
+export function AppHeader({ session, sessionLoading, displayName, identityKey, theme, onToggleTheme, onProfile, onRules, onAdmin }: {
   session: Session | null
   sessionLoading?: boolean
   displayName: string | null
@@ -94,6 +94,7 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
   onToggleTheme: () => void
   onProfile: () => void
   onRules: () => void
+  onAdmin?: () => void
 }) {
   // z-20, not z-10: the header creates a stacking context, and the
   // HeaderMenu sheet lives inside it — so the sheet's z-60 only wins
@@ -115,7 +116,7 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
         </p>
         <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-        <HeaderMenu session={session} onRules={onRules} onProfile={onProfile} />
+        <HeaderMenu session={session} onRules={onRules} onProfile={onProfile} onAdmin={onAdmin} />
       </div>
       <div className="kerb-strip" aria-hidden="true" />
     </header>

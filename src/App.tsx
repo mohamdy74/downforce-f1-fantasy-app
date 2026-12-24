@@ -47,6 +47,7 @@ const H2HScreen = lazy(() => import('./screens/H2HScreen').then((m) => ({ defaul
 const ResultsScreen = lazy(() => import('./screens/ResultsScreen').then((m) => ({ default: m.ResultsScreen })))
 const ProfileTab = lazy(() => import('./screens/ProfileTab').then((m) => ({ default: m.ProfileTab })))
 const RulesScreen = lazy(() => import('./components/RulesScreen').then((m) => ({ default: m.RulesScreen })))
+const AdminScreen = lazy(() => import('./screens/AdminScreen').then((m) => ({ default: m.AdminScreen })))
 
 /* Prefetch runs inside App's mount effect below so it never competes with first paint. */
 
@@ -57,7 +58,7 @@ const RulesScreen = lazy(() => import('./components/RulesScreen').then((m) => ({
 /* 'rules', 'results' and 'profile' are sub-screens, not bottom-nav
    items. The bottom bar maps them to 'profile' so no nav item shows
    active while one is open. */
-type Tab = NavTab | 'profile' | 'rules' | 'results'
+type Tab = NavTab | 'profile' | 'rules' | 'results' | 'admin'
 
 /* A11Y-04: screen names announced (and focused) on tab change. */
 const TAB_LABELS: Record<Tab, string> = {
@@ -69,6 +70,7 @@ const TAB_LABELS: Record<Tab, string> = {
   profile: 'Profile',
   rules: 'Rules',
   results: 'Results',
+  admin: 'Admin',
 }
 
 /* --- PROD-08: the Predict round picker. PredictScreen takes a single
@@ -117,6 +119,7 @@ export default function App() {
   /* Where the Rules / Results screens' back button returns to. */
   const [rulesFrom, setRulesFrom] = useState<Tab>('home')
   const [resultsFrom, setResultsFrom] = useState<Tab>('home')
+  const [adminFrom, setAdminFrom] = useState<Tab>('home')
   /* Weekend race-detail view (null = the list). */
   const [weekendRace, setWeekendRace] = useState<Race2027 | null>(null)
   /* Predict jump target from a Home session row (cleared on arrival). */
@@ -161,9 +164,14 @@ export default function App() {
     if (tab !== 'results') setResultsFrom(tab)
     setTab('results')
   }, [tab])
+  const openAdmin = useCallback(() => {
+    if (tab !== 'admin') setAdminFrom(tab)
+    setTab('admin')
+  }, [tab])
   const goProfile = useCallback(() => setTab('profile'), [])
   const goBackFromRules = useCallback(() => setTab(rulesFrom), [rulesFrom])
   const goBackFromResults = useCallback(() => setTab(resultsFrom), [resultsFrom])
+  const goBackFromAdmin = useCallback(() => setTab(adminFrom), [adminFrom])
   /* Profile back goes home — same target as the system-back
      'back-profile' branch in resolveBackAction (no "profileFrom"
      state: the profile is always reached from the header chip). */
@@ -404,11 +412,13 @@ export default function App() {
      back button. */
   const tabRef = useRef(tab)
   const rulesFromRef = useRef(rulesFrom)
+  const adminFromRef = useRef(adminFrom)
   const resultsFromRef = useRef(resultsFrom)
   const weekendRaceRef = useRef(weekendRace)
   useEffect(() => {
     tabRef.current = tab
     rulesFromRef.current = rulesFrom
+    adminFromRef.current = adminFrom
     resultsFromRef.current = resultsFrom
     weekendRaceRef.current = weekendRace
   })
@@ -431,6 +441,9 @@ export default function App() {
           return
         case 'back-rules':
           setTab(rulesFromRef.current)
+          return
+        case 'back-admin':
+          setTab(adminFromRef.current)
           return
         case 'back-results':
           setTab(resultsFromRef.current)
@@ -491,7 +504,7 @@ export default function App() {
       </a>
       {/* A11Y-04: polite announcement of the current screen on tab change. */}
       <div aria-live="polite" role="status" className="sr-only">{navAnnouncement}</div>
-      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={goProfile} onRules={openRules} />
+      <AppHeader session={session} sessionLoading={sessionLoading} displayName={headerName} identityKey={userKey} theme={theme} onToggleTheme={handleToggleTheme} onProfile={goProfile} onRules={openRules} onAdmin={openAdmin} />
 
       {updateInfo?.available && (
         <UpdatePrompt
@@ -597,6 +610,13 @@ export default function App() {
             </Suspense>
           </div>
         )}
+        {visited.has('admin') && (
+          <div className={tab === 'admin' ? 'tab-enter' : 'hidden'}>
+            <Suspense fallback={<RulesSkeleton />}>
+              <AdminScreen currentUserId={session?.user.id ?? null} onBack={goBackFromAdmin} />
+            </Suspense>
+          </div>
+        )}
         {visited.has('profile') && (
           <div className={tab === 'profile' ? 'tab-enter' : 'hidden'}>
             <Suspense fallback={<ProfileSkeleton />}>
@@ -627,7 +647,7 @@ export default function App() {
         </ErrorBoundary>
       </main>
 
-      <BottomNav tab={tab === 'rules' || tab === 'results' ? 'profile' : tab} onNavigate={handleNavigate} />
+      <BottomNav tab={tab === 'rules' || tab === 'results' || tab === 'admin' ? 'profile' : tab} onNavigate={handleNavigate} />
     </div>
   )
 }

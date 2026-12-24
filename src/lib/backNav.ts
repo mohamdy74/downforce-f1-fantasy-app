@@ -8,6 +8,7 @@ export type BackTarget =
   | 'close-sheet'
   | 'close-weekend'
   | 'back-rules'
+  | 'back-admin'
   | 'back-results'
   | 'back-profile'
   | 'history-back'
@@ -21,6 +22,7 @@ export type BackTab =
   | 'weekend'
   | 'profile'
   | 'rules'
+  | 'admin'
   | 'results'
 
 export function resolveBackAction(args: {
@@ -32,6 +34,7 @@ export function resolveBackAction(args: {
   if (args.sheetOpen) return 'close-sheet'
   if (args.weekendRaceOpen) return 'close-weekend'
   if (args.tab === 'rules') return 'back-rules'
+  if (args.tab === 'admin') return 'back-admin'
   if (args.tab === 'results') return 'back-results'
   if (args.tab === 'profile') return 'back-profile'
   if (args.canGoBack) return 'history-back'

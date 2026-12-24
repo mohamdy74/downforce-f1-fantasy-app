@@ -10,10 +10,10 @@
 // the sheet. Account controls stay in Profile — the header never gains a
 // settings/account icon.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useBottomSheet } from '../lib/useBottomSheet'
-import { Notice } from './ui'
+import { fetchIsAdmin } from '../lib/admin'
 import { BottomSheet } from './BottomSheet'
 import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle } from './icons'
 
@@ -27,14 +27,27 @@ export const ADMIN_EMAIL = 'mohamdy008@gmail.com'
 
 /* Re-audit P1: Profile was only reachable via the unlabeled
    first-letter circle in the header — it now has a named entry here. */
-export function HeaderMenu({ session, onRules, onProfile }: { session: Session | null; onRules: () => void; onProfile: () => void }) {
+export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: Session | null; onRules: () => void; onProfile: () => void; onAdmin?: () => void }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
-  const [view, setView] = useState<'menu' | 'admin'>('menu')
-  const isAdmin = session?.user.email === ADMIN_EMAIL
+  const [serverAdmin, setServerAdmin] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    const uid = session?.user.id
+    if (!uid) {
+      setServerAdmin(false)
+      return
+    }
+    void fetchIsAdmin(uid).then((ok) => {
+      if (alive) setServerAdmin(ok)
+    })
+    return () => { alive = false }
+  }, [session?.user.id])
+
+  const isAdmin = serverAdmin || session?.user.email === ADMIN_EMAIL
 
   function close() {
     closeSheet()
-    setView('menu')
   }
 
   return (
@@ -45,14 +58,14 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
         aria-label="Menu"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => { setView('menu'); openSheet() }}
+        onClick={() => { openSheet() }}
         className="press hit-48 icon-btn flex h-9 w-9 shrink-0 items-center justify-center"
       >
         <IconDotsVertical />
       </button>
       {open && (
         <BottomSheet label="Menu" onClose={close} sheetRef={sheetRef} closeLabel="Close menu" dismissLabel="Close menu">
-          {view === 'menu' ? (
+          (
             <ul className="space-y-1 px-2 pb-4 pt-1">
               <li>
                 <button
@@ -86,7 +99,7 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
                 <li>
                   <button
                     type="button"
-                    onClick={() => setView('admin')}
+                    onClick={() => { close(); onAdmin?.() }}
                     className="press flex min-h-12 w-full items-center gap-3 rounded-md border border-transparent px-3 text-left"
                   >
                     <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconSettings /></span>
@@ -99,15 +112,7 @@ export function HeaderMenu({ session, onRules, onProfile }: { session: Session |
                 </li>
               )}
             </ul>
-          ) : (
-            <div className="space-y-3 px-4 pb-5 pt-1">
-              <Notice>Admin — coming soon</Notice>
-              <p className="text-sm2 leading-relaxed text-muted">
-                League controls (results, scores and members) will live here. Nothing to manage yet.
-              </p>
-              <button type="button" onClick={close} className="press tap-target btn-quiet w-full px-4">Got it</button>
-            </div>
-          )}
+          )
         </BottomSheet>
       )}
     </>
