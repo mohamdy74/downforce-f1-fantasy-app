@@ -299,9 +299,9 @@ export default function App() {
     })
   }, [])
 
-  /* --- In-app updates: checked once per launch (throttled to one check
-     per day inside lib/updates.ts). The banner is dismissible and the
-     check never blocks the UI or shows an error. --- */
+  /* --- In-app updates: live check on every launch so new releases pop up
+     immediately on the Home screen without opening Profile. Resume checks
+     use a 1-min throttle inside lib/updates.ts. --- */
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
   /* Track dismissal per build number so a newer release always
      re-appears even if an earlier build was dismissed. */
@@ -324,14 +324,18 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true
-    const runCheck = () => {
-      void checkForUpdate().then((r) => {
-        if (mounted && r.available) setUpdateInfo(r)
+    const runCheck = (force: boolean) => {
+      void checkForUpdate(force).then((r) => {
+        if (!mounted || !r.available) return
+        setUpdateInfo(r)
+        setDismissedBuild((prev) => (prev !== null && r.build !== undefined && r.build > prev ? null : prev))
       })
     }
-    runCheck()
+    // Force a live check on app launch so a newly published release always
+    // shows the UpdatePrompt popup right away on the first screen.
+    runCheck(true)
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') runCheck()
+      if (document.visibilityState === 'visible') runCheck(false)
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => {

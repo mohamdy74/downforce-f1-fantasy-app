@@ -40,7 +40,7 @@ const RELEASES_LATEST_URL = `https://api.github.com/repos/${REPO}/releases/lates
 const LAST_CHECK_KEY = 'downforce-update-last-check'
 const LAST_STATUS_KEY = 'downforce-update-last-status'
 const LAST_UPDATE_INFO_KEY = 'downforce-update-last-info'
-const CHECK_INTERVAL_MS = 15 * 60 * 1000
+const CHECK_INTERVAL_MS = 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 
 export type UpdateStatus = 'up-to-date' | 'check-failed' | 'update-available'
