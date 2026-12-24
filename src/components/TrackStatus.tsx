@@ -2,21 +2,18 @@
 // reflects the REAL client lock (lib/lock.ts), not the old cosmetic
 // date flip — PROD-01: the pill used to say "Locked" only after race
 // day 23:59:59Z while picks stayed editable all race day.
-//   past the race lock (race-day 00:00 UTC) → pastLabel
+//   past the race lock (race start) → pastLabel
 //     ("Locked" on Predict, "Completed" on Weekend)
-//   past the pole lock (day before the race) → "Closing soon"
-//     (pole is locked; race picks close at race-day 00:00 UTC)
+//   past the pole lock (qualifying start) → "Closing soon"
+//     (pole is locked; race picks close at the race start)
 //   otherwise → "Track open"
 
-import { isLocked, isPoleLocked } from '../lib/lock'
+import { isLocked, isPoleLocked, type LockRace } from '../lib/lock'
 
-export function TrackStatus({ date, pastLabel = 'Completed' }: {
-  date: string
+export function TrackStatus({ race, pastLabel = 'Completed' }: {
+  race: LockRace
   pastLabel?: 'Completed' | 'Locked'
 }) {
-  // Only the race date is known here (no session times) — the lock
-  // module derives both locks from it (see lib/lock.ts).
-  const race = { date, weekendStart: date, sprint: false }
   const now = Date.now()
   const base = 'inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 font-numbers text-2xs font-bold uppercase tracking-widest'
   if (isLocked(race, now)) {

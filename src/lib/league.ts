@@ -131,8 +131,9 @@ interface RaceLockRow {
   lock_at: string | null
 }
 
-/** Server lock timestamps per round (empty map in demo mode or while
-    every official session time is still TBD). Legacy lock_at fills
+/** Server lock timestamps per round (empty map in demo mode; the
+    client then uses the official session starts in the data).
+    Legacy lock_at fills
     any session column left null, mirroring the DB lock guard. */
 export async function loadRaceLocks(): Promise<Map<number, ServerLocks>> {
   const locks = new Map<number, ServerLocks>()

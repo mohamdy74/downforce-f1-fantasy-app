@@ -1,7 +1,7 @@
 // Predict modes + weekend sessions (Gemini spec §4.3 S3/S4).
 // The mockup's 4 mode chips unify the old Predict + Sprint tabs into one
 // screen; the session rows on Home navigate into the matching mode.
-// Session times do NOT exist in the 2027 data — rows use day/date only.
+// Session starts are the official 2027 times (UTC) from the data.
 
 import { driverById, DRIVERS_2027, type Race2027 } from '../data/season2027'
 import { driverCode } from './driverCode'
@@ -21,8 +21,10 @@ export const DNF_EXCLUDED = DRIVERS_2027.filter((d) => DNF_EXCLUDED_TEAMS.includ
 export interface SessionInfo {
   key: string
   name: string
-  /** Session day (ISO date). No start times exist in the data. */
+  /** Session day (ISO date, circuit-local weekend day). */
   date: string
+  /** Official session start (UTC ISO) — also its pick lock. */
+  startUtc: string
   mode: PredictMode
 }
 
@@ -54,17 +56,18 @@ export function weekendDays(race: Race2027): WeekendDays {
     non-sprint weekends have 2 (Quali Pole Sat, GP Sun). */
 export function sessionsFor(race: Race2027): SessionInfo[] {
   const { fri, sat, sun } = weekendDays(race)
+  const start = (key: string) => race.sessions.find((x) => x.key === key)?.startUtc ?? ''
   if (race.sprint) {
     return [
-      { key: 'sprintPole', name: 'Sprint Pole', date: fri, mode: 'sprintPole' },
-      { key: 'sprint', name: 'Sprint Race', date: sat, mode: 'sprint' },
-      { key: 'pole', name: 'Quali Pole', date: sat, mode: 'pole' },
-      { key: 'race', name: 'Grand Prix', date: sun, mode: 'race' },
+      { key: 'sprintPole', name: 'Sprint Pole', date: fri, startUtc: start('sprintQualifying'), mode: 'sprintPole' },
+      { key: 'sprint', name: 'Sprint Race', date: sat, startUtc: start('sprint'), mode: 'sprint' },
+      { key: 'pole', name: 'Quali Pole', date: sat, startUtc: start('qualifying'), mode: 'pole' },
+      { key: 'race', name: 'Grand Prix', date: sun, startUtc: start('race'), mode: 'race' },
     ]
   }
   return [
-    { key: 'pole', name: 'Quali Pole', date: sat, mode: 'pole' },
-    { key: 'race', name: 'Grand Prix', date: sun, mode: 'race' },
+    { key: 'pole', name: 'Quali Pole', date: sat, startUtc: start('qualifying'), mode: 'pole' },
+    { key: 'race', name: 'Grand Prix', date: sun, startUtc: start('race'), mode: 'race' },
   ]
 }
 

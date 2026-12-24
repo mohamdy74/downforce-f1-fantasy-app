@@ -46,7 +46,8 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
   // the whole tree every second on every tab. It only ticks while Home
   // is the active tab (and pauses while the document is hidden); the
   // session rows derive their countdowns from the same tick.
-  const countdown = useCountdown(upcoming?.date ?? '2027-03-14', active)
+  const raceStartUtc = upcoming?.sessions.find((x) => x.key === 'race')?.startUtc
+  const countdown = useCountdown(raceStartUtc ?? upcoming?.date ?? '2027-03-14', active)
   const pad = (v: number) => String(v).padStart(2, '0')
   /* FE-08: the 1 s tick used to re-parse the ghost track path/viewBox,
      re-format the weekend range and rebuild the session list on every
@@ -85,7 +86,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
   const now = Date.now()
   const nextIdx = sessions.findIndex((s) => new Date(`${s.date}T23:59:59Z`).getTime() >= now)
   const doneCount = RACES_2027.filter((r) => isRacePast(r, now)).length
-  /* Red pulse in the final 2h before race day (website Countdown:
+  /* Red pulse in the final 2h before lights out (website Countdown:
      under 2h → text-primary + animate-pulse). */
   const hot = !countdown.done && countdown.d === 0 && countdown.h < 2
   return (

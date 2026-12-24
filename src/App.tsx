@@ -189,14 +189,18 @@ export default function App() {
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  /* Server lock timestamps (races_2027) override the interim lock
-     rule per session once fetched; failure keeps the interim rule. */
+  /* Server lock timestamps (races_2027) override the session-data
+     locks per session once fetched; failure keeps the data locks.
+     Stored reminder intents are scheduled here too (no prompt). */
   const [, setLocksVersion] = useState(0)
   useEffect(() => {
     let cancelled = false
     const run = () => {
       if (cancelled) return
       void triggerResultsSync()
+      void import('./lib/notifications')
+        .then((m) => m.reconcileReminders(RACES_2027))
+        .catch(() => {})
       loadRaceLocks()
         .then((locks) => {
           if (cancelled || locks.size === 0) return

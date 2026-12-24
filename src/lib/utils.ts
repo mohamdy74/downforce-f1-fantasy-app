@@ -2,7 +2,7 @@
 // extracted components can use them too).
 
 import { useEffect, useState } from 'react'
-import type { Race2027 } from '../data/season2027'
+import { sessionStartMs, type Race2027 } from '../data/season2027'
 
 export function fmtDate(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
@@ -10,8 +10,7 @@ export function fmtDate(iso: string) {
   })
 }
 
-/** Short day label, e.g. "Fri 12 Mar" — used for session rows (day/date
-    only; session start times do not exist in the 2027 data). */
+/** Short day label, e.g. "Fri 12 Mar" — session rows (circuit day). */
 export function fmtDay(iso: string) {
   return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', {
     weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
@@ -29,7 +28,8 @@ export function addDaysIso(iso: string, days: number) {
     useCountdown and by SessionRow, so the hero and the rows tick from the
     same `now` instead of each owning an interval. */
 export function countdownParts(targetIso: string, now: number) {
-  const diff = Math.max(0, new Date(`${targetIso}T12:00:00Z`).getTime() - now)
+  const target = targetIso.includes('T') ? new Date(targetIso).getTime() : new Date(`${targetIso}T12:00:00Z`).getTime()
+  const diff = Math.max(0, target - now)
   const d = Math.floor(diff / 86400000)
   const h = Math.floor((diff % 86400000) / 3600000)
   const m = Math.floor((diff % 3600000) / 60000)
@@ -37,9 +37,9 @@ export function countdownParts(targetIso: string, now: number) {
   return { d, h, m, s, done: diff <= 0 }
 }
 
-/** Countdown to 00:00:00Z on the session date — matches lib/lock.ts interim locks. */
+/** Countdown to a lock instant (UTC ISO) — the session start. */
 export function countdownToLockParts(targetIso: string, now: number) {
-  const diff = Math.max(0, new Date(`${targetIso}T00:00:00Z`).getTime() - now)
+  const diff = Math.max(0, new Date(targetIso).getTime() - now)
   const d = Math.floor(diff / 86400000)
   const h = Math.floor((diff % 86400000) / 3600000)
   const m = Math.floor((diff % 3600000) / 60000)
@@ -119,6 +119,11 @@ export function cairoTodayIso(now: number = Date.now()): string {
     (screens that never tick use `useVisibleNow` below so the value
     refreshes on return to foreground). */
 export function isRacePast(race: Race2027, now: number): boolean {
+  // Past = 3h after lights out (race-duration margin). A race-DATE
+  // cutoff would mark Las Vegas (Sat local, Sun 04:00Z) completed
+  // before it starts; date-only fallback if a time is ever missing.
+  const start = race.sessions ? sessionStartMs(race, 'race') : null
+  if (start !== null) return start + 3 * 3600_000 < now
   return new Date(`${race.date}T23:59:59Z`).getTime() < now
 }
 

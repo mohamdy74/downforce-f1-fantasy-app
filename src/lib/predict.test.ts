@@ -23,10 +23,10 @@ describe('sessionsFor', () => {
     const race = RACES_2027.find((r) => r.sprint)!
     const days = weekendDays(race)
     expect(sessionsFor(race)).toEqual([
-      { key: 'sprintPole', name: 'Sprint Pole', date: days.fri, mode: 'sprintPole' },
-      { key: 'sprint', name: 'Sprint Race', date: days.sat, mode: 'sprint' },
-      { key: 'pole', name: 'Quali Pole', date: days.sat, mode: 'pole' },
-      { key: 'race', name: 'Grand Prix', date: days.sun, mode: 'race' },
+      { key: 'sprintPole', name: 'Sprint Pole', date: days.fri, startUtc: '2027-03-12T15:30:00Z', mode: 'sprintPole' },
+      { key: 'sprint', name: 'Sprint Race', date: days.sat, startUtc: '2027-03-13T12:00:00Z', mode: 'sprint' },
+      { key: 'pole', name: 'Quali Pole', date: days.sat, startUtc: '2027-03-13T16:00:00Z', mode: 'pole' },
+      { key: 'race', name: 'Grand Prix', date: days.sun, startUtc: '2027-03-14T15:00:00Z', mode: 'race' },
     ])
   })
 
@@ -34,8 +34,8 @@ describe('sessionsFor', () => {
     const race = RACES_2027.find((r) => !r.sprint)!
     const days = weekendDays(race)
     expect(sessionsFor(race)).toEqual([
-      { key: 'pole', name: 'Quali Pole', date: days.sat, mode: 'pole' },
-      { key: 'race', name: 'Grand Prix', date: days.sun, mode: 'race' },
+      { key: 'pole', name: 'Quali Pole', date: days.sat, startUtc: '2027-03-20T17:00:00Z', mode: 'pole' },
+      { key: 'race', name: 'Grand Prix', date: days.sun, startUtc: '2027-03-21T18:00:00Z', mode: 'race' },
     ])
   })
 })

@@ -139,7 +139,7 @@ describe('store shape validation (QA-01)', () => {
 
 describe('store lock rejection (PROD-01 defense in depth)', () => {
   it('rejects a GP save after the race lock and leaves storage untouched', () => {
-    // R1 Bahrain, race date 2027-03-14 — lock is race-day 00:00 UTC.
+    // R1 Bahrain — race lock is lights out, 2027-03-14T15:00Z.
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2027-03-15T12:00:00Z'))
     expect(store.saveGpPick(1, validGp)).toBe(false)
@@ -164,8 +164,8 @@ describe('store lock rejection (PROD-01 defense in depth)', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2027-03-12T12:00:00Z'))
     expect(store.saveGpPick(1, validGp)).toBe(true)
-    // Pole lock: 2027-03-13T00:00Z (qualifying day). A different pole is a new pick.
-    vi.setSystemTime(new Date('2027-03-13T12:00:00Z'))
+    // Pole lock: qualifying start 2027-03-13T16:00Z. A different pole is a new pick.
+    vi.setSystemTime(new Date('2027-03-13T17:00:00Z'))
     expect(store.saveGpPick(1, { ...validGp, pole: 'nor' })).toBe(false)
     expect(store.gpPick(1)).toEqual(validGp)
     // Same pole, changed Top 10: still allowed until the race lock.

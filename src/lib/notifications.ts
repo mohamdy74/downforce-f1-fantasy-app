@@ -1,14 +1,12 @@
 // Race reminders (Arena M-05): real local notifications via
-// @capacitor/local-notifications. Official 2027 session times are
-// UNPUBLISHED, so no round has a confirmed start time yet — the
-// reminder intent is stored (store.toggleReminder) and the
-// notification is scheduled only when a confirmed time exists
-// (Race2027.raceStartUtc, populated when FIA publishes session
-// times). Never invent a fire time: without a confirmed time the
-// reminder stays pending and the UI says so.
+// @capacitor/local-notifications, fired 1h before the official
+// race start (season data, FIA/F1 times published 2026-12-09).
+// Intent is stored (store.toggleReminder); scheduling needs the
+// notification permission. Intents saved before the times existed
+// are reconciled on app start (reconcileReminders).
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import type { Race2027 } from '../data/season2027'
+import { sessionStartMs, type Race2027 } from '../data/season2027'
 import { store } from './store'
 
 export type ReminderStatus = 'off' | 'pending' | 'scheduled'
@@ -17,11 +15,10 @@ const SCHEDULED_KEY = 'downforce:reminders-scheduled'
 /** Fire the reminder this long before the confirmed race start. */
 const REMIND_MINUTES_BEFORE = 60
 
-/** Confirmed race start (UTC) — null until FIA publishes session times. */
+/** Confirmed race start (UTC) from the official session data. */
 export function confirmedRaceStart(race: Race2027): Date | null {
-  if (!race.raceStartUtc) return null
-  const d = new Date(race.raceStartUtc)
-  return Number.isNaN(d.getTime()) ? null : d
+  const ms = race.sessions ? sessionStartMs(race, 'race') : null
+  return ms === null ? null : new Date(ms)
 }
 
 function loadScheduled(): string[] {
@@ -47,8 +44,8 @@ export function isReminderScheduled(round: number): boolean {
   return loadScheduled().includes(String(round))
 }
 
-/** Reminder state for a round: intent on + scheduled, intent on but
-    no confirmed time yet, or off. */
+/** Reminder state for a round: intent on + scheduled, intent on
+    but not scheduled (permission), or off. */
 export function reminderStatus(race: Race2027): ReminderStatus {
   const on = store.reminders().includes(String(race.round))
   if (!on) return 'off'
@@ -96,10 +93,8 @@ async function scheduleFor(race: Race2027): Promise<boolean> {
 }
 
 /** Toggle a round's reminder. Turning on stores the intent, requests
-    the notification permission on first tap, and schedules the
-    notification only when a confirmed race time exists — otherwise
-    the reminder stays pending. Turning off cancels any scheduled
-    notification for the round. */
+    the notification permission on first tap, and schedules 1h before
+    the race start. Turning off cancels any scheduled notification. */
 export async function toggleReminder(race: Race2027): Promise<ReminderStatus> {
   const currentlyOn = store.reminders().includes(String(race.round))
   if (currentlyOn) {
@@ -124,4 +119,30 @@ export async function toggleReminder(race: Race2027): Promise<ReminderStatus> {
     }
   }
   return 'pending'
+}
+
+/** Schedule any stored reminder intent that is not scheduled yet
+    (e.g. saved while session times were still TBD). Permission is
+    only CHECKED here, never requested — no prompt on app start. */
+export async function reconcileReminders(races: Race2027[]): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  const intents = store.reminders()
+  if (intents.length === 0) return
+  try {
+    const { display } = await LocalNotifications.checkPermissions()
+    if (display !== 'granted') return
+  } catch {
+    return
+  }
+  const scheduled = loadScheduled()
+  let changed = false
+  for (const race of races) {
+    const id = String(race.round)
+    if (!intents.includes(id) || scheduled.includes(id)) continue
+    if (await scheduleFor(race)) {
+      scheduled.push(id)
+      changed = true
+    }
+  }
+  if (changed) saveScheduled(scheduled)
 }

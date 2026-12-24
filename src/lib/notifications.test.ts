@@ -1,6 +1,5 @@
 // Arena M-05 — reminders: intent is stored always; the notification
-// is scheduled only when a confirmed race time exists (none do yet —
-// official 2027 session times are unpublished), and cancelled on toggle-off.
+// fires 1h before the official race start, cancelled on toggle-off.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@capacitor/core', () => ({
@@ -59,32 +58,31 @@ import {
 
 const R1 = RACES_2027[0]!
 
+const withRaceStart = (iso: string) => ({
+  ...R1,
+  sessions: R1.sessions.map((x) => (x.key === 'race' ? { ...x, startUtc: iso } : x)),
+})
+
 describe('confirmedRaceStart (M-05)', () => {
-  it('is null while session times are unpublished', () => {
-    expect(confirmedRaceStart(R1)).toBeNull()
+  it('returns the official Bahrain race start from the data', () => {
+    expect(confirmedRaceStart(R1)).toEqual(new Date('2027-03-14T15:00:00Z'))
   })
 
-  it('returns the confirmed start once raceStartUtc is set', () => {
-    expect(confirmedRaceStart({ ...R1, raceStartUtc: '2027-03-14T15:00:00Z' })).toEqual(
-      new Date('2027-03-14T15:00:00Z'),
-    )
-  })
-
-  it('is null for a malformed raceStartUtc', () => {
-    expect(confirmedRaceStart({ ...R1, raceStartUtc: 'not-a-date' })).toBeNull()
+  it('is null for a malformed session start', () => {
+    expect(confirmedRaceStart(withRaceStart('not-a-date'))).toBeNull()
   })
 })
 
 describe('toggleReminder (M-05)', () => {
-  it('stores the intent but schedules nothing without a confirmed time', async () => {
-    expect(await toggleReminder(R1)).toBe('pending')
+  it('schedules straight from the official data time', async () => {
+    expect(await toggleReminder(R1)).toBe('scheduled')
     expect(store.reminders()).toEqual(['1'])
-    expect(schedule).not.toHaveBeenCalled()
-    expect(reminderStatus(R1)).toBe('pending')
+    expect(schedule).toHaveBeenCalled()
+    expect(reminderStatus(R1)).toBe('scheduled')
   })
 
   it('schedules 60 minutes before the confirmed start when permission is granted', async () => {
-    const race = { ...R1, raceStartUtc: '2027-03-14T15:00:00Z' }
+    const race = withRaceStart('2027-03-14T15:00:00Z')
     expect(await toggleReminder(race)).toBe('scheduled')
     expect(schedule).toHaveBeenCalledWith({
       notifications: [
@@ -102,7 +100,7 @@ describe('toggleReminder (M-05)', () => {
 
   it('stays pending when permission is denied (and never re-prompts)', async () => {
     checkPermissions.mockResolvedValue({ display: 'denied' })
-    const race = { ...R1, raceStartUtc: '2027-03-14T15:00:00Z' }
+    const race = withRaceStart('2027-03-14T15:00:00Z')
     expect(await toggleReminder(race)).toBe('pending')
     expect(requestPermissions).not.toHaveBeenCalled()
     expect(schedule).not.toHaveBeenCalled()
@@ -110,13 +108,13 @@ describe('toggleReminder (M-05)', () => {
   })
 
   it('never schedules a reminder whose fire time already passed', async () => {
-    const race = { ...R1, raceStartUtc: '2026-12-07T11:00:00Z' }
+    const race = withRaceStart('2026-12-07T11:00:00Z')
     expect(await toggleReminder(race)).toBe('pending')
     expect(schedule).not.toHaveBeenCalled()
   })
 
   it('turning off removes the intent and cancels the scheduled notification', async () => {
-    const race = { ...R1, raceStartUtc: '2027-03-14T15:00:00Z' }
+    const race = withRaceStart('2027-03-14T15:00:00Z')
     await toggleReminder(race)
     expect(await toggleReminder(race)).toBe('off')
     expect(store.reminders()).toEqual([])

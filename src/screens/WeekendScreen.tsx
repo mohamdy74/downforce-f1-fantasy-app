@@ -3,8 +3,7 @@
 // race opens the race detail with the large track outline in its
 // sector colours (S1/S2/S3, no turn numbers), the start point
 // marked, the track facts below (turns · laps TBD · length), and the
-// session times below (date + Egypt time, TBD until confirmed
-// from formula1.com — never invented). Completed rounds are marked
+// session times below (official starts, shown in Egypt time). Completed rounds are marked
 // above like the website: the RoundChips bar (completed rounds + the
 // next race, last 6, most recent first) at the top of the detail, plus
 // a green COMPLETED pill. Turn data: src/data/tracks2027.ts (verified
@@ -17,7 +16,7 @@ import { store } from '../lib/store'
 import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { reminderStatus, toggleReminder } from '../lib/notifications'
 import { isRacePast, fmtDate, useVisibleNow } from '../lib/utils'
-import { weekendDays } from '../lib/predict'
+import { cairoTimeLabel } from '../lib/lock'
 import { FilterChips } from '../components/FilterChips'
 import { Notice } from '../components/ui'
 import { RoundCard } from '../components/RoundCard'
@@ -29,33 +28,10 @@ import { IconBell, IconChevronLeft, IconX } from '../components/icons'
 
 type WeekendFilter = 'upcoming' | 'all' | 'completed'
 
-/* Session days follow the F1 weekend format (FP1+FP2 Friday, FP3+Quali
-   Saturday, race Sunday; sprint weekends: SQ Friday, sprint Saturday).
-   Only the DAY is shown, taken from the confirmed weekend dates — the
-   TIME is always TBD until formula1.com publishes it. `time` is the
-   confirmed start time (Egypt time) once published; until then it stays
-   unset and the row shows the TBD pill. */
-/* ARCH-06: the Fri/Sat/Sun derivation is shared with predict.ts via
-   `weekendDays` — only the session lists stay separate (pickable vs
-   schedule), so a sprint-format change is made once. */
-function sessionsForDetail(race: Race2027): { name: string; date: string; time?: string }[] {
-  const { fri, sat, sun } = weekendDays(race)
-  if (race.sprint) {
-    return [
-      { name: 'Practice 1', date: fri },
-      { name: 'Sprint Qualifying', date: fri },
-      { name: 'Sprint', date: sat },
-      { name: 'Qualifying', date: sat },
-      { name: 'Grand Prix', date: sun },
-    ]
-  }
-  return [
-    { name: 'Practice 1', date: fri },
-    { name: 'Practice 2', date: fri },
-    { name: 'Practice 3', date: sat },
-    { name: 'Qualifying', date: sat },
-    { name: 'Grand Prix', date: sun },
-  ]
+/* Official session starts from the season data (FIA/F1, published
+   2026-12-09), displayed in Egypt time (Africa/Cairo). */
+function sessionsForDetail(race: Race2027): { name: string; startUtc: string; isRace: boolean }[] {
+  return race.sessions.map((x) => ({ name: x.name, startUtc: x.startUtc, isRace: x.key === 'race' }))
 }
 
 export function WeekendScreen({ goPredict, weekendRace, onOpenRace, onCloseRace, onResults }: {
@@ -192,12 +168,13 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   const sessions = useMemo(
     () =>
       sessionsForDetail(race).map((s) => {
-        const d = new Date(`${s.date}T12:00:00Z`)
+        const ms = new Date(s.startUtc).getTime()
         return {
           ...s,
-          weekday: d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }),
-          dayNum: d.getUTCDate(),
-          isRaceDay: s.date === race.date,
+          weekday: new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Africa/Cairo' }),
+          dayNum: Number(new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Africa/Cairo' })),
+          time: cairoTimeLabel(ms),
+          isRaceDay: s.isRace,
         }
       }),
     [race],
@@ -242,7 +219,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="eyebrow">Round {race.round}</p>
-          <TrackStatus date={race.date} />
+          <TrackStatus race={race} />
         </div>
         {/* A11Y-02 (Weekend half): the race name was the screen's
             <h1>, rendered AFTER ScreenTitle's <h2> — inverted
@@ -277,12 +254,12 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
       <section className="carbon-panel p-3.5" aria-label="Weekend schedule">
         <h2 className="text-xl">Weekend schedule</h2>
         <p className="mt-1 text-xs2 leading-relaxed text-muted">
-          Egypt time (Africa/Cairo) — confirmed from formula1.com when published.
+          Egypt time (Africa/Cairo) — official session starts.
         </p>
         {/* Arena take: fixed aligned columns — day/date | session |
-            time-or-TBD — so every row lines up whatever the session
-            name's length. No time exists in the data yet: TBD is
-            explicit, never an invented start. */}
+            Egypt time — so every row lines up whatever the session
+            name's length. Day/date are the Cairo day of the start
+            (Las Vegas race lands Sunday in Cairo). */}
         <div className="mt-3 divide-y divide-line">
           {sessions.map((s) => (
               <div key={s.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -291,19 +268,14 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
                   <span className={`num block text-xl font-black leading-tight ${s.isRaceDay ? 'text-f1red-text' : 'text-ink'}`}>{s.dayNum}</span>
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm2 font-semibold text-ink">{s.name}</span>
-                {s.time ? (
-                  <span className="shrink-0 font-numbers text-sm font-bold text-ink">{s.time}</span>
-                ) : (
-                  <StatusPill tone="muted-outline">TBD</StatusPill>
-                )}
+                <span className="shrink-0 font-numbers text-sm font-bold text-ink">{s.time}</span>
               </div>
           ))}
         </div>
       </section>
 
-      {/* M-05: a real reminder now. Without a confirmed race time the
-          intent is stored and the button says so — the notification
-          is scheduled only once the session time is published. */}
+      {/* M-05: a real reminder — scheduled 1h before the official
+          race start when permission is granted. */}
       <button
         type="button"
         onClick={onToggleReminder}
@@ -313,15 +285,13 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         <IconBell filled={reminderOn} />
         <span>
           {!reminderOn
-            ? reminderStatus(race) === 'scheduled'
-              ? 'Set reminder'
-              : 'Set reminder · time TBD'
+            ? 'Set reminder'
             : reminderStatus(race) === 'scheduled'
               ? 'Reminder set ✓'
-              : 'Reminder saved (time TBD) ✓'}
+              : 'Reminder saved ✓'}
         </span>
       </button>
-      <p className="text-center text-2xs text-muted">On this device only · notified 1 hour before start once times are published.</p>
+      <p className="text-center text-2xs text-muted">On this device only · notified 1 hour before the race starts.</p>
       {isNext && (
         <button type="button" onClick={onPredict} className="press tap-target btn-primary w-full px-4">
           Predict this GP

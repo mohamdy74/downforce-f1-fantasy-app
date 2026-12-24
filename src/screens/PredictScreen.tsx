@@ -354,7 +354,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           {race.country ? `, ${race.country}` : ''}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <TrackStatus date={race.date} pastLabel="Locked" />
+          <TrackStatus race={race} pastLabel="Locked" />
           <button
             type="button"
             onClick={onRules}

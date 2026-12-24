@@ -112,9 +112,8 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         )}
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
-            this device, and there are no lock reminders yet (the
-            league backend arrives in January 2027). */}
-        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Lock reminders activate once official times are published.</p>
+            this device; lock reminders run on this device too. */}
+        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Race reminders are set per round on the Weekend tab.</p>
         <div className="my-4 border-t border-line" aria-hidden="true" />
         {!supabaseConfigured ? (
           <>

@@ -31,6 +31,9 @@ interface RaceRow {
   race_date: string
   sprint: boolean
   results_finalized: boolean
+  /** Official race start (UTC) — the race lock. Null only if a
+      round ever lacks a confirmed time again. */
+  race_lock_at: string | null
 }
 
 interface ResultRow {
@@ -122,14 +125,20 @@ function jolpicaRows(
 
 async function openF1Rows(
   round: number,
-  raceDate: string,
+  raceStartMs: number,
   byNumber: Map<number, string>,
   errors: string[],
 ): Promise<ResultRow[]> {
   const sessions = (await fetchJson(
     `https://api.openf1.org/v1/sessions?year=${SEASON}&session_name=Race`,
   )) as any[]
-  const session = sessions.find((s) => String(s.date_start ?? '').startsWith(raceDate))
+  // Match the race session by its official start instant, not the
+  // calendar date: Las Vegas starts Sat 20:00 local = Sun 04:00Z,
+  // so a date-prefix match on race_date never finds it.
+  const session = sessions.find((s) => {
+    const t = new Date(String(s.date_start ?? '')).getTime()
+    return Number.isFinite(t) && Math.abs(t - raceStartMs) <= 2 * 3600_000
+  })
   if (!session) return []
   const results = (await fetchJson(
     `https://api.openf1.org/v1/session_result?session_key=${session.session_key}`,
@@ -140,10 +149,9 @@ async function openF1Rows(
   const allSessions = (await fetchJson(
     `https://api.openf1.org/v1/sessions?year=${SEASON}`,
   ).catch(() => [])) as any[]
-  const raceDay = new Date(`${raceDate}T00:00:00Z`).getTime()
   const nearRace = (s: any) => {
     const t = new Date(String(s.date_start ?? '')).getTime()
-    return Number.isFinite(t) && t <= raceDay + 86_400_000 && t >= raceDay - 3 * 86_400_000
+    return Number.isFinite(t) && t <= raceStartMs + 86_400_000 && t >= raceStartMs - 3 * 86_400_000
   }
   const sessionResult = async (name: string) => {
     const s = allSessions.filter((x) => x.session_name === name && nearRace(x))
@@ -231,7 +239,7 @@ Deno.serve(async (req: Request) => {
     const todayIso = today.toISOString().slice(0, 10)
     const { data: races, error: racesError } = await supabase
       .from('races_2027')
-      .select('round, race_date, sprint, results_finalized')
+      .select('round, race_date, sprint, results_finalized, race_lock_at')
       .lte('race_date', todayIso)
       .order('round')
     if (racesError) throw new Error(racesError.message)
@@ -249,6 +257,11 @@ Deno.serve(async (req: Request) => {
     const expectedFieldSize = byNumber.size > 0 ? byNumber.size : EXPECTED_GRID_SIZE
 
     const targets = ((races ?? []) as RaceRow[]).filter((race) => {
+      // Never sync before lights out: race_date is circuit-local, so
+      // Las Vegas (Sat local / Sun 04:00Z) would otherwise be a
+      // target on Saturday UTC, hours before the race.
+      const startMs = race.race_lock_at ? new Date(race.race_lock_at).getTime() : NaN
+      if (Number.isFinite(startMs) && today.getTime() < startMs) return false
       if (!race.results_finalized) return true
       const ageDays = (today.getTime() - new Date(`${race.race_date}T00:00:00Z`).getTime()) / 86_400_000
       return ageDays <= CORRECTION_WINDOW_DAYS
@@ -295,9 +308,12 @@ Deno.serve(async (req: Request) => {
       }
 
       // Fast fallback: OpenF1 provisional inside the race-week window.
-      const ageDays = (today.getTime() - new Date(`${race.race_date}T00:00:00Z`).getTime()) / 86_400_000
+      const raceStartMs = race.race_lock_at
+        ? new Date(race.race_lock_at).getTime()
+        : new Date(`${race.race_date}T00:00:00Z`).getTime()
+      const ageDays = (today.getTime() - raceStartMs) / 86_400_000
       if (!race.results_finalized && ageDays >= 0 && ageDays <= FALLBACK_WINDOW_DAYS) {
-        const rows = await openF1Rows(race.round, race.race_date, byNumber, errors)
+        const rows = await openF1Rows(race.round, raceStartMs, byNumber, errors)
           .catch((e) => {
             errors.push(`round ${race.round} openf1: ${e.message}`)
             return [] as ResultRow[]

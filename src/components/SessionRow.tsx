@@ -1,8 +1,9 @@
-// Home session row — inner straight red rail for next session (no curved border crescent)
-// and countdown aligned with lib/lock.ts (00:00:00Z).
+// Home session row — inner straight red rail for next session (no curved border crescent);
+// countdown runs to the official session start (its pick lock).
 
 import type { PredictMode, SessionInfo } from '../lib/predict'
-import { countdownToLockParts, fmtDay } from '../lib/utils'
+import { cairoDayLabel, cairoTimeLabel } from '../lib/lock'
+import { countdownToLockParts } from '../lib/utils'
 import { StatusPill } from './StatusPill'
 
 export type SessionStatus = 'next' | 'open' | 'done'
@@ -17,8 +18,9 @@ export function SessionRow({ index, session, status, saved = false, onPick, onRe
   onResults?: () => void
   now: number
 }) {
-  const cd = countdownToLockParts(session.date, now)
-  const dayLabel = fmtDay(session.date)
+  const startMs = new Date(session.startUtc).getTime()
+  const cd = countdownToLockParts(session.startUtc, now)
+  const dayLabel = `${cairoDayLabel(startMs)} · ${cairoTimeLabel(startMs)} Cairo`
   const countdownText = cd.done ? '' : cd.d > 0 ? `${cd.d}d ${cd.h}h` : cd.h > 0 ? `${cd.h}h ${cd.m}m` : `${cd.m}m`
   return (
     <li>
