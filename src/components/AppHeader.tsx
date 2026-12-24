@@ -104,21 +104,21 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-carbon pt-[env(safe-area-inset-top,0px)]">
       <div className="flex items-center gap-2 px-3 pb-3 pt-3">
-        {/* Brand lockup: new DRS-wing D emblem (dark carbon badge keeps both
-            red blades and silver wing crisp in light and dark themes) paired
-            with italicized motorsport display typography. */}
+        {/* Brand lockup: transparent DRS-wing D emblem seated directly on the
+            header background (enlarged for crisp legibility; subtle shadow in
+            light mode keeps the silver blade sharp on cream surfaces). */}
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="flex h-8 w-10 shrink-0 items-center justify-center rounded-lg border border-black/15 bg-[#121016] px-1 shadow-sm dark:border-white/10">
-            <img
-              src="/splash-mark.png"
-              alt=""
-              width="34"
-              height="18"
-              className="h-[18px] w-[34px] object-contain"
-              aria-hidden="true"
-            />
-          </span>
-          <p className="min-w-0 truncate font-display text-[17px] font-black italic uppercase leading-none tracking-[0.07em]">
+          <img
+            src="/splash-mark.png"
+            alt=""
+            width="48"
+            height="25"
+            className={`h-[25px] w-[48px] shrink-0 object-contain ${
+              theme === 'light' ? 'drop-shadow-[0_1px_2px_rgba(0,0,0,0.42)]' : ''
+            }`}
+            aria-hidden="true"
+          />
+          <p className="min-w-0 truncate font-display text-[18px] font-black italic uppercase leading-none tracking-[0.06em]">
             <span className="text-ink">DOWN</span>
             <span className="text-f1red-text">FORCE</span>
           </p>
