@@ -350,7 +350,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
   })()
 
   return (
-    <div className="space-y-3 pb-48">
+    <div className="space-y-3 pb-56">
       <h1 className="sr-only">Predict — Round {race.round} {race.gp}</h1>
 
       {/* Compact single-line meta bar (no duplicated giant GP title below RoundPicker) */}
@@ -585,7 +585,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       {undo && (
         <div
           role="status"
-          className="fixed bottom-[calc(11.5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
+          className="fixed bottom-[calc(10.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-md border border-line bg-surface-elevated px-3 py-2.5 shadow-elevated"
         >
           <span className="min-w-0 flex-1 truncate text-sm text-ink">{undo.message}</span>
           <button type="button" onClick={handleUndoRestore} className="press min-h-12 shrink-0 px-3 text-sm font-bold text-f1red-text">
@@ -607,7 +607,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           aria-label={`${saveBar.label} — ${saveBar.sub}`}
           className={`press tap-target flex h-[52px] w-full flex-col items-center justify-center rounded-full px-6 leading-tight transition-colors ${
             saveBar.saved
-              ? 'btn-saved !rounded-full border border-success/60 bg-saved-surface text-success shadow-none disabled:opacity-100'
+              ? 'btn-saved df-save-pop !rounded-full border border-success/60 bg-saved-surface text-success shadow-none disabled:opacity-100'
               : 'btn-primary !rounded-full border border-transparent shadow-[0_6px_18px_rgba(227,0,3,0.28)] disabled:border-line disabled:shadow-none'
           }`}
         >

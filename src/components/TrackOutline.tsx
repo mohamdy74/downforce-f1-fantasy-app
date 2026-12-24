@@ -97,12 +97,6 @@ function pointAtArc(pts: Pt[], cum: number[], total: number, s: number): { p: Pt
   return { p: pts[0]!, u: unit(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y) }
 }
 
-/** Point at arc fraction f (0..1, wraps). */
-function pointAtFrac(pts: Pt[], f: number): Pt {
-  const { cum, total } = arcTable(pts)
-  return pointAtArc(pts, cum, total, f * total).p
-}
-
 /** Points along the closed trace from arc fraction f0 to f1 (going
     forward, wrapping past 1.0). Endpoints are interpolated; the
     vertices strictly between them are included. One sector's
@@ -420,6 +414,7 @@ type TrackLayout = {
   /** Real GPS corner-speed classification segments (0=Fast, 1=Med, 2=Slow). */
   speedSegs: SpeedSegment[]
   start: Pt | null
+  startTan: Pt | null
   dotR: number
   label: { x: number; y: number } | null
   /** Sector labels without colour — the palette is picked at render. */
@@ -512,7 +507,9 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
   // Real high-res GPS polylines (45–95 pts): direct segments preserve true
   // straights, crisp hairpins, and chicanes without fake spline wobble.
   const rawD = pts ? (pts.length >= 40 ? polyD(pts, true) : pointsToD(pts)) : d
-  const start = showStart && pts && startFrac !== undefined ? pointAtFrac(pts, startFrac) : null
+  const startArc = showStart && pts && startFrac !== undefined ? (() => { const { cum, total } = arcTable(pts); return pointAtArc(pts, cum, total, startFrac * total) })() : null
+  const start = startArc?.p ?? null
+  const startTan = startArc?.u ?? null
   const sectorDs: string[] = []
   const sectorTicks: TickMark[] = []
   if (pts && sectorEnds && startFrac !== undefined) {
@@ -636,7 +633,7 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
     const pad = 4
     viewBox = `${r1(minX - pad)} ${r1(minY - pad)} ${r1(maxX - minX + pad * 2)} ${r1(maxY - minY + pad * 2)}`
   }
-  return { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, dotR, label, sectorLabels }
+  return { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, startTan, dotR, label, sectorLabels }
 }
 
 type TrackOutlineProps = {
@@ -669,7 +666,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
   const isLight = useIsLightTheme()
   // Start the idle warm-up of the 24 detail layouts on first mount.
   useEffect(() => { warmDetailLayouts() }, [])
-  const { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, dotR, label, sectorLabels } = getTrackLayout(circuit, showStart, showSectors, strokeWidth)
+  const { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, startTan, dotR, label, sectorLabels } = getTrackLayout(circuit, showStart, showSectors, strokeWidth)
   const sectorColors = isLight ? SECTOR_COLORS_LIGHT : SECTOR_COLORS
   const speedColors = isLight ? SPEED_COLORS_LIGHT : SPEED_COLORS
   return (
@@ -693,12 +690,20 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
         />
       ) : (
         <>
-          {/* Subtle asphalt track-bed casing makes thin circuits read crisp */}
+          {/* Official F1.com style: outer hairline + solid dark asphalt ribbon */}
           <path
             d={rawD}
-            pathLength={animate ? 1 : undefined}
+            stroke="var(--color-track-edge)"
+            strokeWidth={strokeWidth * 3.1}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+          <path
+            d={rawD}
             stroke="var(--color-track-casing)"
-            strokeWidth={strokeWidth * 2.25}
+            strokeWidth={strokeWidth * 2.55}
+            strokeLinejoin="round"
+            strokeLinecap="round"
           />
           {colorMode === 'speed' && speedSegs.length > 0 ? (
             speedSegs.map((seg, i) => (
@@ -706,6 +711,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
                 key={i}
                 d={seg.d}
                 stroke={speedColors[seg.bucket]}
+                strokeWidth={strokeWidth * 1.05}
                 strokeLinecap="butt"
               />
             ))
@@ -719,6 +725,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
                     d={d}
                     pathLength={animate ? 1 : undefined}
                     stroke={sectorColors[i]!}
+                    strokeWidth={strokeWidth * 1.05}
                     strokeLinecap="butt"
                     strokeOpacity={dimmed ? 0.2 : 1}
                     style={{ transition: 'stroke-opacity 180ms ease' }}
@@ -726,29 +733,46 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
                 )
               })}
               {showSectors && sectorTicks.map((t, i) => (
-                <g key={i}>
-                  <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke="var(--color-carbon)" strokeWidth={strokeWidth * 1.45} strokeLinecap="butt" />
-                  <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke="var(--color-ink)" strokeWidth={Math.max(0.55, strokeWidth * 0.5)} strokeLinecap="butt" />
-                </g>
+                <line
+                  key={i}
+                  x1={t.x1}
+                  y1={t.y1}
+                  x2={t.x2}
+                  y2={t.y2}
+                  stroke="#ffffff"
+                  strokeWidth={Math.max(0.65, strokeWidth * 0.55)}
+                  strokeLinecap="butt"
+                />
               ))}
             </>
           ) : (
-            <path d={rawD} pathLength={animate ? 1 : undefined} />
+            <path d={rawD} pathLength={animate ? 1 : undefined} strokeWidth={strokeWidth * 1.05} />
           )}
-          {/* Suzuka figure-8 bridge: draw subtle gap under S3 overpass */}
+          {/* Suzuka figure-8 bridge: draw subtle gap + asphalt ribbon under S3 overpass */}
           {colorMode === 'sectors' && circuit === 'Suzuka' && sectorDs[2] && (
             <>
               <path
                 d={sectorDs[2]}
                 pathLength={animate ? 1 : undefined}
                 stroke="var(--color-carbon)"
-                strokeWidth={strokeWidth * 2.6}
+                strokeWidth={strokeWidth * 3.4}
+                strokeLinecap="round"
                 strokeOpacity={highlightSector === 1 ? 0 : 0.92}
               />
               <path
                 d={sectorDs[2]}
                 pathLength={animate ? 1 : undefined}
+                stroke="var(--color-track-casing)"
+                strokeWidth={strokeWidth * 2.55}
+                strokeLinecap="round"
+                strokeOpacity={highlightSector === 1 ? 0 : 1}
+              />
+              <path
+                d={sectorDs[2]}
+                pathLength={animate ? 1 : undefined}
                 stroke={sectorColors[2]}
+                strokeWidth={strokeWidth * 1.05}
+                strokeLinecap="butt"
                 strokeOpacity={highlightSector !== null && highlightSector !== 2 ? 0.2 : 1}
                 style={{ transition: 'stroke-opacity 180ms ease' }}
               />
@@ -758,55 +782,93 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
       )}
       {start && (
         <g>
-          <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-carbon)" strokeWidth="1.0" />
+          {startTan ? (() => {
+            const ang = (Math.atan2(startTan.y, startTan.x) * 180) / Math.PI
+            const ch = Math.max(2.6, strokeWidth * 2.55)
+            const cw = Math.max(1.25, strokeWidth * 1.05)
+            const cells = 4
+            const cellH = ch / cells
+            const cellW = cw / 2
+            return (
+              <g transform={`translate(${start.x} ${start.y}) rotate(${ang})`}>
+                <rect x={-cw / 2 - 0.35} y={-ch / 2 - 0.35} width={cw + 0.7} height={ch + 0.7} fill="#111116" stroke="none" />
+                {Array.from({ length: cells }).map((_, r) =>
+                  [0, 1].map((c) => (
+                    <rect
+                      key={`${r}-${c}`}
+                      x={-cw / 2 + c * cellW}
+                      y={-ch / 2 + r * cellH}
+                      width={cellW}
+                      height={cellH}
+                      fill={(r + c) % 2 === 0 ? '#ffffff' : '#111116'}
+                      stroke="none"
+                    />
+                  )),
+                )}
+              </g>
+            )
+          })() : (
+            <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-carbon)" strokeWidth="1.0" />
+          )}
           {label && (
-            /* START label uses --color-f1red-text (5.56:1 dark), not raw
-               --color-f1red (3.48:1 — fails AA at this size, Dec 7 P1-3).
-               The dot below stays raw red: it is non-text (3:1 is enough). */
-            <text
-              x={label.x}
-              y={label.y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontFamily="var(--font-numbers)"
-              fontSize={START_FS}
-              fontWeight="700"
-              letterSpacing="0.5"
-              fill="var(--color-f1red-text)"
-              stroke="var(--color-carbon)"
-              strokeWidth="2.4"
-              paintOrder="stroke"
-              strokeLinejoin="round"
-            >
-              START
-            </text>
+            <g>
+              <rect
+                x={label.x - 7.8}
+                y={label.y - 2.9}
+                width={15.6}
+                height={5.8}
+                rx={1.5}
+                fill="var(--color-carbon)"
+                stroke="var(--color-f1red-text)"
+                strokeWidth="0.45"
+              />
+              <text
+                x={label.x}
+                y={label.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontFamily="var(--font-numbers)"
+                fontSize="3.4"
+                fontWeight="700"
+                letterSpacing="0.5"
+                fill="var(--color-f1red-text)"
+                stroke="none"
+              >
+                START
+              </text>
+            </g>
           )}
         </g>
       )}
       {!monochrome && colorMode === 'sectors' && sectorLabels.map((s, i) => {
         const dimmed = highlightSector !== null && highlightSector !== i
         return (
-          <text
-            key={s.text}
-            x={s.x}
-            y={s.y}
-            data-sector={s.text}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontFamily="var(--font-numbers)"
-            fontSize={SECTOR_FS}
-            fontWeight="700"
-            letterSpacing="0.5"
-            fill={sectorColors[i]!}
-            fillOpacity={dimmed ? 0.25 : 1}
-            stroke="var(--color-carbon)"
-            strokeWidth="2.2"
-            paintOrder="stroke"
-            strokeLinejoin="round"
-            style={{ transition: 'fill-opacity 180ms ease' }}
-          >
-            {s.text}
-          </text>
+          <g key={s.text} data-sector={s.text} opacity={dimmed ? 0.25 : 1} style={{ transition: 'opacity 180ms ease' }}>
+            <rect
+              x={s.x - 4.4}
+              y={s.y - 2.6}
+              width={8.8}
+              height={5.2}
+              rx={1.3}
+              fill="var(--color-carbon)"
+              stroke={sectorColors[i]!}
+              strokeWidth="0.45"
+            />
+            <text
+              x={s.x}
+              y={s.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontFamily="var(--font-numbers)"
+              fontSize="3.2"
+              fontWeight="700"
+              letterSpacing="0.4"
+              fill={isLight && i === 1 ? '#8a6b00' : sectorColors[i]!}
+              stroke="none"
+            >
+              {s.text}
+            </text>
+          </g>
         )
       })}
     </svg>

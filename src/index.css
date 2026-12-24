@@ -51,7 +51,8 @@
      never be put on it (4.22:1 — Dec 7 P3-19 guardrail); the row uses
      ink/muted text + a white-on-red pill instead. */
   --color-row-next: #3d1a1c;
-  --color-track-casing: rgba(255, 255, 255, 0.11);
+  --color-track-casing: #2c2c38;
+  --color-track-edge: rgba(255, 255, 255, 0.16);
 
   /* Type — two families (user pick 2026-12-02, refined same day):
      Exo 2 for display (Black 900, true italic faces to 900 — see
@@ -128,7 +129,8 @@ html.light {
   --color-fl: #7e22ce;
   --color-on-accent: #ffffff;
   --color-row-next: #fbe4e4;
-  --color-track-casing: rgba(33, 29, 24, 0.11);
+  --color-track-casing: #16161f;
+  --color-track-edge: rgba(22, 22, 31, 0.25);
   --shadow-elevated: 0 18px 44px -16px rgba(33, 29, 24, 0.28);
   /* Team text colours, darkened for light surfaces (>= 4.5:1 on
      white AND on #efede7 — computed 2026-12-01). Components use
@@ -430,9 +432,9 @@ input, select, button { font-size: 16px; } /* no iOS zoom */
    scrolled rows never peek through the gaps. */
 .floating-backdrop {
   position: fixed; left: 0; right: 0; bottom: -24px;
-  height: calc(210px + env(safe-area-inset-bottom, 0px));
+  height: calc(182px + env(safe-area-inset-bottom, 0px));
   z-index: 9; pointer-events: none;
-  background: linear-gradient(to top, var(--color-carbon) 84%, transparent);
+  background: linear-gradient(to top, var(--color-carbon) 70%, transparent);
 }
 html {
   scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
@@ -761,6 +763,14 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
     40% { transform: rotate(12deg); }
     60% { transform: rotate(-8deg); }
     80% { transform: rotate(5deg); }
+  }
+  .df-save-pop {
+    animation: df-save-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes df-save-pop {
+    0% { transform: scale(0.96); }
+    55% { transform: scale(1.03); }
+    100% { transform: scale(1); }
   }
   .df-stagger-1 { animation: df-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both; }
   .df-stagger-2 { animation: df-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both; }

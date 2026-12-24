@@ -29,9 +29,9 @@ describe('TrackOutline sectors-only display (Wave 5)', () => {
       createElement(TrackOutline, { circuit: 'Jeddah', showStart: true, showSectors: true }),
     )
     // Sectors: the three coloured segments + their labels.
-    expect(html).toContain('#38bdf8')
-    expect(html).toContain('#34d399')
-    expect(html).toContain('#a78bfa')
+    expect(html).toContain('#ff2d87')
+    expect(html).toContain('#ffd426')
+    expect(html).toContain('#2cb8ff')
     expect(html).toContain('S1')
     expect(html).toContain('S2')
     expect(html).toContain('S3')
@@ -73,6 +73,6 @@ describe('TrackOutline sectors-only display (Wave 5)', () => {
   it('thumbnail renders sector segments with no text at all', () => {
     const html = renderToString(createElement(TrackOutline, { circuit: 'Jeddah' }))
     expect(html).not.toContain('<text')
-    expect(html).toContain('#38bdf8')
+    expect(html).toContain('#ff2d87')
   })
 })

@@ -37,8 +37,8 @@ describe('trackOutlines data (ARCH-05)', () => {
   })
 
   it('keeps the sector palettes (incl. the P1B light palette)', () => {
-    expect(SECTOR_COLORS).toEqual(['#38bdf8', '#34d399', '#a78bfa'])
-    expect(SECTOR_COLORS_LIGHT).toEqual(['#0369a1', '#047857', '#6d28d9'])
+    expect(SECTOR_COLORS).toEqual(['#ff2d87', '#ffd426', '#2cb8ff'])
+    expect(SECTOR_COLORS_LIGHT).toEqual(['#e1066c', '#f5c400', '#0095e8'])
   })
 
   it('keeps the special cases: GPS traces need no reversal, fallback loop', () => {
