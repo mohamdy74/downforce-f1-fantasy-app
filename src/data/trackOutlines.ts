@@ -34,34 +34,35 @@ export const OUTLINES: Record<string, string> = {
 /** Generic loop used only if a circuit has no outline yet. */
 export const FALLBACK = 'M50 16 A34 34 0 1 1 50 84 A34 34 0 1 1 50 16 Z'
 
-// Sector split fractions (0..1 from the GeoJSON start/finish origin).
-// Uses clean equal-distance thirds until official FIA timing-line GPS
-// coordinates are pinned per circuit.
+// Sector split fractions [endS1, endS2] measured from Start/Finish (0.0).
+// Derived origin-invariantly from the verified SVG sector arc lengths of
+// the 23 established circuits; Madrid (Madring) stays provisional [0.333, 0.667]
+// until the FIA publishes official 2027 Madring timing-line coordinates.
 export const SECTOR_ENDS: Record<string, [number, number]> = {
-  Sakhir: [0.333, 0.667],
-  Jeddah: [0.333, 0.667],
-  Melbourne: [0.333, 0.667],
-  Suzuka: [0.333, 0.667],
-  Shanghai: [0.333, 0.667],
-  Miami: [0.333, 0.667],
-  'Montréal': [0.333, 0.667],
-  Monaco: [0.333, 0.667],
-  'Portimão': [0.333, 0.667],
-  Silverstone: [0.333, 0.667],
-  Spielberg: [0.333, 0.667],
-  'Spa-Francorchamps': [0.333, 0.667],
-  Budapest: [0.333, 0.667],
-  Monza: [0.333, 0.667],
+  Sakhir: [0.339, 0.756],
+  Jeddah: [0.358, 0.688],
+  Melbourne: [0.363, 0.489],
+  Suzuka: [0.337, 0.778],
+  Shanghai: [0.241, 0.513],
+  Miami: [0.345, 0.651],
+  'Montréal': [0.263, 0.584],
+  Monaco: [0.356, 0.754],
+  'Portimão': [0.228, 0.474],
+  Silverstone: [0.211, 0.711],
+  Spielberg: [0.261, 0.673],
+  'Spa-Francorchamps': [0.316, 0.744],
+  Budapest: [0.357, 0.696],
+  Monza: [0.305, 0.622],
   Madrid: [0.333, 0.667],
-  Baku: [0.333, 0.667],
-  Istanbul: [0.333, 0.667],
-  Singapore: [0.333, 0.667],
-  Austin: [0.333, 0.667],
-  'Mexico City': [0.333, 0.667],
-  'São Paulo': [0.333, 0.667],
-  'Las Vegas': [0.333, 0.667],
-  Lusail: [0.333, 0.667],
-  'Yas Marina': [0.333, 0.667],
+  Baku: [0.389, 0.726],
+  Istanbul: [0.327, 0.711],
+  Singapore: [0.356, 0.642],
+  'Mexico City': [0.325, 0.680],
+  'São Paulo': [0.297, 0.728],
+  'Las Vegas': [0.264, 0.491],
+  Lusail: [0.352, 0.623],
+  'Yas Marina': [0.218, 0.667],
+  Austin: [0.367, 0.711],
 }
 
 // Start/finish line fraction (GeoJSON circuits start at index 0).
