@@ -16,6 +16,7 @@
 // depth) and TrackStatus (label) all derive from it.
 
 import { sessionStartMs, type Race2027, type SessionKey } from '../data/season2027'
+import { fmtLockDayLocale, t, type Lang } from './i18n'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -133,26 +134,30 @@ export function cairoTimeLabel(ts: number): string {
   })
 }
 
-function lockCell(label: string, ts: number): LockCell {
-  return { label, value: cairoDayLabel(ts), sub: `locks ${cairoTimeLabel(ts)} Cairo` }
+function lockCell(label: string, ts: number, lang: Lang): LockCell {
+  const value = lang === 'ar' ? fmtLockDayLocale(ts, 'ar') : cairoDayLabel(ts)
+  const sub = lang === 'ar'
+    ? `${t('lock.locksAtCairo', lang)} ${cairoTimeLabel(ts)} القاهرة`
+    : `locks ${cairoTimeLabel(ts)} Cairo`
+  return { label, value, sub }
 }
 
 /** Lock-grid cells for the Predict header: the real lock day +
     Egypt time each pick group closes (session start). */
-export function lockCells(race: LockRace, tab: 'race' | 'sprint'): LockCell[] {
+export function lockCells(race: LockRace, tab: 'race' | 'sprint', lang: Lang = 'en'): LockCell[] {
   const weekend: LockCell = race.sprint
-    ? { label: 'Format', value: 'Sprint', sub: 'GP + Sprint' }
-    : { label: 'Format', value: 'Standard', sub: 'GP only' }
+    ? { label: t('lock.format', lang), value: t('lock.sprint', lang), sub: t('lock.gpAndSprint', lang) }
+    : { label: t('lock.format', lang), value: t('lock.standard', lang), sub: t('lock.gpOnly', lang) }
   if (tab === 'sprint') {
     return [
-      lockCell('Sprint lock', sprintLockAt(race)),
-      lockCell('S-Pole lock', sprintPoleLockAt(race)),
+      lockCell(t('lock.sprintLock', lang), sprintLockAt(race), lang),
+      lockCell(t('lock.sPoleLock', lang), sprintPoleLockAt(race), lang),
       weekend,
     ]
   }
   return [
-    lockCell('GP lock', raceLockAt(race)),
-    lockCell('Pole lock', poleLockAt(race)),
+    lockCell(t('lock.gpLock', lang), raceLockAt(race), lang),
+    lockCell(t('lock.poleLock', lang), poleLockAt(race), lang),
     weekend,
   ]
 }

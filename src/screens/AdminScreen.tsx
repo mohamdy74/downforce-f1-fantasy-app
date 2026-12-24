@@ -20,6 +20,7 @@ import {
 } from '../lib/admin'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { AlertBox } from '../components/AlertBox'
+import { fmtRaceGp, t, useLang } from '../lib/i18n'
 
 type SectionId = 'radar' | 'score' | 'picks' | 'locks' | 'results' | 'members' | 'audit'
 
@@ -52,7 +53,7 @@ function AccordionCard({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="press flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
+        className="press flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -86,6 +87,7 @@ export function AdminScreen({
   currentUserId: string | null
   onBack: () => void
 }) {
+  const { lang, isAr } = useLang()
   const [round, setRound] = useState<number>(RACES_2027[0]?.round ?? 1)
   const race = RACES_2027.find((r) => r.round === round) ?? RACES_2027[0]!
   const [openId, setOpenId] = useState<SectionId | null>('radar')
@@ -335,26 +337,26 @@ export function AdminScreen({
   return (
     <div className="space-y-3 pb-28">
       <div className="flex items-center justify-between gap-2">
-        <ScreenTitle>Stewards</ScreenTitle>
+        <ScreenTitle>{t('admin.title', lang)}</ScreenTitle>
         <button type="button" onClick={onBack} className="press tap-target btn-quiet px-3">
-          Back
+          {t('common.back', lang)}
         </button>
       </div>
 
       {/* Top quick actions matching legacy Stewards console */}
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => { void handleBackupJson() }} className="press tap-target btn-quiet flex-1 px-3 text-xs font-bold">
-          Backup JSON
+          {t('admin.backup', lang)}
         </button>
         <button type="button" disabled={busy} onClick={() => { void handleForceSync() }} className="press tap-target btn-primary flex-1 px-3 text-xs font-bold">
-          Force Sync Round
+          {t('admin.forceSync', lang)}
         </button>
       </div>
 
       {/* Target Grand Prix selector */}
       <div className="carbon-panel p-3.5">
         <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="steward-round">
-          Target Grand Prix Round
+          {t('admin.targetRound', lang)}
         </label>
         <select
           id="steward-round"
@@ -364,7 +366,7 @@ export function AdminScreen({
         >
           {RACES_2027.map((r) => (
             <option key={r.round} value={r.round}>
-              R{r.round} · {r.gp} {r.sprint ? '(Sprint)' : ''}
+              R{r.round} · {fmtRaceGp(r, lang)} {r.sprint ? (isAr ? '(سبرينت)' : '(Sprint)') : ''}
             </option>
           ))}
         </select>
@@ -379,20 +381,20 @@ export function AdminScreen({
 
       {/* 1. Live Pick Status Radar */}
       <AccordionCard
-        title="Live Pick Status Radar"
-        desc={`See who locked in for ${race.gp}`}
-        badge={`${lockedCount}/${radar.length} Locked`}
+        title={t('admin.radarTitle', lang)}
+        desc={`${t('admin.radarDesc', lang)} ${fmtRaceGp(race, lang)}`}
+        badge={`${lockedCount}/${radar.length} ${t('admin.lockedBadge', lang)}`}
         open={openId === 'radar'}
         onToggle={() => setOpenId(openId === 'radar' ? null : 'radar')}
       >
         {radar.length === 0 ? (
-          <p className="text-sm text-muted">No league members found yet.</p>
+          <p className="text-sm text-muted">{t('admin.noMembers', lang)}</p>
         ) : (
           <ul className="divide-y divide-line">
             {radar.map((row) => (
               <li key={row.user_id} className="flex items-center justify-between gap-2 py-2 text-xs">
                 <span className="truncate font-bold text-ink">{row.display_name ?? 'Unnamed driver'}</span>
-                <span className="shrink-0 tabular-nums text-muted">
+                <span className="shrink-0 df-ltr tabular-nums text-muted">
                   Pole {row.has_pole ? '✓' : '—'} · Top10 {row.top10_count}/10 · FL {row.has_fl ? '✓' : '—'} · DNF {row.has_dnf ? '✓' : '—'}
                 </span>
               </li>
@@ -403,13 +405,13 @@ export function AdminScreen({
 
       {/* 2. Score & Penalty Override */}
       <AccordionCard
-        title="Score & Penalty Override"
-        desc="Adjust round points or waive a -15 missed-submission penalty"
+        title={t('admin.scoreTitle', lang)}
+        desc={t('admin.scoreDesc', lang)}
         open={openId === 'score'}
         onToggle={() => setOpenId(openId === 'score' ? null : 'score')}
       >
         <select value={scoreUser} onChange={(e) => setScoreUser(e.target.value)} className="min-h-11 w-full rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink">
-          <option value="">— Select player —</option>
+          <option value="">{t('admin.selectPlayer', lang)}</option>
           {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name ?? m.user_id.slice(0, 8)}</option>)}
         </select>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -418,17 +420,17 @@ export function AdminScreen({
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-ink">
           <input type="checkbox" checked={waivePenalty} onChange={(e) => setWaivePenalty(e.target.checked)} className="h-4 w-4 accent-f1red" />
-          Waive negative (-15) missed-submission penalty
+          {t('admin.waivePenalty', lang)}
         </label>
         <button type="button" disabled={busy} onClick={() => { void handleOverrideScore() }} className="press tap-target btn-primary w-full px-4">
-          Save Score Override
+          {t('admin.saveScore', lang)}
         </button>
       </AccordionCard>
 
       {/* 3. Stewards Pick Override */}
       <AccordionCard
-        title="Stewards Pick Override"
-        desc="Enter or edit Pole, Fastest Lap, DNF & Top 10 grid for any player"
+        title={t('admin.picksTitle', lang)}
+        desc={t('admin.picksDesc', lang)}
         open={openId === 'picks'}
         onToggle={() => setOpenId(openId === 'picks' ? null : 'picks')}
       >
@@ -462,14 +464,14 @@ export function AdminScreen({
           ))}
         </div>
         <button type="button" disabled={busy} onClick={() => { void handleOverridePicks() }} className="press tap-target btn-primary w-full px-4">
-          Save Player Picks Override
+          {t('admin.savePicks', lang)}
         </button>
       </AccordionCard>
 
       {/* 4. Adjust Lock Deadlines */}
       <AccordionCard
-        title="Adjust Lock Deadlines"
-        desc="Set exact date & time for Qualifying and Race lock times"
+        title={t('admin.locksTitle', lang)}
+        desc={t('admin.locksDesc', lang)}
         open={openId === 'locks'}
         onToggle={() => setOpenId(openId === 'locks' ? null : 'locks')}
       >
@@ -494,14 +496,14 @@ export function AdminScreen({
           Sprint weekend
         </label>
         <button type="button" disabled={busy} onClick={() => { void handleUpdateRace() }} className="press tap-target btn-primary w-full px-4">
-          Update Lock Deadlines
+          {t('admin.updateLocks', lang)}
         </button>
       </AccordionCard>
 
       {/* 5. Manual Race Results Entry */}
       <AccordionCard
-        title="Manual Race Results Entry"
-        desc="Select P1-P10 finishing order & retired DNF drivers to score immediately"
+        title={t('admin.resultsTitle', lang)}
+        desc={t('admin.resultsDesc', lang)}
         open={openId === 'results'}
         onToggle={() => setOpenId(openId === 'results' ? null : 'results')}
       >
@@ -550,14 +552,12 @@ export function AdminScreen({
         )}
         <div className="space-y-2 border-t border-line/60 pt-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-2xs font-bold uppercase tracking-wider text-muted">Race DNF — retired drivers</p>
+            <p className="text-2xs font-bold uppercase tracking-wider text-muted">{t('admin.dnfTitle', lang)}</p>
             <span className={`rounded-full px-2 py-0.5 text-2xs font-bold tabular-nums ${dnfIds.length > 0 ? 'bg-f1red text-white' : 'bg-surface-elevated text-muted'}`}>
-              {dnfIds.length} selected
+              {dnfIds.length} {t('admin.dnfSelected', lang)}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-muted">
-            Tap every driver who retired from the race — multiple DNFs are allowed. Anyone who picked any one of them gets the DNF point. Race only, no Sprint DNF.
-          </p>
+          <p className="text-xs leading-relaxed text-muted">{t('admin.dnfDesc', lang)}</p>
           <div className="flex flex-wrap gap-1.5">
             {DRIVERS_2027.map((d) => {
               const active = dnfIds.includes(d.id)
@@ -584,15 +584,15 @@ export function AdminScreen({
           Finalize results (visible to all players)
         </label>
         <button type="button" disabled={busy} onClick={() => { void handleSaveResults() }} className="press tap-target btn-primary w-full px-4">
-          Save & Score Round
+          {t('admin.saveResults', lang)}
         </button>
       </AccordionCard>
 
       {/* 6. Player Manager */}
       <AccordionCard
-        title="Player Manager"
-        desc="Rename player display names, grant admin, or remove accounts"
-        badge={`${members.length} Players`}
+        title={t('admin.membersTitle', lang)}
+        desc={t('admin.membersDesc', lang)}
+        badge={`${members.length} ${t('admin.playersBadge', lang)}`}
         open={openId === 'members'}
         onToggle={() => setOpenId(openId === 'members' ? null : 'members')}
       >
@@ -622,11 +622,11 @@ export function AdminScreen({
                     </span>
                     <div className="flex gap-2">
                       <button type="button" disabled={busy} onClick={() => { void handleToggleRole(m) }} className="press min-h-8 rounded-md border border-line bg-surface-elevated px-2.5 font-semibold text-ink">
-                        {m.role === 'admin' ? 'Demote' : 'Make Admin'}
+                        {m.role === 'admin' ? t('admin.demote', lang) : t('admin.makeAdmin', lang)}
                       </button>
                       {!isSelf && (
                         <button type="button" disabled={busy} onClick={() => { void handleRemoveMember(m) }} className="press min-h-8 rounded-md border border-danger/40 px-2.5 font-semibold text-danger">
-                          Remove
+                          {t('admin.remove', lang)}
                         </button>
                       )}
                     </div>
@@ -640,14 +640,14 @@ export function AdminScreen({
 
       {/* 7. Audit Log */}
       <AccordionCard
-        title="Audit Log"
-        desc="Recent Steward actions recorded automatically"
+        title={t('admin.auditTitle', lang)}
+        desc={t('admin.auditDesc', lang)}
         badge={`${audit.length}`}
         open={openId === 'audit'}
         onToggle={() => setOpenId(openId === 'audit' ? null : 'audit')}
       >
         {audit.length === 0 ? (
-          <p className="text-sm text-muted">No admin actions recorded yet.</p>
+          <p className="text-sm text-muted">{t('admin.noAudit', lang)}</p>
         ) : (
           <ul className="space-y-1.5 text-xs text-muted">
             {audit.map((a) => (

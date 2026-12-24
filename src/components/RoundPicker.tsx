@@ -14,6 +14,7 @@ import { smoothScrollBehavior } from '../lib/motion'
 import { OptionCheck } from './OptionCheck'
 import { BottomSheet } from './BottomSheet'
 import { IconChevronDown } from './icons'
+import { useLang } from '../lib/i18n'
 
 export interface RoundOption {
   round: number
@@ -48,6 +49,7 @@ export function RoundPicker({ label, value, options, emptyLabel, onChange }: {
   emptyLabel: string
   onChange: (round: number) => void
 }) {
+  const { isAr } = useLang()
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const labelId = useId()
   const valueId = useId()
@@ -85,7 +87,7 @@ export function RoundPicker({ label, value, options, emptyLabel, onChange }: {
 
   return (
     <div>
-      <span className="field-label" id={labelId}>{label}</span>
+      <span className="field-label" id={labelId}>{isAr && label === 'Round' ? 'الجولة' : label}</span>
       <button
         ref={triggerRef}
         type="button"
@@ -93,7 +95,7 @@ export function RoundPicker({ label, value, options, emptyLabel, onChange }: {
         aria-expanded={open}
         aria-labelledby={`${labelId} ${valueId}`}
         onClick={openSheet}
-        className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-left"
+        className="press mt-2 flex min-h-12 w-full items-center gap-2 rounded-md border border-line bg-surface-raised px-3 text-start"
       >
         {split ? (
           <span id={valueId} className="min-w-0 flex-1">
@@ -124,7 +126,7 @@ export function RoundPicker({ label, value, options, emptyLabel, onChange }: {
                   aria-selected={value === o.round}
                   onClick={() => pick(o.round)}
                   onMouseEnter={() => setHi(idx)}
-                  className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-3 py-1.5 text-left ${value === o.round ? 'row-selected border-f1red' : 'border-transparent'} ${hi === idx ? 'row-kb-highlight' : ''}`}
+                  className={`press flex min-h-12 w-full items-center gap-3 rounded-md border px-3 py-1.5 text-start ${value === o.round ? 'row-selected border-f1red' : 'border-transparent'} ${hi === idx ? 'row-kb-highlight' : ''}`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-base font-semibold leading-snug text-ink">{parts.title}</span>

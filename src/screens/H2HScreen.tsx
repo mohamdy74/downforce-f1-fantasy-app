@@ -20,8 +20,10 @@ import { useEffect, useState } from 'react'
 import { RACES_2027, type LeaguePlayer } from '../data/season2027'
 import { loadLeagueMembers, loadLeaguePlayers, type LeagueMember } from '../lib/league'
 import { PlayerPicker } from '../components/PlayerPicker'
+import { fmtRaceShort, t, useLang } from '../lib/i18n'
 
 export function H2HScreen({ displayName, userKey }: { displayName: string; userKey: string }) {
+  const { lang } = useLang()
   const [players, setPlayers] = useState<LeaguePlayer[]>([])
   const [members, setMembers] = useState<LeagueMember[]>([])
   const [leagueState, setLeagueState] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -81,52 +83,52 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
   const bestA = scored.length > 0 ? Math.max(...scored.map((r) => r.sa)) : 0
   const bestB = scored.length > 0 ? Math.max(...scored.map((r) => r.sb)) : 0
   const comparisons = [
-    { label: 'WINS', a: winsA, b: winsB },
-    { label: 'POINTS', a: pointsA, b: pointsB },
-    { label: 'BEST', a: bestA, b: bestB },
+    { label: t('h2h.wins', lang), a: winsA, b: winsB },
+    { label: t('h2h.points', lang), a: pointsA, b: pointsB },
+    { label: t('h2h.best', lang), a: bestA, b: bestB },
   ] as const
   /* Most recent round first, like the website: R6 at the top. */
   const rounds = [...scored].reverse()
   const leagueEmpty = leagueState === 'ready' && members.length === 0
   return (
     <div className="space-y-3">
-      <h1 className="sr-only">Head-to-head</h1>
+      <h1 className="sr-only">{t('h2h.title', lang)}</h1>
       {leagueState === 'loading' ? (
         <section className="carbon-panel p-4 text-center" role="status">
-          <p className="empty-state-copy">Loading your league…</p>
+          <p className="empty-state-copy">{t('h2h.loading', lang)}</p>
         </section>
       ) : leagueState === 'error' ? (
         <section className="carbon-panel p-4 text-center" role="alert">
-          <p className="empty-state-title">League unavailable</p>
+          <p className="empty-state-title">{t('h2h.errorTitle', lang)}</p>
           <p className="empty-state-copy">
-            The league could not be loaded. Check your connection and reopen this tab.
+            {t('h2h.errorBody', lang)}
           </p>
         </section>
       ) : leagueEmpty ? (
         <div className="space-y-3">
           <section className="carbon-panel empty-state p-5 text-center">
-            <p className="empty-state-title">Your first duel starts here</p>
+            <p className="empty-state-title">{t('h2h.emptyTitle', lang)}</p>
             <p className="empty-state-copy">
-              Leagues launch soon — pick a rival and compare every round once the season opens.
+              {t('h2h.emptyBody', lang)}
             </p>
           </section>
           <section className="carbon-panel p-3.5" aria-hidden="true">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
-              <div className="rounded-md border border-line/60 border-t-2 border-t-f1red/60 bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-ink">YOU</p><p className="text-2xs text-muted">— pts</p></div>
-              <span className="display text-xl font-black italic text-f1red-text">VS</span>
+              <div className="rounded-md border border-line/60 border-t-2 border-t-f1red/60 bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-ink">{t('common.you', lang)}</p><p className="text-2xs text-muted">— pts</p></div>
+              <span className="display text-xl font-black italic text-f1red-text">{t('h2h.vs', lang)}</span>
               <div className="rounded-md border border-line/60 bg-surface-raised px-2 py-4"><p className="num text-lg font-bold text-muted">?</p><p className="text-2xs text-muted">rival</p></div>
             </div>
           </section>
           <section className="carbon-panel p-3.5">
-            <p className="micro-label">How a duel scores</p>
-            <p className="mt-2 text-sm leading-relaxed text-muted">Every round, your prediction points face your rival's. Most points wins the round — wins, total points and best round decide the duel.</p>
+            <p className="micro-label">{t('h2h.howScores', lang)}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{t('h2h.howScoresBody', lang)}</p>
           </section>
         </div>
       ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <PlayerPicker label="Player A" value={a} options={memberIds.filter((x) => x !== b)} displayName={nameOf} avatarKey={(id) => (id === userKey ? userKey : id)} onChange={pickA} variant="hero" />
-            <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
+            <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">{t('h2h.vs', lang)}</span>
             <PlayerPicker label="Player B" value={b} options={memberIds.filter((x) => x !== a)} displayName={nameOf} avatarKey={(id) => (id === userKey ? userKey : id)} onChange={pickB} variant="hero" />
           </div>
           <section className="carbon-panel df-fade-up space-y-3.5 p-4" aria-label="Duel comparison">
@@ -172,7 +174,7 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
             })}
             {scored.length === 0 && (
               <p className="border-t border-line pt-2.5 text-center text-xs text-muted">
-                No scored rounds yet — bars update live after each race.
+                {t('h2h.noScored', lang)}
               </p>
             )}
           </section>
@@ -180,7 +182,7 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
             {rounds.map(({ race, sa, sb }) => (
               <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">
                 <span className={`num num-display text-left text-2xl font-bold ${sa > sb ? 'text-gold-text' : sa < sb ? 'text-muted' : 'text-ink'}`}>{sa}</span>
-                <span className="text-center text-xs2 font-semibold tracking-[0.06em] text-muted">R{race.round} · {race.shortName.toUpperCase()} GP</span>
+                <span className="text-center text-xs2 font-semibold tracking-[0.06em] text-muted"><span className="df-ltr">R{race.round}</span> · {fmtRaceShort(race, lang)}</span>
                 <span className={`num num-display text-right text-2xl font-bold ${sb > sa ? 'text-gold-text' : sb < sa ? 'text-muted' : 'text-ink'}`}>{sb}</span>
               </li>
             ))}
@@ -188,7 +190,7 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
           {/* P3-25: a round total can be negative — the −15 no-submission
               penalty (and per-place negatives) mean a low or minus score
               is a real result, not a bug. */}
-          <p className="mt-2 text-sm leading-relaxed text-muted">A round can score below zero — missing the Top 10 costs −15 points, and wrong places lose points too.</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">{t('h2h.negativeNote', lang)}</p>
         </div>
       )}
     </div>

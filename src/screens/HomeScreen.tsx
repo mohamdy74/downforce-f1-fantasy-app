@@ -14,6 +14,7 @@ import { PICKS_CHANGED_EVENT, store } from '../lib/store'
 import { SessionRow } from '../components/SessionRow'
 import { trackOutlinePath, trackOutlineViewBox } from '../components/TrackOutline'
 import { WeekendChecklist } from '../components/WeekendChecklist'
+import { fmtCircuit, fmtRaceGp, fmtWeekendRange, t, useLang } from '../lib/i18n'
 
 /* --- Home (Paddock) ------------------------------------------------------
    Race-first Home: the preview's race hero (round kicker, next-race
@@ -24,16 +25,7 @@ import { WeekendChecklist } from '../components/WeekendChecklist'
    the Rules screen). The countdown turns red and pulses under 2h
    (website Countdown). B-01 (2026-12-07): the stat tiles and league
    snapshot were demo data — dropped; the league lives on Standings. */
-function weekendRange(startIso: string, endIso: string): string {
-  const s = new Date(`${startIso}T12:00:00Z`)
-  const e = new Date(`${endIso}T12:00:00Z`)
-  const wd = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
-  const mo = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
-  const startPart = s.getUTCMonth() === e.getUTCMonth()
-    ? `${wd(s)} ${s.getUTCDate()}`
-    : `${wd(s)} ${s.getUTCDate()} ${mo(s)}`
-  return `${startPart} – ${wd(e)} ${e.getUTCDate()} ${mo(e)} ${e.getUTCFullYear()}`
-}
+
 
 export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: {
   upcoming: Race2027 | null
@@ -46,6 +38,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
   // the whole tree every second on every tab. It only ticks while Home
   // is the active tab (and pauses while the document is hidden); the
   // session rows derive their countdowns from the same tick.
+  const { lang, isAr } = useLang()
   const raceStartUtc = upcoming?.sessions.find((x) => x.key === 'race')?.startUtc
   const countdown = useCountdown(raceStartUtc ?? upcoming?.date ?? '2027-03-14', active)
   const pad = (v: number) => String(v).padStart(2, '0')
@@ -57,8 +50,8 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
   const ghostPath = useMemo(() => (upcoming ? trackOutlinePath(upcoming.circuit) : null), [upcoming])
   const ghostViewBox = useMemo(() => (upcoming ? trackOutlineViewBox(upcoming.circuit) : '0 0 100 100'), [upcoming])
   const rangeLabel = useMemo(
-    () => (upcoming ? weekendRange(upcoming.weekendStart, upcoming.weekendEnd) : null),
-    [upcoming],
+    () => (upcoming ? fmtWeekendRange(upcoming.weekendStart, upcoming.weekendEnd, lang) : null),
+    [upcoming, lang],
   )
   /* PDF takeaway #4 — "Your weekend" checklist, derived from the SAVED
      pick for the upcoming round (a draft on Predict does not count).
@@ -75,18 +68,18 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
     [upcoming, picksTick],
   )
   const kicker = !upcoming
-    ? 'Season complete'
+    ? t('home.seasonComplete', lang)
     : upcoming.round === 1
-      ? 'Season opener · Round 1'
+      ? (isAr ? 'افتتاحية الموسم · الجولة 1' : 'Season opener · Round 1')
       : upcoming.round === RACES_2027.length
-        ? `Season finale · Round ${upcoming.round}`
-        : `Round ${upcoming.round}`
+        ? (isAr ? `ختام الموسم · الجولة ${upcoming.round}` : `Season finale · Round ${upcoming.round}`)
+        : (isAr ? `الجولة ${upcoming.round}` : `Round ${upcoming.round}`)
   /* ARCH-07: shared isRacePast — the 1 s countdown tick already
      refreshes `now` here, so no visibility hook is needed. */
   const now = Date.now()
   const nextIdx = sessions.findIndex((s) => new Date(`${s.date}T23:59:59Z`).getTime() >= now)
   const doneCount = RACES_2027.filter((r) => isRacePast(r, now)).length
-  /* Red pulse in the final 2h before lights out (website Countdown:
+  /* Red pulse in the final 2h before race day (website Countdown:
      under 2h → text-primary + animate-pulse). */
   const hot = !countdown.done && countdown.d === 0 && countdown.h < 2
   return (
@@ -103,28 +96,30 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
             {upcoming ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-f1red/40 bg-f1red/15 px-2.5 py-0.5 font-numbers text-2xs font-bold uppercase tracking-[0.14em] text-f1red-text">
                 <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-f1red" />
-                Next race
+                {t('home.nextRace', lang)}
               </span>
             ) : (
-              <span className="hero-eyebrow">Season complete</span>
+              <span className="hero-eyebrow">{t('home.seasonComplete', lang)}</span>
             )}
             {upcoming?.sprint && <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface-raised px-2 py-0.5 font-numbers text-2xs font-bold tracking-[0.08em] text-ink">SPRINT</span>}
           </div>
           <h1 id="next-gp-heading" className="title relative mt-2">
             {upcoming ? (
-              <>
-                {/* Two-font lockup (user pick 2026-12-04): first word in
-                    Allura, the rest in Exo 2 700 italic. */}
-                <span className="lockup-script">{upcoming.shortName.split(' ')[0]}</span>{' '}
-                <span className="lockup-surname">{[...upcoming.shortName.split(' ').slice(1), 'GP'].join(' ')}</span>
-              </>
+              isAr ? (
+                <span className="font-bold">{fmtRaceGp(upcoming, 'ar')}</span>
+              ) : (
+                <>
+                  <span className="lockup-script">{upcoming.shortName.split(' ')[0]}</span>{' '}
+                  <span className="lockup-surname">{[...upcoming.shortName.split(' ').slice(1), 'GP'].join(' ')}</span>
+                </>
+              )
             ) : (
-              'Season complete'
+              t('home.seasonComplete', lang)
             )}
           </h1>
           {upcoming && (
             <p className="hero-meta relative mt-1">
-              {upcoming.circuit} · {rangeLabel}
+              {fmtCircuit(upcoming, lang)} · {rangeLabel}
             </p>
           )}
           {upcoming ? (
@@ -134,18 +129,18 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
               aria-label={countdown.done ? 'Race day' : `Next race in ${countdown.d} days, ${countdown.h} hours, ${countdown.m} minutes and ${countdown.s} seconds`}
             >
               {countdown.done ? (
-                <span className="num flex-1 py-2 text-center text-lg2 font-black">RACE DAY</span>
+                <span className="num flex-1 py-2 text-center text-lg2 font-black">{t('home.raceDay', lang)}</span>
               ) : (
                 <>
-                  <div className="count-box"><b>{pad(countdown.d)}</b><span>Days</span></div>
-                  <div className="count-box"><b>{pad(countdown.h)}</b><span>Hrs</span></div>
-                  <div className="count-box"><b>{pad(countdown.m)}</b><span>Min</span></div>
-                  {countdown.d <= 7 && <div className="count-box"><b>{pad(countdown.s)}</b><span>Sec</span></div>}
+                  <div className="count-box"><b className="df-ltr">{pad(countdown.d)}</b><span>{t('home.days', lang)}</span></div>
+                  <div className="count-box"><b className="df-ltr">{pad(countdown.h)}</b><span>{t('home.hrs', lang)}</span></div>
+                  <div className="count-box"><b className="df-ltr">{pad(countdown.m)}</b><span>{t('home.min', lang)}</span></div>
+                  {countdown.d <= 7 && <div className="count-box"><b className="df-ltr">{pad(countdown.s)}</b><span>{t('home.sec', lang)}</span></div>}
                 </>
               )}
             </div>
           ) : (
-            <p className="hero-meta relative mt-4">The 2027 season is complete — see you in 2028.</p>
+            <p className="hero-meta relative mt-4">{t('home.seasonCompleteMsg', lang)}</p>
           )}
         </section>
       </div>
@@ -157,8 +152,8 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
           Standings tab (empty until the backend wires it). */}
 
       <button type="button" onClick={() => goPredict('race')} className="hero-cta press tap-target">
-        Make Predictions
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        {t('home.makePredictions', lang)}
+        <svg className={isAr ? 'df-flip-rtl' : undefined} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
 
       {upcoming && checklist && (
@@ -174,8 +169,8 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
 
       <section className="pt-1" aria-label="Season progress">
         <div className="flex items-center justify-between">
-          <span className="micro-label">Season progress</span>
-          <span className="micro-label">{doneCount} / {RACES_2027.length} races</span>
+          <span className="micro-label">{t('home.seasonProgress', lang)}</span>
+          <span className="micro-label"><span className="df-ltr">{doneCount} / {RACES_2027.length}</span> {t('home.races', lang)}</span>
         </div>
         <div className="mt-2 flex gap-1" role="img" aria-label={`${doneCount} of ${RACES_2027.length} races completed`}>
           {RACES_2027.map((r) => (
@@ -188,7 +183,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
       </section>
 
       <section className="pt-2" aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading" className="mb-3 text-base">Weekend sessions</h2>
+        <h2 id="sessions-heading" className="mb-3 text-base">{t('home.weekendSessions', lang)}</h2>
         <ol className="space-y-2">
           {sessions.map((s, i) => {
             const isSaved = checklist
@@ -216,9 +211,9 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
             )
           })}
         </ol>
-        <p className="mt-2 text-xs leading-relaxed text-muted">Tap a session to make its pick; finished sessions open Results.</p>
-        <button type="button" onClick={onResults} className="press tap-target mt-1 w-full text-left text-sm font-semibold text-f1red-text">
-          Results · completed rounds →
+        <p className="mt-2 text-xs leading-relaxed text-muted">{t('home.sessionsHint', lang)}</p>
+        <button type="button" onClick={onResults} className="press tap-target mt-1 w-full text-start text-sm font-semibold text-f1red-text">
+          {t('home.resultsLink', lang)} {isAr ? '←' : '→'}
         </button>
       </section>
 
@@ -227,7 +222,7 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
           full viewport down. One quiet link row keeps it discoverable. */}
       {!checklist && (
         <button type="button" onClick={onRules} className="press tap-target flex h-12 w-full items-center text-xs2 font-semibold text-muted">
-          See the full rules →
+          {t('home.seeRules', lang)} {isAr ? '←' : '→'}
         </button>
       )}
     </div>

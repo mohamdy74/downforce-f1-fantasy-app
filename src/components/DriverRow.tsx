@@ -18,7 +18,7 @@ import { IconChevronDown } from './icons'
     every row. */
 export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Driver2027; right?: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-12 items-center gap-3 py-1 pl-3">
+    <div dir="ltr" className="relative flex min-h-12 items-center gap-3 py-1 pl-3 text-left">
       <span aria-hidden="true" className="team-rail absolute bottom-2 left-0 top-2 w-1 rounded-full" style={{ background: TEAM_RAIL_COLORS[driver.team] ?? 'var(--color-muted)' }} />
       <span className="num w-9 shrink-0 text-lg font-bold" style={{ color: teamTextVar(driver.team) }}>#{driver.number}</span>
       <div className="min-w-0 flex-1">
@@ -35,7 +35,6 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
   )
 })
 
-/** One row of an ordered Top 10 / Top 8 list. Flat layout (no nested
 /** Bonus-pick driver picker (Race mode: Pole / Fastest Lap / DNF).
     The native <select> opened the OS-white sheet with no team colours,
     so this is a custom in-app bottom sheet with the same props, values

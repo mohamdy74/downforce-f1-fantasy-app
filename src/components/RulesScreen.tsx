@@ -6,6 +6,7 @@ import { SectionHead } from './ui'
 import { ScreenTitle } from './ScreenTitle'
 import { StatusPill } from './StatusPill'
 import { IconChevronLeft } from './icons'
+import { t, useLang } from '../lib/i18n'
 
 function scoreColorClass(pts: string, gold = false): string {
   if (gold) return 'text-gold-text'
@@ -19,7 +20,7 @@ function PointsRow({ label, pts, gold = false }: { label: string; pts: string; g
   return (
     <div className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
       <span className="text-sm2 text-muted">{label}</span>
-      <span className={`num shrink-0 text-base font-bold ${scoreColorClass(pts, gold)}`}>{pts}</span>
+      <span className={`num df-ltr shrink-0 text-base font-bold ${scoreColorClass(pts, gold)}`}>{pts}</span>
     </div>
   )
 }
@@ -34,6 +35,7 @@ function RulesCard({ title, children }: { title: string; children: React.ReactNo
 }
 
 export function RulesScreen({ onBack }: { onBack: () => void }) {
+  const { lang, isAr } = useLang()
   return (
     <div className="space-y-3">
       <div>
@@ -43,16 +45,16 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
           aria-label="Back to previous screen"
           className="press tap-target btn-quiet flex items-center gap-1 px-3"
         >
-          <IconChevronLeft /> Back
+          <span className={isAr ? 'df-flip-rtl inline-flex' : 'inline-flex'}><IconChevronLeft /></span> {t('common.back', lang)}
         </button>
       </div>
-      <ScreenTitle>Rules</ScreenTitle>
+      <ScreenTitle>{t('rules.title', lang)}</ScreenTitle>
       <p className="text-sm2 leading-relaxed text-muted">
-        Predict the Top 10, plus three bonus picks — pole, fastest lap and DNF. Points are awarded after the chequered flag.
+        {t('rules.intro', lang)}
       </p>
-      <p className="text-sm2 leading-relaxed text-muted">2027 season: 24 rounds · 10 sprint weekends.</p>
+      <p className="text-sm2 leading-relaxed text-muted">{t('rules.season', lang)}</p>
 
-      <RulesCard title="Top 10 accuracy">
+      <RulesCard title={t('rules.top10Card', lang)}>
         <div className="divide-y divide-line">
           {SCORING_TOP10.map((row) => (
             <PointsRow key={row.rules} label={row.rules} pts={row.pts} />
@@ -60,7 +62,7 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
         </div>
       </RulesCard>
 
-      <RulesCard title="Bonuses &amp; penalty">
+      <RulesCard title={t('rules.bonusCard', lang)}>
         <div className="divide-y divide-line">
           {SCORING_BONUSES.map((row) => (
             <PointsRow
@@ -74,15 +76,15 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
         <p className="mt-3 text-xs2 leading-relaxed text-muted">DNF pick excludes Cadillac and Aston Martin drivers.</p>
       </RulesCard>
 
-      <RulesCard title="Lock deadlines">
+      <RulesCard title={t('rules.lockCard', lang)}>
         <div className="space-y-2.5 text-sm2 leading-relaxed text-muted">
-          <p>Pole position pick closes when qualifying starts.</p>
-          <p>Top 10, fastest lap and DNF picks close when the race starts.</p>
-          <p>Locking is automatic — late or missing picks are not accepted.</p>
+          <p>{t('rules.lock1', lang)}</p>
+          <p>{t('rules.lock2', lang)}</p>
+          <p>{t('rules.lock3', lang)}</p>
         </div>
       </RulesCard>
 
-      <RulesCard title="Max points per weekend">
+      <RulesCard title={t('rules.maxCard', lang)}>
         <div className="divide-y divide-line">
           <PointsRow label="Perfect Top 10 (10 × +3)" pts={`+${10 * TOP10_EXACT_POINTS}`} />
           <PointsRow label="Pole + Fastest lap + DNF" pts={`+${POLE_POINTS + FASTEST_LAP_POINTS + DNF_POINTS}`} />
@@ -94,15 +96,15 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
       </RulesCard>
 
       <div className="flex items-center gap-2 pt-2">
-        <h2 className="text-xl2 leading-tight">Sprint weekends</h2>
+        <h2 className="text-xl2 leading-tight">{t('rules.sprintTitle', lang)}</h2>
         <StatusPill tone="muted-outline">SPRINT</StatusPill>
       </div>
       <p className="text-sm2 leading-relaxed text-muted">
-        On sprint weekends, Sprint mode appears in Predict. You predict the first 8 sprint positions (exact only) plus the sprint pole. Sprint points add directly to that round&apos;s total.
+        {t('rules.sprintIntro', lang)}
       </p>
       <p className="text-sm2 leading-relaxed text-muted">2027 has 10 sprint weekends — the most ever.</p>
 
-      <RulesCard title="Sprint points">
+      <RulesCard title={t('rules.sprintPointsCard', lang)}>
         <div className="divide-y divide-line">
           {SCORING_SPRINT.map((row) => (
             <PointsRow key={row.rules} label={row.rules} pts={row.pts} />
@@ -110,11 +112,11 @@ export function RulesScreen({ onBack }: { onBack: () => void }) {
         </div>
       </RulesCard>
 
-      <RulesCard title="Sprint lock deadlines">
+      <RulesCard title={t('rules.sprintLockCard', lang)}>
         <div className="space-y-2.5 text-sm2 leading-relaxed text-muted">
-          <p>Sprint pole pick closes when sprint qualifying starts.</p>
-          <p>Sprint top 8 picks close when the sprint starts.</p>
-          <p>The sprint pole is a separate pick, saved on its own.</p>
+          <p>{t('rules.sprintLock1', lang)}</p>
+          <p>{t('rules.sprintLock2', lang)}</p>
+          <p>{t('rules.sprintLock3', lang)}</p>
         </div>
       </RulesCard>
     </div>

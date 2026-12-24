@@ -8,10 +8,12 @@ import type { LeaguePlayer } from '../data/season2027'
 import { Notice } from '../components/ui'
 import { DriverRow } from '../components/DriverRow'
 import { PlayerRow, PodiumBlock } from '../components/StandingsRows'
+import { t, useLang } from '../lib/i18n'
 
 type StandingsView = 'league' | 'drivers'
 
 export function StandingsScreen({ userKey }: { userKey: string }) {
+  const { lang, isAr } = useLang()
   const [view, setView] = useState<StandingsView>('league')
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [leaderboard, setLeaderboard] = useState<LeaguePlayer[]>([])
@@ -54,7 +56,7 @@ export function StandingsScreen({ userKey }: { userKey: string }) {
 
   return (
     <div className="space-y-3">
-      <h1 className="sr-only">Standings</h1>
+      <h1 className="sr-only">{t('standings.title', lang)}</h1>
       <div role="group" aria-label="Standings view" className="grid grid-cols-2 gap-1.5">
         {(['league', 'drivers'] as const).map((id) => (
           <button
@@ -64,7 +66,7 @@ export function StandingsScreen({ userKey }: { userKey: string }) {
             onClick={() => setView(id)}
             className={`press min-h-11 rounded-md border px-2 font-numbers text-2xs font-bold uppercase tracking-wider ${view === id ? 'border-f1red bg-surface-elevated text-ink' : 'border-line text-muted'}`}
           >
-            {id === 'league' ? 'League' : 'Drivers'}
+            {id === 'league' ? t('standings.league', lang) : t('standings.drivers', lang)}
           </button>
         ))}
       </div>
@@ -73,20 +75,20 @@ export function StandingsScreen({ userKey }: { userKey: string }) {
         <div className="space-y-2">
           {leagueState === 'loading' ? (
             <section className="carbon-panel p-4 text-center" role="status">
-              <p className="empty-state-copy">Loading the league table…</p>
+              <p className="empty-state-copy">{t('standings.loading', lang)}</p>
             </section>
           ) : leagueState === 'error' ? (
             <section className="carbon-panel p-4 text-center" role="alert">
-              <p className="empty-state-title">League table unavailable</p>
+              <p className="empty-state-title">{t('standings.errorTitle', lang)}</p>
               <p className="empty-state-copy">
-                The leaderboard could not be loaded. Check your connection and reopen this tab.
+                {t('standings.errorBody', lang)}
               </p>
             </section>
           ) : leaderboard.length === 0 ? (
             <section className="carbon-panel p-4 text-center">
-              <p className="empty-state-title">No league yet</p>
+              <p className="empty-state-title">{t('standings.emptyTitle', lang)}</p>
               <p className="empty-state-copy">
-                Leagues launch soon — your table and podium will appear here once scoring begins.
+                {t('standings.emptyBody', lang)}
               </p>
               <div className="mt-4 grid grid-cols-3 items-end gap-2" aria-hidden="true">
                 <div className="flex h-16 flex-col items-center justify-center rounded-md border border-line/60 bg-carbon">
@@ -107,7 +109,7 @@ export function StandingsScreen({ userKey }: { userKey: string }) {
                 onClick={() => setView('drivers')}
                 className="press tap-target btn-quiet mt-4 w-full px-4"
               >
-                View 2027 Entry List →
+                {t('standings.viewEntry', lang)} {isAr ? '←' : '→'}
               </button>
             </section>
           ) : (
@@ -144,15 +146,15 @@ export function StandingsScreen({ userKey }: { userKey: string }) {
 
       <div className={view === 'drivers' ? undefined : 'hidden'}>
         <div className="space-y-3">
-          <Notice>The 2027 season has not started yet — drivers are grouped by team below, not ranked by points.</Notice>
+          <Notice>{t('standings.preseasonNotice', lang)}</Notice>
           <section className="carbon-panel p-3.5">
-            <h2 className="text-base">2027 entry list</h2>
+            <h2 className="text-base">{t('standings.entryList', lang)}</h2>
             <div className="mt-3 space-y-3">
               {driversByTeam.map(({ team, drivers }) => (
                 <div key={team}>
                   <div className="mb-1 flex items-center gap-2 border-b border-line pb-1">
                     <span className="team-dot h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TEAM_RAIL_COLORS[team] ?? 'var(--color-muted)' }} aria-hidden="true" />
-                    <span className="micro-label text-ink">{team}</span>
+                    <span className="micro-label df-ltr text-ink">{team}</span>
                   </div>
                   <div className="divide-y divide-line/60">
                     {drivers.map((d) => (

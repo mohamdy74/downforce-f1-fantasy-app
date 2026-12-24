@@ -11,6 +11,7 @@
 
 import type { LeaguePlayer } from '../data/season2027'
 import { AvatarCircle } from './AvatarCircle'
+import { t, useLang } from '../lib/i18n'
 import { StatusPill } from './StatusPill'
 import { IconChevronDown, IconChevronUp } from './icons'
 
@@ -62,6 +63,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isTied = false, 
   expanded: boolean
   onToggle: () => void
 }) {
+  const { lang } = useLang()
   const staggerClass = player.rank === 1 ? 'df-stagger-1' : player.rank === 2 ? 'df-stagger-2' : player.rank === 3 ? 'df-stagger-3' : ''
   return (
     <div className={`rounded-md ${staggerClass} ${PODIUM[player.rank] ?? 'bg-surface-raised text-ink'}`}>
@@ -70,14 +72,14 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isTied = false, 
         onClick={onToggle}
         aria-expanded={expanded}
         aria-label={`${player.name}, ${player.points} points, rank ${player.rank}. ${expanded ? 'Hide' : 'Show'} round-by-round points.`}
-        className="press tap-target flex w-full items-center gap-3 px-3 py-2 text-left"
+        className="press tap-target flex w-full items-center gap-3 px-3 py-2 text-start"
       >
         <span className="num num-display flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-black/15 text-xl font-bold">P{player.rank}</span>
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="truncate text-base font-bold uppercase">{player.name}</span>
-            {isYou && <StatusPill tone="red">YOU</StatusPill>}
+            {isYou && <StatusPill tone="red">{t('common.you', lang)}</StatusPill>}
           </div>
           {/* Re-audit P2: the sub-line at opacity-80 was 4.31:1 on
               bronze (fails AA); full-strength gold-ink is 5.71:1. */}
@@ -85,7 +87,7 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isTied = false, 
               over P2; everyone else's is their DEFICIT to the leader
               — the old "GAP +4" read the same for both. */}
           <div className="mt-0.5 text-xs2 font-semibold">
-            {player.points} PTS · {isTied ? 'TIED' : player.rank === 1 ? `LEADS BY ${gapToSecond}` : `${gapToSecond} BEHIND`}
+            <span className="df-ltr">{player.points}</span> {t('common.pts', lang)} · {isTied ? t('standings.tied', lang) : player.rank === 1 ? `${t('standings.leadsBy', lang)} ${gapToSecond}` : `${t('standings.behind', lang)} ${gapToSecond}`}
           </div>
         </div>
         <ExpandToggle expanded={expanded} label="round points" />
@@ -110,6 +112,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
   expanded: boolean
   onToggle: () => void
 }) {
+  const { lang } = useLang()
   const gap = leaderPoints - player.points
   return (
     <li
@@ -127,7 +130,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
         onClick={onToggle}
         aria-expanded={expanded}
         aria-label={`${player.name}, ${player.points} points, rank ${player.rank}. ${expanded ? 'Hide' : 'Show'} round-by-round points.`}
-        className="press tap-target flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left"
+        className="press tap-target flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start"
       >
         <span className="num w-8 shrink-0 text-center text-base font-bold text-muted">P{player.rank}</span>
         <AvatarCircle name={player.name} identityKey={identityKey} size="sm" />
@@ -136,15 +139,15 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
             <span className="truncate text-sm2 font-semibold text-ink">
               {player.name}
             </span>
-            {isYou && <StatusPill tone="red">YOU</StatusPill>}
+            {isYou && <StatusPill tone="red">{t('common.you', lang)}</StatusPill>}
           </div>
           {/* UX-06: shortened + one line — the old "14 exact Top 10s ·
               2 poles · 6 rounds" wrapped with orphan "rounds" at 390px. */}
           <div className="whitespace-nowrap truncate text-xs2 text-muted">
-            {player.exactTop10} exact · {player.poles} poles · {player.roundsPlayed} rounds
+            {player.exactTop10} {t('standings.exact', lang)} · {player.poles} {t('standings.poles', lang)} · {player.roundsPlayed} {t('standings.rounds', lang)}
           </div>
         </div>
-        <div className="shrink-0 text-right">
+        <div className="shrink-0 text-end">
           <span className="num num-display block text-lg font-bold leading-tight text-ink">{player.points}</span>
           {gap > 0 && <span className="block text-xs text-muted">(−{gap})</span>}
         </div>

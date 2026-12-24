@@ -5,6 +5,7 @@ import { fmtDate } from '../lib/utils'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { Notice } from '../components/ui'
 import { IconChevronLeft } from '../components/icons'
+import { fmtCircuit, fmtDateLocale, fmtRaceGp, t, useLang } from '../lib/i18n'
 
 interface ResultRow {
   race_round: number
@@ -36,6 +37,7 @@ function readNum(obj: Record<string, unknown> | null | undefined, key: string): 
 }
 
 export function ResultsScreen({ onBack }: { onBack?: () => void }) {
+  const { lang, isAr } = useLang()
   const [results, setResults] = useState<ResultRow[]>([])
   const [scores, setScores] = useState<ScoreRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -143,25 +145,25 @@ export function ResultsScreen({ onBack }: { onBack?: () => void }) {
             aria-label="Back to previous screen"
             className="press tap-target btn-quiet flex items-center gap-1 px-3"
           >
-            <IconChevronLeft /> Back
+            <span className={isAr ? 'df-flip-rtl inline-flex' : 'inline-flex'}><IconChevronLeft /></span> {t('common.back', lang)}
           </button>
         </div>
       )}
-      <ScreenTitle>Results</ScreenTitle>
+      <ScreenTitle>{t('results.title', lang)}</ScreenTitle>
 
       {loading ? (
         <section className="carbon-panel p-4">
-          <p className="text-sm text-muted">Loading official results…</p>
+          <p className="text-sm text-muted">{t('results.loading', lang)}</p>
         </section>
       ) : activeRound === null || !activeRace ? (
         <>
           <Notice>
-            No 2027 results yet — the season opens {fmtDate(opener.date)} at {opener.circuit}. Finalized podiums and your points breakdown appear here right after each race.
+            {isAr ? `لسه ما فيش نتائج لموسم 2027 — الافتتاحية ${fmtDateLocale(opener.date, 'ar')} في ${fmtCircuit(opener, 'ar')}. المنصة وتفاصيل نقاطك هتظهر هنا بعد كل سباق.` : `No 2027 results yet — the season opens ${fmtDate(opener.date)} at ${opener.circuit}. Finalized podiums and your points breakdown appear here right after each race.`}
           </Notice>
           <section className="carbon-panel space-y-3 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-ink">Round 1 · {opener.gp}</h2>
-              <span className="pts-badge">UPCOMING</span>
+              <h2 className="text-base font-bold text-ink">{isAr ? 'الجولة 1' : 'Round 1'} · {fmtRaceGp(opener, lang)}</h2>
+              <span className="pts-badge">{t('results.upcoming', lang)}</span>
             </div>
             <div className="grid grid-cols-3 items-end gap-2 pt-2 text-center">
               <div className="rounded-lg border border-line bg-surface-raised px-2 py-3">
@@ -178,8 +180,8 @@ export function ResultsScreen({ onBack }: { onBack?: () => void }) {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs text-muted">
-              <div className="rounded-md border border-line bg-surface-raised px-3 py-2">Pole · TBD</div>
-              <div className="rounded-md border border-line bg-surface-raised px-3 py-2">Fastest Lap · TBD</div>
+              <div className="rounded-md border border-line bg-surface-raised px-3 py-2">{t('results.pole', lang)} · TBD</div>
+              <div className="rounded-md border border-line bg-surface-raised px-3 py-2">{t('results.fastestLap', lang)} · TBD</div>
             </div>
           </section>
         </>
@@ -188,7 +190,7 @@ export function ResultsScreen({ onBack }: { onBack?: () => void }) {
           {roundsWithResults.length > 1 && (
             <div className="carbon-panel p-3">
               <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="results-round">
-                Completed round
+                {t('results.completedRound', lang)}
               </label>
               <select
                 id="results-round"

@@ -829,31 +829,50 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
 /* Compact identity pass (user 2026-12-19): one pts-badge language. */
 .pts-badge { display:inline-flex; flex-shrink:0; align-items:center; border:1px solid var(--color-line); border-radius:999px; padding:2px 10px; font-family:var(--font-numbers); font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--color-muted); white-space:nowrap; }
 
-/* RTL (Arabic) support: keeps brand lockup, track maps, and timers strictly LTR
-   while letting Arabic prose flow naturally right-to-left. */
+/* RTL (Arabic) support: true native Arabic typography while keeping brand lockup,
+   driver codes, track maps, numeric scores, and +3 PTS badges strictly LTR-isolated. */
 html[dir="rtl"] body {
   font-family: 'Cairo', 'Tajawal', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] .empty-state-title,
+html[dir="rtl"] .eyebrow,
+html[dir="rtl"] .micro-label,
+html[dir="rtl"] .font-display,
+html[dir="rtl"] .display {
+  font-family: 'Cairo', 'Tajawal', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+html[dir="rtl"] button {
+  letter-spacing: 0;
 }
 html[dir="rtl"] .df-ltr {
   direction: ltr;
   unicode-bidi: isolate;
 }
-html[dir="rtl"] .tabular-nums {
+html[dir="rtl"] .pts-badge {
   unicode-bidi: isolate;
+}
+html[dir="rtl"] .tabular-nums,
+html[dir="rtl"] .num {
+  unicode-bidi: isolate;
+}
+html[dir="rtl"] .df-flip-rtl {
+  transform: scaleX(-1);
 }
 html[dir="rtl"] .df-nav-pill {
   left: auto;
   right: 0.375rem;
 }
-
-/* Arabic headings: no synthesized italic slant and no letter-spacing
-   (tracking breaks Arabic letter joining). */
-html[dir="rtl"] h1,
-html[dir="rtl"] h2,
-html[dir="rtl"] h3,
-html[dir="rtl"] .display,
-html[dir="rtl"] .title,
-html[dir="rtl"] .empty-state-title {
-  font-style: normal;
-  letter-spacing: normal;
+html[dir="rtl"] .round-capsule button {
+  padding-left: 1rem;
+  padding-right: 0.5rem;
+}
+html[dir="rtl"] .scroll-fade-x {
+  mask-image: linear-gradient(270deg, black, black calc(100% - 36px), transparent);
+  -webkit-mask-image: linear-gradient(270deg, black, black calc(100% - 36px), transparent);
 }

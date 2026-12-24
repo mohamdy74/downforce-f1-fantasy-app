@@ -21,6 +21,7 @@ import { SlotGridEditor } from '../components/SlotGridEditor'
 import { TrackStatus } from '../components/TrackStatus'
 import { AlertBox } from '../components/AlertBox'
 import { IconX } from '../components/icons'
+import { fmtCircuit, fmtCountry, t, useLang } from '../lib/i18n'
 
 export type PredictTarget = {
   tab: 'race' | 'sprint'
@@ -44,6 +45,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
   onTargetHandled: () => void
   onRules: () => void
 }) {
+  const { lang, isAr } = useLang()
   const gpRound = race?.round ?? 1
   const [sprintTab, setSprintTab] = useState<'race' | 'sprint'>('race')
   const [gpStep, setGpStep] = useState<GpStep>('pole')
@@ -103,7 +105,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
 
   const [lastGp, setLastGp] = useState(() => initialScan.lastGp)
   const [lastSprint, setLastSprint] = useState(() => initialScan.lastSprint)
-  const lockTimelineCells = useMemo(() => (race ? lockCells(race, activeTab) : []), [race, activeTab])
+  const lockTimelineCells = useMemo(() => (race ? lockCells(race, activeTab, lang) : []), [race, activeTab, lang])
 
   const top10Count = useMemo(() => top10Slots.filter(Boolean).length, [top10Slots])
   const top8Count = useMemo(() => top8Slots.filter(Boolean).length, [top8Slots])
@@ -303,8 +305,8 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       if (gpStep === 'pole') {
         const isSaved = Boolean(pole) && !poleDirty
         return {
-          label: poleLocked ? 'Pole locked' : isSaved ? 'Pole saved ✓' : 'Save pole',
-          sub: poleLocked ? 'Qualifying has started' : isSaved ? 'Saved separately from Top 10' : pole ? (driverById(pole)?.name ?? 'Ready') : 'Pick a driver first',
+          label: poleLocked ? t('predict.poleLocked', lang) : isSaved ? t('predict.poleSaved', lang) : t('predict.savePole', lang),
+          sub: poleLocked ? t('predict.qualiStarted', lang) : isSaved ? t('predict.savedSeparate10', lang) : pole ? (driverById(pole)?.name ?? '') : t('predict.pickDriverFirst', lang),
           saved: isSaved && !poleLocked,
           disabled: poleLocked || !pole || !poleDirty,
           onClick: saveGpPole,
@@ -313,8 +315,8 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       if (gpStep === 'top10') {
         const isSaved = savedFlash === 'top10'
         return {
-          label: locked ? 'Picks locked' : isSaved ? 'Top 10 saved ✓' : 'Save Top 10',
-          sub: locked ? 'Race has started' : `${top10Count}/10 · Saved on device`,
+          label: locked ? t('predict.picksLocked', lang) : isSaved ? t('predict.top10Saved', lang) : t('predict.saveTop10', lang),
+          sub: locked ? t('predict.raceStarted', lang) : `${top10Count}/10 · ${t('predict.savedOnDevice', lang)}`,
           saved: isSaved && !locked,
           disabled: locked || top10Count === 0,
           onClick: () => saveGpDraft('top10'),
@@ -322,8 +324,8 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       }
       const isSaved = savedFlash === 'bonuses'
       return {
-        label: locked ? 'Picks locked' : isSaved ? 'Bonuses saved ✓' : 'Save bonuses',
-        sub: locked ? 'Race has started' : `${bonusesCount}/2 · Saved on device`,
+        label: locked ? t('predict.picksLocked', lang) : isSaved ? t('predict.bonusesSaved', lang) : t('predict.saveBonuses', lang),
+        sub: locked ? t('predict.raceStarted', lang) : `${bonusesCount}/2 · ${t('predict.savedOnDevice', lang)}`,
         saved: isSaved && !locked,
         disabled: locked || bonusesCount === 0,
         onClick: () => saveGpDraft('bonuses'),
@@ -332,8 +334,8 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
     if (sprintStep === 'sprintPole') {
       const isSaved = Boolean(sprintPole) && !sprintPoleDirty
       return {
-        label: sprintPoleLocked ? 'Sprint pole locked' : isSaved ? 'Sprint pole saved ✓' : 'Save sprint pole',
-        sub: sprintPoleLocked ? 'Sprint qualifying started' : isSaved ? 'Saved separately from Top 8' : sprintPole ? (driverById(sprintPole)?.name ?? 'Ready') : 'Pick a driver first',
+        label: sprintPoleLocked ? t('predict.sprintPoleLocked', lang) : isSaved ? t('predict.sprintPoleSaved', lang) : t('predict.saveSprintPole', lang),
+        sub: sprintPoleLocked ? t('predict.sqStarted', lang) : isSaved ? t('predict.savedSeparate8', lang) : sprintPole ? (driverById(sprintPole)?.name ?? '') : t('predict.pickDriverFirst', lang),
         saved: isSaved && !sprintPoleLocked,
         disabled: sprintPoleLocked || !sprintPole || !sprintPoleDirty,
         onClick: saveSprintPole,
@@ -341,8 +343,8 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
     }
     const isSaved = savedFlash === 'sprint8'
     return {
-      label: sprintLocked ? 'Sprint locked' : isSaved ? 'Sprint 8 saved ✓' : 'Save Sprint 8',
-      sub: sprintLocked ? 'Sprint has started' : `${top8Count}/8 · Saved on device`,
+      label: sprintLocked ? t('predict.sprintLocked', lang) : isSaved ? t('predict.sprint8Saved', lang) : t('predict.saveSprint8', lang),
+      sub: sprintLocked ? t('predict.sprintStarted', lang) : `${top8Count}/8 · ${t('predict.savedOnDevice', lang)}`,
       saved: isSaved && !sprintLocked,
       disabled: sprintLocked || top8Count === 0,
       onClick: saveSprintDraft,
@@ -356,25 +358,25 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       {/* Compact single-line meta bar (no duplicated giant GP title below RoundPicker) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 truncate text-xs2 font-semibold text-muted">
-          <span className="font-numbers font-bold uppercase tracking-wider text-f1red-text">R{race.round}</span>
+          <span className="font-numbers df-ltr font-bold uppercase tracking-wider text-f1red-text">R{race.round}</span>
           {' · '}
-          {race.circuit}
-          {race.country ? `, ${race.country}` : ''}
+          {fmtCircuit(race, lang)}
+          {race.country ? `، ${fmtCountry(race, lang)}` : ''}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <TrackStatus race={race} pastLabel="Locked" />
+          <TrackStatus race={race} pastLabel={t('common.locked', lang)} />
           <button
             type="button"
             onClick={onRules}
             className="press inline-flex min-h-11 items-center px-1 font-numbers text-2xs font-bold uppercase tracking-wider text-f1red-text"
           >
-            Rules →
+            {t('common.rules', lang)} {isAr ? '←' : '→'}
           </button>
         </div>
       </div>
 
       {/* Single-line aligned 3-column Lock Timeline */}
-      <div className="carbon-panel grid grid-cols-3 divide-x divide-line px-1 py-2.5" role="group" aria-label="Lock timeline">
+      <div className="carbon-panel grid grid-cols-3 divide-x divide-line rtl:divide-x-reverse px-1 py-2.5" role="group" aria-label="Lock timeline">
         {lockTimelineCells.map((c) => (
           <div key={c.label} className="min-w-0 px-1.5 text-center">
             <p className="micro-label truncate leading-tight">{c.label}</p>
@@ -387,17 +389,17 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       {/* Sprint weekend format switcher */}
       {race.sprint && (
         <div role="group" aria-label="Weekend format" className="grid grid-cols-2 gap-1.5">
-          {(['race', 'sprint'] as const).map((t) => (
+          {(['race', 'sprint'] as const).map((tabKey) => (
             <button
-              key={t}
+              key={tabKey}
               type="button"
-              aria-pressed={activeTab === t}
-              onClick={() => setSprintTab(t)}
+              aria-pressed={activeTab === tabKey}
+              onClick={() => setSprintTab(tabKey)}
               className={`press min-h-11 touch-manipulation rounded-md border px-2 font-numbers text-2xs font-bold uppercase tracking-wider ${
-                activeTab === t ? 'border-f1red bg-surface-elevated text-ink' : 'border-line text-muted'
+                activeTab === tabKey ? 'border-f1red bg-surface-elevated text-ink' : 'border-line text-muted'
               }`}
             >
-              {t === 'race' ? 'Grand Prix' : 'Sprint'}
+              {tabKey === 'race' ? t('predict.grandPrix', lang) : t('predict.sprint', lang)}
             </button>
           ))}
         </div>
@@ -407,9 +409,9 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       {activeTab === 'race' ? (
         <div role="tablist" aria-label="Grand Prix prediction steps" className="grid grid-cols-3 gap-1 rounded-md border border-line bg-surface-raised p-1">
           {([
-            { id: 'pole' as const, label: 'Pole', sub: savedChecklist.poleCode ? 'Saved ✓' : pole ? 'Unsaved' : 'Pick', done: Boolean(savedChecklist.poleCode) },
-            { id: 'top10' as const, label: 'Top 10', sub: savedChecklist.top10Count === 10 ? '10/10 ✓' : `${top10Count}/10`, done: savedChecklist.top10Count === 10 },
-            { id: 'bonuses' as const, label: 'Bonuses', sub: (savedChecklist.flCode && savedChecklist.dnfCode) ? '2/2 ✓' : `${bonusesCount}/2`, done: Boolean(savedChecklist.flCode && savedChecklist.dnfCode) },
+            { id: 'pole' as const, label: t('predict.pole', lang), sub: savedChecklist.poleCode ? `${t('predict.saved', lang)} ✓` : pole ? t('predict.unsaved', lang) : t('predict.pick', lang), done: Boolean(savedChecklist.poleCode) },
+            { id: 'top10' as const, label: t('predict.top10', lang), sub: savedChecklist.top10Count === 10 ? '10/10 ✓' : `${top10Count}/10`, done: savedChecklist.top10Count === 10 },
+            { id: 'bonuses' as const, label: t('predict.bonuses', lang), sub: (savedChecklist.flCode && savedChecklist.dnfCode) ? '2/2 ✓' : `${bonusesCount}/2`, done: Boolean(savedChecklist.flCode && savedChecklist.dnfCode) },
           ]).map((tab) => {
             const active = gpStep === tab.id
             return (
@@ -432,8 +434,8 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
       ) : (
         <div role="tablist" aria-label="Sprint prediction steps" className="grid grid-cols-2 gap-1 rounded-md border border-line bg-surface-raised p-1">
           {([
-            { id: 'sprintPole' as const, label: 'Sprint Pole', sub: savedChecklist.sprintPoleCode ? 'Saved ✓' : sprintPole ? 'Unsaved' : 'Pick', done: Boolean(savedChecklist.sprintPoleCode) },
-            { id: 'sprint8' as const, label: 'Sprint 8', sub: savedChecklist.top8Count === 8 ? '8/8 ✓' : `${top8Count}/8`, done: savedChecklist.top8Count === 8 },
+            { id: 'sprintPole' as const, label: t('predict.sprintPole', lang), sub: savedChecklist.sprintPoleCode ? `${t('predict.saved', lang)} ✓` : sprintPole ? t('predict.unsaved', lang) : t('predict.pick', lang), done: Boolean(savedChecklist.sprintPoleCode) },
+            { id: 'sprint8' as const, label: t('predict.sprint8', lang), sub: savedChecklist.top8Count === 8 ? '8/8 ✓' : `${top8Count}/8`, done: savedChecklist.top8Count === 8 },
           ]).map((tab) => {
             const active = sprintStep === tab.id
             return (
@@ -460,16 +462,16 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
         <fieldset disabled={poleLocked} className="m-0 min-w-0 border-0 p-0">
           <section className="carbon-panel p-4" aria-label="Pole position pick">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-xl">Who takes pole?</h2>
-              <span className="pts-badge">+3 PTS</span>
+              <h2 className="text-xl">{t('predict.whoTakesPole', lang)}</h2>
+              <span className="pts-badge" dir="ltr">+3 PTS</span>
             </div>
             <div className="mt-4">
-              <PickSelect label="Q3 winner" value={pole} onChange={(v) => { setPole(v); setSavedFlash(null) }} />
+              <PickSelect label={t('predict.q3Winner', lang)} value={pole} onChange={(v) => { setPole(v); setSavedFlash(null) }} />
             </div>
             <p className="mt-3 text-xs2 leading-relaxed text-muted">
               {poleLocked
-                ? 'Pole picks are locked — qualifying has started.'
-                : 'Save Pole before qualifying — your Top 10 and Bonuses stay separate.'}
+                ? t('predict.poleLockedHint', lang)
+                : t('predict.poleHint', lang)}
             </p>
           </section>
         </fieldset>
@@ -480,12 +482,12 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           <section className="space-y-3" aria-label="Top 10 picks">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-lg">Your Top 10 ({top10Count}/10)</h2>
-                <p className="text-2xs text-muted">Tap a slot to auto-fill · tap P# badges to swap</p>
+                <h2 className="text-lg">{t('predict.yourTop10', lang)} (<span className="df-ltr">{top10Count}/10</span>)</h2>
+                <p className="text-2xs text-muted">{t('predict.top10Hint', lang)}</p>
               </div>
               {lastGp && (
                 <button type="button" onClick={repeatLastGp} className="press tap-target btn-quiet shrink-0 px-3">
-                  Repeat R{lastGp.round}
+                  {t('predict.repeat', lang)} R{lastGp.round}
                 </button>
               )}
             </div>
@@ -508,24 +510,24 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           <section className="space-y-3" aria-label="Bonus picks">
             <div className="carbon-panel p-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xl">Fastest lap</h2>
-                <span className="pts-badge">+3 PTS</span>
+                <h2 className="text-xl">{t('predict.fastestLap', lang)}</h2>
+                <span className="pts-badge" dir="ltr">+3 PTS</span>
               </div>
               <div className="mt-3">
-                <PickSelect label="Fastest lap driver" value={fl} onChange={(v) => { setFl(v); setSavedFlash(null) }} />
+                <PickSelect label={t('predict.flDriver', lang)} value={fl} onChange={(v) => { setFl(v); setSavedFlash(null) }} />
               </div>
             </div>
             <div className="carbon-panel p-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xl">DNF call</h2>
-                <span className="pts-badge">+1 PT</span>
+                <h2 className="text-xl">{t('predict.dnfCall', lang)}</h2>
+                <span className="pts-badge" dir="ltr">+1 PT</span>
               </div>
               <div className="mt-3">
-                <PickSelect label="DNF pick (will not finish)" value={dnf} onChange={(v) => { setDnf(v); setDnfInvalidated(null); setSavedFlash(null) }} exclude={DNF_EXCLUDED} />
+                <PickSelect label={t('predict.dnfDriver', lang)} value={dnf} onChange={(v) => { setDnf(v); setDnfInvalidated(null); setSavedFlash(null) }} exclude={DNF_EXCLUDED} />
               </div>
               {dnfInvalidated && (
                 <p className="mt-3 text-xs2 leading-relaxed text-f1red-text" role="status">
-                  Your saved DNF pick ({driverById(dnfInvalidated)?.name ?? 'that driver'}) is no longer eligible — Cadillac and Aston Martin drivers can&apos;t be picked for DNF. Pick again.
+                  Your saved DNF pick ({driverById(dnfInvalidated)?.name ?? 'that driver'}) is no longer eligible — {t('predict.dnfExclusion', lang)} Pick again.
                 </p>
               )}
               <p className="mt-3 text-xs2 leading-relaxed text-muted">Cadillac and Aston Martin drivers can&apos;t be picked for DNF.</p>
@@ -538,16 +540,16 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
         <fieldset disabled={sprintPoleLocked} className="m-0 min-w-0 border-0 p-0">
           <section className="carbon-panel p-4" aria-label="Sprint pole pick">
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-xl">Who takes sprint pole?</h2>
-              <span className="pts-badge">+1 PT</span>
+              <h2 className="text-xl">{t('predict.whoTakesSprintPole', lang)}</h2>
+              <span className="pts-badge" dir="ltr">+1 PT</span>
             </div>
             <div className="mt-4">
-              <PickSelect label="Sprint qualifying winner" value={sprintPole} onChange={(v) => { setSprintPole(v); setSavedFlash(null) }} />
+              <PickSelect label={t('predict.sqWinner', lang)} value={sprintPole} onChange={(v) => { setSprintPole(v); setSavedFlash(null) }} />
             </div>
             <p className="mt-3 text-xs2 leading-relaxed text-muted">
               {sprintPoleLocked
-                ? 'Sprint pole picks are locked — sprint qualifying has started.'
-                : 'Save Sprint Pole before sprint qualifying — your Top 8 stays separate.'}
+                ? t('predict.sprintPoleLockedHint', lang)
+                : t('predict.sprintPoleHint', lang)}
             </p>
           </section>
         </fieldset>
@@ -558,12 +560,12 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
           <section className="space-y-3" aria-label="Sprint Top 8 picks">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-lg">Sprint Top 8 ({top8Count}/8)</h2>
+                <h2 className="text-lg">{t('predict.sprintTop8', lang)} (<span className="df-ltr">{top8Count}/8</span>)</h2>
                 <p className="text-2xs text-muted">1 pt per exact place, +1 pole (max {MAX_SPRINT_POINTS})</p>
               </div>
               {lastSprint && (
                 <button type="button" onClick={repeatLastSprint} className="press tap-target btn-quiet shrink-0 px-3">
-                  Repeat R{lastSprint.round}
+                  {t('predict.repeat', lang)} R{lastSprint.round}
                 </button>
               )}
             </div>
@@ -589,9 +591,9 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
         >
           <span className="min-w-0 flex-1 truncate text-sm text-ink">{undo.message}</span>
           <button type="button" onClick={handleUndoRestore} className="press min-h-12 shrink-0 px-3 text-sm font-bold text-f1red-text">
-            Undo
+            {t('common.undo', lang)}
           </button>
-          <button type="button" onClick={dismissUndo} aria-label="Dismiss" className="press hit-48 flex h-12 w-12 shrink-0 items-center justify-center text-muted">
+          <button type="button" onClick={dismissUndo} aria-label={t('common.dismiss', lang)} className="press hit-48 flex h-12 w-12 shrink-0 items-center justify-center text-muted">
             <IconX />
           </button>
         </div>
