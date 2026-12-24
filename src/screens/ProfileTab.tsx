@@ -113,7 +113,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
       <ScreenTitle>Profile</ScreenTitle>
       <section className="carbon-panel p-3.5 text-center">
         {!session && (
-          <img src="icon.svg" alt="DOWNFORCE logo" className="mx-auto h-20 w-20 rounded-lg border border-line object-cover" />
+          <img src="/icon.png" alt="DOWNFORCE logo" className="mx-auto h-20 w-20 rounded-2xl border border-line object-cover" />
         )}
         {/* PROD-07 / PROD-03: honest about what sign-in does TODAY.
             It roams the display name only — predictions still stay on
