@@ -606,9 +606,11 @@ type TrackOutlineProps = {
   /** Line weight in viewBox units (detail view passes the per-circuit
       DETAIL_STROKE value; list thumbnails use the default). */
   strokeWidth?: number
+  /** Animate stroke draw-on in the detail view (honors reduced motion). */
+  animate?: boolean
 }
 
-function TrackOutlineInner({ circuit, showStart = false, showSectors = false, className = 'h-11 w-11', strokeWidth = 5 }: TrackOutlineProps) {
+function TrackOutlineInner({ circuit, showStart = false, showSectors = false, className = 'h-11 w-11', strokeWidth = 5, animate = false }: TrackOutlineProps) {
   // Geometry is cached per (circuit, props); only the sector palette
   // is theme-dependent and it is applied here, at render.
   const isLight = useIsLightTheme()
@@ -619,7 +621,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
   return (
     <svg
       viewBox={viewBox}
-      className={className}
+      className={animate ? `${className} df-track-draw` : className}
       fill="none"
       stroke="var(--color-ink)"
       strokeWidth={strokeWidth}
@@ -629,9 +631,9 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
       focusable="false"
     >
       {sectorDs.length > 0 ? (
-        sectorDs.map((d, i) => <path key={i} d={d} stroke={sectorColors[i]!} />)
+        sectorDs.map((d, i) => <path key={i} d={d} pathLength={animate ? 1 : undefined} stroke={sectorColors[i]!} />)
       ) : (
-        <path d={rawD} />
+        <path d={rawD} pathLength={animate ? 1 : undefined} />
       )}
       {start && (
         <g>

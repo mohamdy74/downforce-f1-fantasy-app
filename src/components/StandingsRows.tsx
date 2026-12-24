@@ -109,7 +109,16 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
 }) {
   const gap = leaderPoints - player.points
   return (
-    <li className={`tower-row ${isYou ? 'row-you' : ''}`} style={isYou ? { borderLeftColor: 'var(--color-ink)' } : undefined}>
+    <li
+      className={`tower-row relative overflow-hidden ${isYou ? 'row-you' : ''}`}
+      style={isYou ? { borderLeftWidth: '1px', borderLeftColor: 'rgba(255, 255, 255, 0.08)' } : undefined}
+    >
+      {isYou && (
+        <span
+          aria-hidden="true"
+          className="absolute bottom-2.5 left-0 top-2.5 w-1 rounded-r-full bg-ink"
+        />
+      )}
       <button
         type="button"
         onClick={onToggle}
@@ -134,7 +143,7 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
         </div>
         <div className="shrink-0 text-right">
           <span className="num num-display block text-lg font-bold leading-tight text-ink">{player.points}</span>
-          <span className="block text-xs text-muted">(−{gap})</span>
+          {gap > 0 && <span className="block text-xs text-muted">(−{gap})</span>}
         </div>
         <ExpandToggle expanded={expanded} label="round points" />
       </button>

@@ -25,7 +25,7 @@ import { StatusPill } from '../components/StatusPill'
 import { TrackOutline, DETAIL_STROKE } from '../components/TrackOutline'
 import { TrackFacts } from '../components/TrackFacts'
 import { TrackStatus } from '../components/TrackStatus'
-import { IconChevronLeft, IconX } from '../components/icons'
+import { IconBell, IconChevronLeft, IconX } from '../components/icons'
 
 type WeekendFilter = 'upcoming' | 'all' | 'completed'
 
@@ -207,7 +207,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   const handleOpenChip = useCallback((r: Race2027) => () => onOpenRace(r), [onOpenRace])
 
   return (
-    <div className="space-y-3">
+    <div className="df-fade-up space-y-3 pt-1">
       <h1 className="sr-only">Weekend</h1>
       <div>
         <button
@@ -266,7 +266,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
       </div>
 
       <section className="carbon-panel px-3 pb-4 pt-3" aria-label="Track">
-        <TrackOutline circuit={race.circuit} showStart showSectors strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
+        <TrackOutline circuit={race.circuit} showStart showSectors animate strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
         {data ? (
           <TrackFacts data={data} />
         ) : (
@@ -308,13 +308,18 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         type="button"
         onClick={onToggleReminder}
         aria-pressed={reminderOn}
-        className="press tap-target btn-quiet w-full px-4"
+        className="press tap-target btn-quiet flex w-full items-center justify-center gap-2 px-4"
       >
-        {!reminderOn
-          ? 'Set reminder'
-          : reminderStatus(race) === 'scheduled'
-            ? 'Reminder set ✓'
-            : 'Reminder saved (time TBD) ✓'}
+        <IconBell filled={reminderOn} />
+        <span>
+          {!reminderOn
+            ? reminderStatus(race) === 'scheduled'
+              ? 'Set reminder'
+              : 'Set reminder · time TBD'
+            : reminderStatus(race) === 'scheduled'
+              ? 'Reminder set ✓'
+              : 'Reminder saved (time TBD) ✓'}
+        </span>
       </button>
       <p className="text-center text-2xs text-muted">On this device only · notified 1 hour before start once times are published.</p>
       {isNext && (

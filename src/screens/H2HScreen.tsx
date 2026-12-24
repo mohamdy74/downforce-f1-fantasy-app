@@ -80,8 +80,11 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
   const winsB = scored.filter((r) => r.sb > r.sa).length
   const bestA = scored.length > 0 ? Math.max(...scored.map((r) => r.sa)) : 0
   const bestB = scored.length > 0 ? Math.max(...scored.map((r) => r.sb)) : 0
-  const statsA = [ ['WINS', winsA], ['POINTS', pointsA], ['BEST', bestA] ] as const
-  const statsB = [ ['WINS', winsB], ['POINTS', pointsB], ['BEST', bestB] ] as const
+  const comparisons = [
+    { label: 'WINS', a: winsA, b: winsB },
+    { label: 'POINTS', a: pointsA, b: pointsB },
+    { label: 'BEST', a: bestA, b: bestB },
+  ] as const
   /* Most recent round first, like the website: R6 at the top. */
   const rounds = [...scored].reverse()
   const leagueEmpty = leagueState === 'ready' && members.length === 0
@@ -126,28 +129,53 @@ export function H2HScreen({ displayName, userKey }: { displayName: string; userK
             <span className="display shrink-0 text-xl font-black italic text-f1red-text" aria-hidden="true">VS</span>
             <PlayerPicker label="Player B" value={b} options={memberIds.filter((x) => x !== a)} displayName={nameOf} avatarKey={(id) => (id === userKey ? userKey : id)} onChange={pickB} variant="hero" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {([statsA, statsB] as const).map((stats, side) => (
-              <div key={side} className="carbon-panel grid grid-cols-3 px-1 py-3 text-center">
-                {stats.map(([label, v], j) => {
-                  const other = (side === 0 ? statsB : statsA)[j]![1]
-                  const delta = v - other
-                  return (
-                    <div key={label} className={j > 0 ? 'border-l border-line' : undefined}>
-                      <p className="text-2xs font-bold tracking-[0.12em] text-muted">{label}</p>
-                      <p className="num num-display mt-1 text-2xl font-bold text-ink">{v}</p>
-                      <p className={`num mt-0.5 text-2xs font-bold ${delta > 0 ? 'text-success' : delta < 0 ? 'text-danger' : 'text-muted'}`} aria-hidden="true">
-                        {delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '—'}
-                      </p>
-                      <span className="sr-only">
-                        {delta > 0 ? `${delta} ahead` : delta < 0 ? `${-delta} behind` : 'tied'}
-                      </span>
+          <section className="carbon-panel df-fade-up space-y-3.5 p-4" aria-label="Duel comparison">
+            {comparisons.map(({ label, a: valA, b: valB }) => {
+              const safeA = Math.max(0, valA)
+              const safeB = Math.max(0, valB)
+              const total = safeA + safeB
+              const ratioA = total > 0 ? safeA / total : 0
+              const ratioB = total > 0 ? safeB / total : 0
+              const leadA = valA > valB
+              const leadB = valB > valA
+              return (
+                <div key={label} className="space-y-1.5">
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-2">
+                    <span className={`num num-display text-left text-2xl font-bold ${leadA ? 'text-f1red-text' : 'text-ink'}`}>
+                      {valA}
+                    </span>
+                    <span className="micro-label text-center">{label}</span>
+                    <span className={`num num-display text-right text-2xl font-bold ${leadB ? 'text-f1red-text' : 'text-ink'}`}>
+                      {valB}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1" aria-hidden="true">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-raised">
+                      <div
+                        className={`df-bar-fill h-full w-full origin-right rounded-full ${leadA ? 'bg-f1red' : 'bg-ink/35'}`}
+                        style={{ transform: `scaleX(${ratioA})` }}
+                      />
                     </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-raised">
+                      <div
+                        className={`df-bar-fill h-full w-full origin-left rounded-full ${leadB ? 'bg-f1red' : 'bg-ink/35'}`}
+                        style={{ transform: `scaleX(${ratioB})` }}
+                      />
+                    </div>
+                  </div>
+                  <span className="sr-only">
+                    {label}: {nameOf(a)} {valA}, {nameOf(b)} {valB}.{' '}
+                    {leadA ? `${nameOf(a)} leads by ${valA - valB}` : leadB ? `${nameOf(b)} leads by ${valB - valA}` : 'Tied'}
+                  </span>
+                </div>
+              )
+            })}
+            {scored.length === 0 && (
+              <p className="border-t border-line pt-2.5 text-center text-xs text-muted">
+                No scored rounds yet — bars update live after each race.
+              </p>
+            )}
+          </section>
           <ol className="space-y-2">
             {rounds.map(({ race, sa, sb }) => (
               <li key={race.round} className="carbon-panel grid grid-cols-[auto_1fr_auto] items-center px-4 py-3">

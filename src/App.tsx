@@ -299,7 +299,9 @@ export default function App() {
      per day inside lib/updates.ts). The banner is dismissible and the
      check never blocks the UI or shows an error. --- */
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null)
-  const [updateDismissed, setUpdateDismissed] = useState(false)
+  /* Track dismissal per build number so a newer release always
+     re-appears even if an earlier build was dismissed. */
+  const [dismissedBuild, setDismissedBuild] = useState<number | null>(null)
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [manualUpdateCheckDone, setManualUpdateCheckDone] = useState(false)
   /* PROD-09: the outcome of the last manual check, so Profile can
@@ -318,11 +320,19 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true
-    void checkForUpdate().then((r) => {
-      if (mounted && r.available) setUpdateInfo(r)
-    })
+    const runCheck = () => {
+      void checkForUpdate().then((r) => {
+        if (mounted && r.available) setUpdateInfo(r)
+      })
+    }
+    runCheck()
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') runCheck()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       mounted = false
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
 
@@ -338,7 +348,7 @@ export default function App() {
     setLastUpdateStatus(r.status)
     if (r.available) {
       setUpdateInfo(r)
-      setUpdateDismissed(false)
+      setDismissedBuild(null)
     }
   }, [])
   const onCheckForUpdates = useCallback(() => { void handleCheckForUpdates() }, [handleCheckForUpdates])
@@ -370,8 +380,10 @@ export default function App() {
   const onDownloadUpdate = useCallback(() => { void handleDownloadUpdate() }, [handleDownloadUpdate])
   const onOpenInstallSettings = useCallback(() => { void openInstallPermissionSettings() }, [])
   const dismissUpdateBanner = useCallback(() => {
-    if (!downloadingRef.current) setUpdateDismissed(true)
-  }, [])
+    if (!downloadingRef.current) {
+      setDismissedBuild(updateInfo?.build ?? -1)
+    }
+  }, [updateInfo?.build])
 
   /* Android system back button (M-06): sheet → weekend detail →
      sub-screen → WebView history → exit. The old order checked
@@ -476,7 +488,7 @@ export default function App() {
       {updateInfo?.available && (
         <UpdatePrompt
           updateInfo={updateInfo}
-          open={!updateDismissed}
+          open={updateInfo.build !== undefined ? dismissedBuild !== updateInfo.build : dismissedBuild === null}
           downloading={downloadingUpdate}
           progress={updateProgress}
           error={updateError}

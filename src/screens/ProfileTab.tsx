@@ -114,7 +114,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
             It roams the display name only — predictions still stay on
             this device, and there are no lock reminders yet (the
             league backend arrives in January 2027). */}
-        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Predictions still stay on this device only, and lock reminders aren&apos;t available yet.</p>
+        <p className="mt-1 text-sm2 leading-relaxed text-muted">Sign in so your display name follows you across devices. Lock reminders activate once official times are published.</p>
         <div className="my-4 border-t border-line" aria-hidden="true" />
         {!supabaseConfigured ? (
           <>
@@ -125,12 +125,12 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
             {/* Avatar circle in the user's own colour (was fixed red):
                 same colour as the header circle. The ring matches it. */}
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 bg-surface-raised" style={{ borderColor: avatarColorFor(identityKey) }} aria-hidden="true">
-              <AvatarCircle name={email ?? displayName} identityKey={identityKey} size="lg" />
+              <AvatarCircle name={displayName} identityKey={identityKey} size="lg" />
             </div>
             <p className="mt-3 text-base font-semibold text-ink">{email}</p>
             <p className="mt-0.5 text-sm text-muted">Signed in with Google</p>
             <p className="mt-0.5 text-sm text-muted">No points yet — the league starts with the season.</p>
-            <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-5 w-full px-4">Sign out</button>
+            <button type="button" onClick={onSignOut} className="press tap-target btn-danger-outline mt-4 inline-flex min-h-11 items-center justify-center px-6">Sign out</button>
           </>
         ) : sessionLoading ? (
           <>

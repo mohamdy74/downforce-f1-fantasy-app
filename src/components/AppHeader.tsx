@@ -41,13 +41,13 @@ export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () =>
   )
 }
 
-export function UserChip({ displayName, identityKey, email, onClick, loading }: {
+export function UserChip({ displayName, identityKey, onClick, loading }: {
   displayName: string | null
   /** Stable identity key for the avatar colour (user id / demo key). */
   identityKey: string
-  /** Signed-in email — its first letter is the circle's letter
-      (matches the Profile screen); falls back to the display name. */
-  email: string | null
+  /** Signed-in email (kept optional for callers; avatar uses displayName
+      so Header, Profile, Standings and 1v1 always match). */
+  email?: string | null
   onClick: () => void
   loading?: boolean
 }) {
@@ -80,7 +80,7 @@ export function UserChip({ displayName, identityKey, email, onClick, loading }: 
       aria-label={`Profile — ${displayName}`}
       className="press hit-48 flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
     >
-      <AvatarCircle name={email ?? displayName} identityKey={identityKey} size="md" />
+      <AvatarCircle name={displayName} identityKey={identityKey} size="md" />
     </button>
   )
 }
