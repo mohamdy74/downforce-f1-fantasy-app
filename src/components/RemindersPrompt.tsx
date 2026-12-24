@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { BottomSheet } from './BottomSheet'
 import { IconBell } from './icons'
+import { t, useLang } from '../lib/i18n'
 
 export function RemindersPrompt({
   open,
@@ -13,6 +14,7 @@ export function RemindersPrompt({
   onEnable: () => void
   onDismiss: () => void
 }) {
+  const { lang } = useLang()
   const sheetRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function RemindersPrompt({
 
   return (
     <BottomSheet
-      label="Race reminders"
+      label={t('profile.reminders', lang)}
       onClose={busy ? () => {} : onDismiss}
       sheetRef={sheetRef}
       closeLabel="Close reminders prompt"
@@ -37,9 +39,9 @@ export function RemindersPrompt({
             <IconBell filled />
           </span>
           <div className="min-w-0">
-            <p className="font-bold text-ink">Turn on race reminders?</p>
+            <p className="font-bold text-ink">{t('reminders.title', lang)}</p>
             <p className="mt-1 text-sm leading-relaxed text-muted">
-              Get automatic native alerts before Qualifying, Sprint, and Grand Prix lock — only for your upcoming 3 rounds, and cancelled automatically once you save your picks.
+              {t('reminders.body', lang)}
             </p>
           </div>
         </div>
@@ -50,7 +52,7 @@ export function RemindersPrompt({
             onClick={onEnable}
             className="press tap-target btn-primary w-full px-4"
           >
-            {busy ? 'Enabling…' : 'Enable reminders'}
+            {busy ? t('reminders.enabling', lang) : t('reminders.enable', lang)}
           </button>
           <button
             type="button"
@@ -58,7 +60,7 @@ export function RemindersPrompt({
             onClick={onDismiss}
             className="press tap-target w-full rounded-lg border border-line bg-transparent px-4 font-medium text-muted"
           >
-            Not now
+            {t('reminders.later', lang)}
           </button>
         </div>
       </div>

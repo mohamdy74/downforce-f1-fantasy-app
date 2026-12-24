@@ -5,18 +5,19 @@
 
 import type { ReactNode } from 'react'
 import { IconCalendar, IconFlag, IconHome, IconShield, IconTrophy } from './icons'
+import { t, useLang, type MessageKey } from '../lib/i18n'
 
 export type NavTab = 'home' | 'predict' | 'standings' | 'h2h' | 'weekend'
 
 /* Re-audit P1: the active tab was colour-only (red vs grey text,
    same outline icon). Now the active tab gets a FILLED icon AND a
    2px red indicator bar, so it reads without colour. */
-const NAV: { id: NavTab; label: string; icon: (p: { filled?: boolean }) => ReactNode }[] = [
-  { id: 'home', label: 'Paddock', icon: IconHome },
-  { id: 'predict', label: 'Predict', icon: IconFlag },
-  { id: 'standings', label: 'Standings', icon: IconTrophy },
-  { id: 'h2h', label: '1v1', icon: IconShield },
-  { id: 'weekend', label: 'Weekend', icon: IconCalendar },
+const NAV: { id: NavTab; labelKey: MessageKey; icon: (p: { filled?: boolean }) => ReactNode }[] = [
+  { id: 'home', labelKey: 'nav.home', icon: IconHome },
+  { id: 'predict', labelKey: 'nav.predict', icon: IconFlag },
+  { id: 'standings', labelKey: 'nav.standings', icon: IconTrophy },
+  { id: 'h2h', labelKey: 'nav.h2h', icon: IconShield },
+  { id: 'weekend', labelKey: 'nav.weekend', icon: IconCalendar },
 ]
 
 export function BottomNav({ tab, onNavigate }: {
@@ -24,18 +25,20 @@ export function BottomNav({ tab, onNavigate }: {
   tab: NavTab | 'profile' | 'rules' | 'results'
   onNavigate: (t: NavTab) => void
 }) {
+  const { lang, dir } = useLang()
   const activeIndex = NAV.findIndex((item) => item.id === tab)
+  const pillShift = dir === 'rtl' ? -activeIndex * 100 : activeIndex * 100
   return (
     <nav
       className="fixed bottom-0 left-1/2 z-10 w-full max-w-xl -translate-x-1/2 px-3 pb-[max(env(safe-area-inset-bottom,0px),12px)]"
-      aria-label="Sections"
+      aria-label={t('nav.sections', lang)}
     >
       <div className="bottom-nav relative flex rounded-full border border-line bg-surface-elevated px-1.5 py-1.5">
         {activeIndex >= 0 && (
           <span
             aria-hidden="true"
             className="df-nav-pill pointer-events-none absolute left-1.5 top-2.5 flex w-[calc((100%-0.75rem)/5)] justify-center"
-            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+            style={{ transform: `translateX(${pillShift}%)` }}
           >
             <span className="h-9 w-9 rounded-full bg-f1red shadow-[0_4px_14px_rgba(227,0,3,0.45)]" />
           </span>
@@ -57,7 +60,7 @@ export function BottomNav({ tab, onNavigate }: {
               {/* The span forces the 11px label size: the global
                   `button { font-size: 16px }` rule (no-iOS-zoom) would
                   otherwise override the button's own text-2xs. */}
-              <span className="text-2xs leading-none tracking-wide">{item.label}</span>
+              <span className="text-2xs leading-none tracking-wide">{t(item.labelKey, lang)}</span>
             </button>
           )
         })}

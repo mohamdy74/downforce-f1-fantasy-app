@@ -828,3 +828,20 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
 
 /* Compact identity pass (user 2026-12-19): one pts-badge language. */
 .pts-badge { display:inline-flex; flex-shrink:0; align-items:center; border:1px solid var(--color-line); border-radius:999px; padding:2px 10px; font-family:var(--font-numbers); font-size:11px; font-weight:700; letter-spacing:.08em; color:var(--color-muted); white-space:nowrap; }
+
+/* RTL (Arabic) support: keeps brand lockup, track maps, and timers strictly LTR
+   while letting Arabic prose flow naturally right-to-left. */
+html[dir="rtl"] body {
+  font-family: 'Cairo', 'Tajawal', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+html[dir="rtl"] .df-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+html[dir="rtl"] .tabular-nums {
+  unicode-bidi: isolate;
+}
+html[dir="rtl"] .df-nav-pill {
+  left: auto;
+  right: 0.375rem;
+}

@@ -24,6 +24,7 @@ import type { Theme } from '../lib/theme'
 import { AvatarCircle } from './AvatarCircle'
 import { IconMoon, IconSun, IconUserCircle } from './icons'
 import { HeaderMenu } from './HeaderMenu'
+import { t, toggleLang, useLang } from '../lib/i18n'
 
 /** Light/dark toggle — sun in dark mode, moon in light mode. */
 export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
@@ -85,6 +86,21 @@ export function UserChip({ displayName, identityKey, onClick, loading }: {
   )
 }
 
+/** Compact language switch: ع (switch to Arabic) / EN (switch to English). */
+export function LangToggle() {
+  const { lang } = useLang()
+  return (
+    <button
+      type="button"
+      onClick={() => { toggleLang() }}
+      aria-label={t('header.langLabel', lang)}
+      className="press hit-48 icon-btn flex h-9 w-9 shrink-0 items-center justify-center text-xs font-extrabold text-ink"
+    >
+      {t('header.langBadge', lang)}
+    </button>
+  )
+}
+
 export function AppHeader({ session, sessionLoading, displayName, identityKey, theme, onToggleTheme, onProfile, onRules, onAdmin }: {
   session: Session | null
   sessionLoading?: boolean
@@ -107,7 +123,7 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
         {/* Brand lockup: transparent DRS-wing D emblem seated directly on the
             header background (enlarged for crisp legibility; subtle shadow in
             light mode keeps the silver blade sharp on cream surfaces). */}
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div dir="ltr" className="df-ltr flex min-w-0 flex-1 items-center gap-2">
           <img
             src="/splash-mark.png"
             alt=""
@@ -124,6 +140,7 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
           </p>
         </div>
         <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />
+        <LangToggle />
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         <HeaderMenu session={session} onRules={onRules} onProfile={onProfile} onAdmin={onAdmin} />
       </div>

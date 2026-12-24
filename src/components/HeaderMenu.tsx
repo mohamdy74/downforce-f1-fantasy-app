@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { fetchIsAdmin } from '../lib/admin'
+import { t, useLang } from '../lib/i18n'
 import { BottomSheet } from './BottomSheet'
 import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle } from './icons'
 
@@ -29,6 +30,7 @@ export const ADMIN_EMAIL = 'mohamdy008@gmail.com'
    first-letter circle in the header — it now has a named entry here. */
 export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: Session | null; onRules: () => void; onProfile: () => void; onAdmin?: () => void }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
+  const { lang } = useLang()
   const [serverAdmin, setServerAdmin] = useState(false)
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
       <button
         ref={triggerRef}
         type="button"
-        aria-label="Menu"
+        aria-label={t('header.menu', lang)}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => { openSheet() }}
@@ -64,7 +66,7 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
         <IconDotsVertical />
       </button>
       {open && (
-        <BottomSheet label="Menu" onClose={close} sheetRef={sheetRef} closeLabel="Close menu" dismissLabel="Close menu">
+        <BottomSheet label={t('header.menu', lang)} onClose={close} sheetRef={sheetRef} closeLabel={t('header.closeMenu', lang)} dismissLabel={t('header.closeMenu', lang)}>
           (
             <ul className="space-y-1 px-2 pb-4 pt-1">
               <li>
@@ -75,8 +77,8 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
                 >
                   <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconUserCircle /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold text-ink">Profile</span>
-                    <span className="block text-xs2 text-muted">Your account &amp; display name</span>
+                    <span className="block text-base font-semibold text-ink">{t('header.profile', lang)}</span>
+                    <span className="block text-xs2 text-muted">{t('header.profileDesc', lang)}</span>
                   </span>
                   <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
                 </button>
@@ -89,8 +91,8 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
                 >
                   <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconShield /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-semibold text-ink">Rules</span>
-                    <span className="block text-xs2 text-muted">How scoring, bonuses and locks work</span>
+                    <span className="block text-base font-semibold text-ink">{t('header.rules', lang)}</span>
+                    <span className="block text-xs2 text-muted">{t('header.rulesDesc', lang)}</span>
                   </span>
                   <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
                 </button>
@@ -104,8 +106,8 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
                   >
                     <span className="shrink-0 text-f1red-text" aria-hidden="true"><IconSettings /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold text-ink">Admin</span>
-                      <span className="block text-xs2 text-muted">League controls</span>
+                      <span className="block text-base font-semibold text-ink">{t('header.admin', lang)}</span>
+                      <span className="block text-xs2 text-muted">{t('header.adminDesc', lang)}</span>
                     </span>
                     <span className="shrink-0 text-muted" aria-hidden="true"><IconChevronRight /></span>
                   </button>

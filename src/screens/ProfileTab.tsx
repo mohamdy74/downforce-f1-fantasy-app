@@ -23,6 +23,7 @@ import { isNativePlatform } from '../lib/updates'
 import { Notice } from '../components/ui'
 import { AlertBox } from '../components/AlertBox'
 import { ScreenTitle } from '../components/ScreenTitle'
+import { setLang, t, useLang } from '../lib/i18n'
 import { RACES_2027 } from '../data/season2027'
 import { getGlobalRemindersChoice, setGlobalRemindersEnabled } from '../lib/notifications'
 import { IconChevronLeft, IconGoogleG } from '../components/icons'
@@ -56,6 +57,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
   /* Display name editing: inline edit mode with Save/Cancel. The input
      starts from the current name; empty (after trimming) is rejected
      inline and the old name stays. */
+  const { lang } = useLang()
   const [editingName, setEditingName] = useState(false)
   const [remindersOn, setRemindersOn] = useState(() => getGlobalRemindersChoice() === 'on')
   const [togglingReminders, setTogglingReminders] = useState(false)
@@ -107,10 +109,10 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           aria-label="Back to previous screen"
           className="press tap-target btn-quiet flex items-center gap-1 px-3"
         >
-          <IconChevronLeft /> Back
+          <IconChevronLeft /> {t('profile.back', lang)}
         </button>
       </div>
-      <ScreenTitle>Profile</ScreenTitle>
+      <ScreenTitle>{t('profile.title', lang)}</ScreenTitle>
       <section className="carbon-panel p-3.5 text-center">
         {!session && (
           <img src="/icon.png" alt="DOWNFORCE logo" className="mx-auto h-20 w-20 rounded-2xl border border-line object-cover" />
@@ -162,7 +164,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         )}
       </section>
       <section className="carbon-panel p-3.5" aria-labelledby="display-name-heading">
-        <h2 id="display-name-heading" className="text-base">Display name</h2>
+        <h2 id="display-name-heading" className="text-base">{t('profile.displayName', lang)}</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {editingName ? (
           <>
@@ -212,7 +214,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         )}
       </section>
       <section className="carbon-panel p-3.5">
-        <h2 className="text-base">Account status</h2>
+        <h2 className="text-base">{t('profile.accountStatus', lang)}</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         <dl className="divide-y divide-line">
           {statusRows.map(([label, value]) => (
@@ -223,10 +225,36 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
           ))}
         </dl>
       </section>
+      <section className="carbon-panel p-3.5" aria-labelledby="language-heading">
+        <h2 id="language-heading" className="text-base">{t('profile.language', lang)}</h2>
+        <p className="mt-0.5 text-xs2 text-muted">{t('profile.languageDesc', lang)}</p>
+        <div className="mt-3 flex gap-2 rounded-full border border-line bg-surface-raised p-1" role="group" aria-label={t('profile.language', lang)}>
+          <button
+            type="button"
+            onClick={() => setLang('en')}
+            aria-pressed={lang === 'en'}
+            className={`press min-h-10 flex-1 rounded-full text-sm font-bold transition-colors ${
+              lang === 'en' ? 'bg-f1red text-white' : 'text-muted'
+            }`}
+          >
+            English
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang('ar')}
+            aria-pressed={lang === 'ar'}
+            className={`press min-h-10 flex-1 rounded-full text-sm font-bold transition-colors ${
+              lang === 'ar' ? 'bg-f1red text-white' : 'text-muted'
+            }`}
+          >
+            العربية
+          </button>
+        </div>
+      </section>
       <section className="carbon-panel p-3.5" aria-labelledby="reminders-heading">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="reminders-heading" className="text-base">Race reminders</h2>
+            <h2 id="reminders-heading" className="text-base">{t('profile.reminders', lang)}</h2>
             <p className="mt-0.5 text-xs2 text-muted">
               Auto-syncs upcoming 3 rounds · cancels once picks are saved.
             </p>
@@ -272,7 +300,7 @@ export function ProfileTab({ session, sessionLoading, displayName, identityKey, 
         )}
       </section>
       <section className="carbon-panel p-3.5" aria-labelledby="updates-heading">
-        <h2 id="updates-heading" className="text-base">App updates</h2>
+        <h2 id="updates-heading" className="text-base">{t('profile.updates', lang)}</h2>
         <div className="my-3 border-t border-line" aria-hidden="true" />
         {/* P3-23: the manual check exists only in the installed app —
             the web build has no updater (checkForUpdate returns

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { BottomSheet } from './BottomSheet'
 import type { UpdateInfo, UpdateProgress } from '../lib/updates'
+import { t, useLang } from '../lib/i18n'
 
 function formatMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -27,6 +28,7 @@ export function UpdatePrompt({
   onOpenSettings: () => void
   onDismiss: () => void
 }) {
+  const { lang } = useLang()
   const sheetRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function UpdatePrompt({
   const pct = progress && progress.percent >= 0 ? Math.min(100, Math.max(0, progress.percent)) : null
   const phase = progress?.phase ?? 'downloading'
 
-  let statusText = 'A newer version is ready. Download and install it directly without leaving the app.'
+  let statusText = t('update.ready', lang)
   if (downloading) {
     if (phase === 'verifying') {
       statusText = 'Verifying package integrity…'
@@ -129,8 +131,8 @@ export function UpdatePrompt({
                       ? `Downloading… ${pct}%`
                       : 'Downloading…'
                 : error
-                  ? 'Retry update'
-                  : 'Update now'}
+                  ? t('update.retry', lang)
+                  : t('update.now', lang)}
             </button>
           )}
 
@@ -140,7 +142,7 @@ export function UpdatePrompt({
               onClick={onDismiss}
               className="press tap-target w-full rounded-lg border border-line bg-transparent px-4 font-medium text-muted"
             >
-              Later
+              {t('update.later', lang)}
             </button>
           )}
         </div>

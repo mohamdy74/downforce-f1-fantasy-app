@@ -18,6 +18,11 @@
           document.documentElement.classList.add('light');
           document.documentElement.style.background = '#faf9f6';
         }
+        var storedLang = localStorage.getItem('downforce:lang');
+        var navLang = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+        var lang = (storedLang === 'ar' || storedLang === 'en') ? storedLang : (String(navLang).toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en');
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       } catch (e) {}
     </script>
     <!-- First paint is dark even before the stylesheet loads, so cold
