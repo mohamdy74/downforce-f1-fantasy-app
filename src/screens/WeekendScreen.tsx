@@ -12,6 +12,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { RACES_2027, type Race2027 } from '../data/season2027'
 import { trackData } from '../data/tracks2027'
+import { SECTOR_COLORS, SECTOR_COLORS_LIGHT } from '../data/trackOutlines'
 import { store } from '../lib/store'
 import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { reminderStatus, toggleReminder } from '../lib/notifications'
@@ -159,6 +160,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
   /* ARCH-07: same shared past check + foreground-refreshed `now`
      as the list above — the detail is a separate render root. */
   const now = useVisibleNow()
+  const [focusSector, setFocusSector] = useState<0 | 1 | 2 | null>(null)
   const { ref: chipsRef, scrolled: chipsScrolled } = useScrollFade()
   const nextRound = RACES_2027.find((r) => !isRacePast(r, now))?.round
   // Website RoundChips rule: rounds with results + the current weekend,
@@ -243,7 +245,27 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
       </div>
 
       <section className="carbon-panel px-3 pb-4 pt-3" aria-label="Track">
-        <TrackOutline circuit={race.circuit} showStart showSectors animate strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
+        <TrackOutline key={race.circuit} highlightSector={focusSector} circuit={race.circuit} showStart showSectors animate strokeWidth={DETAIL_STROKE[race.circuit] ?? 2.4} className="mx-auto h-72 w-full" />
+        <div className="mt-1 flex items-center justify-center gap-1.5" role="group" aria-label="Highlight sector">
+          {(['S1', 'S2', 'S3'] as const).map((label, idx) => {
+            const i = idx as 0 | 1 | 2
+            const active = focusSector === i
+            const isLight = typeof document !== 'undefined' && document.documentElement.classList.contains('light')
+            const swatch = isLight ? SECTOR_COLORS_LIGHT[i] : SECTOR_COLORS[i]
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setFocusSector((prev) => (prev === i ? null : i))}
+                aria-pressed={active}
+                className={`press flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 font-numbers text-2xs font-bold uppercase tracking-widest ${active ? 'border-ink bg-surface-raised text-ink' : 'border-line text-muted'}`}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: swatch }} aria-hidden="true" />
+                {label}
+              </button>
+            )
+          })}
+        </div>
         {data ? (
           <TrackFacts data={data} circuit={race.circuit} sprint={race.sprint} />
         ) : (

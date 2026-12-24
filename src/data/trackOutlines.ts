@@ -161,7 +161,7 @@ export const START_FRAC: Record<string, number> = {
     and from gold (gold stays P1/winner-only) and from the brand red
     (red stays the START marker, so the dot + label stay legible on
     every sector). S1 blue, S2 green, S3 orange. */
-export const SECTOR_COLORS = ['#0099e0', '#20c45f', '#ff8918'] as const
+export const SECTOR_COLORS = ['#38bdf8', '#34d399', '#a78bfa'] as const
 
 
 /** Light-mode sector palette (UX-01/A11Y-03): the dark palette fails AA
@@ -171,7 +171,7 @@ export const SECTOR_COLORS = ['#0099e0', '#20c45f', '#ff8918'] as const
     S2 5.14/5.42/4.63, S3 5.51/5.80/4.96). Dark mode keeps SECTOR_COLORS
     (4.98–6.85:1 there). Strokes use the same colours, so they also clear
     the 3:1 non-text bar in light thumbnails. */
-export const SECTOR_COLORS_LIGHT = ['#006a99', '#157a3a', '#a34d00'] as const
+export const SECTOR_COLORS_LIGHT = ['#0369a1', '#047857', '#6d28d9'] as const
 
 
 /** The one reversed trace: Las Vegas's polyline runs clockwise on

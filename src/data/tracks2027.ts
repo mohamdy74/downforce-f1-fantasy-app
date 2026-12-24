@@ -36,17 +36,17 @@ export const TRACK_DATA: Record<string, TrackData> = {
   "Jeddah": {
     turns: 27,
     lengthKm: 6.175,
-    startStraight: "long pit straight on the west (Red Sea / Corniche) side of the map",
+    startStraight: "pit straight on the north-east (Corniche) side of the map",
   },
   "Melbourne": {
     turns: 14,
     lengthKm: 5.278,
-    startStraight: "pit straight on the east side of the map",
+    startStraight: "pit straight on the south-east side of the map",
   },
   "Suzuka": {
     turns: 18,
     lengthKm: 5.807,
-    startStraight: "pit straight along the south side of the map",
+    startStraight: "pit straight on the east side of the map",
   },
   "Shanghai": {
     turns: 16,
@@ -61,22 +61,22 @@ export const TRACK_DATA: Record<string, TrackData> = {
   "Montréal": {
     turns: 14,
     lengthKm: 4.361,
-    startStraight: "pit straight along the south side of the map",
+    startStraight: "pit straight on the east side of the map",
   },
   "Monaco": {
     turns: 19,
     lengthKm: 3.337,
-    startStraight: "start/finish straight along the south (harbour) side of the map",
+    startStraight: "start/finish straight on the west (harbour) side of the map",
   },
   "Portimão": {
     turns: 15,
     lengthKm: 4.653,
-    startStraight: "pit straight on the east side of the map",
+    startStraight: "pit straight on the south-west side of the map",
   },
   "Silverstone": {
     turns: 18,
     lengthKm: 5.891,
-    startStraight: "pit straight (Hamilton Straight) on the west side of the map",
+    startStraight: "pit straight (Hamilton Straight) on the north-west side of the map",
   },
   "Spielberg": {
     turns: 10,
@@ -91,7 +91,7 @@ export const TRACK_DATA: Record<string, TrackData> = {
   "Budapest": {
     turns: 14,
     lengthKm: 4.381,
-    startStraight: "pit straight on the west side of the map",
+    startStraight: "pit straight along the south side of the map",
   },
   "Monza": {
     turns: 11,
@@ -101,52 +101,52 @@ export const TRACK_DATA: Record<string, TrackData> = {
   "Madrid": {
     turns: 22,
     lengthKm: 5.414,
-    startStraight: "pit straight on the west side of the map, running north into Turn 1 (verified against the official F1 map)",
+    startStraight: "pit straight on the south-west side of the map, running north into Turn 1",
   },
   "Baku": {
     turns: 20,
     lengthKm: 6.003,
-    startStraight: "long main straight along the east (Caspian seafront) side of the map",
+    startStraight: "long main straight along the south-east (Caspian seafront) side of the map",
   },
   "Istanbul": {
     turns: 14,
     lengthKm: 5.338,
-    startStraight: "pit straight along the north side of the map",
+    startStraight: "pit straight along the south-west side of the map",
   },
   "Singapore": {
     turns: 19,
     lengthKm: 4.927,
-    startStraight: "pit straight along the north side of the map, beside the Singapore Flyer",
+    startStraight: "pit straight on the east side of the map, beside the Singapore Flyer",
   },
   "Austin": {
     turns: 20,
     lengthKm: 5.513,
-    startStraight: "pit straight along the south side of the map",
+    startStraight: "pit straight on the north-east side of the map",
   },
   "Mexico City": {
     turns: 17,
     lengthKm: 4.304,
-    startStraight: "long pit straight on the west side of the map",
+    startStraight: "long pit straight along the north side of the map",
   },
   "São Paulo": {
     turns: 15,
     lengthKm: 4.309,
-    startStraight: "pit straight along the north side of the map",
+    startStraight: "pit straight along the south-east side of the map",
   },
   "Las Vegas": {
     turns: 17,
     lengthKm: 6.201,
-    startStraight: "pit straight on the west side of the map, in the permanent paddock section",
+    startStraight: "pit straight on the north-east side of the map, in the permanent paddock section",
   },
   "Lusail": {
     turns: 16,
     lengthKm: 5.419,
-    startStraight: "long main straight on the east side of the map",
+    startStraight: "long main straight along the south side of the map",
   },
   "Yas Marina": {
     turns: 16,
     lengthKm: 5.281,
-    startStraight: "pit straight along the north side of the map",
+    startStraight: "central pit straight of the circuit",
   },
 }
 

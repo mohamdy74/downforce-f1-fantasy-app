@@ -37,8 +37,8 @@ describe('trackOutlines data (ARCH-05)', () => {
   })
 
   it('keeps the sector palettes (incl. the P1B light palette)', () => {
-    expect(SECTOR_COLORS).toEqual(['#0099e0', '#20c45f', '#ff8918'])
-    expect(SECTOR_COLORS_LIGHT).toEqual(['#006a99', '#157a3a', '#a34d00'])
+    expect(SECTOR_COLORS).toEqual(['#38bdf8', '#34d399', '#a78bfa'])
+    expect(SECTOR_COLORS_LIGHT).toEqual(['#0369a1', '#047857', '#6d28d9'])
   })
 
   it('keeps the special cases: Las Vegas reversed, fallback loop', () => {

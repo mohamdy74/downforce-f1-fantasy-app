@@ -51,6 +51,7 @@
      never be put on it (4.22:1 — Dec 7 P3-19 guardrail); the row uses
      ink/muted text + a white-on-red pill instead. */
   --color-row-next: #3d1a1c;
+  --color-track-casing: rgba(255, 255, 255, 0.11);
 
   /* Type — two families (user pick 2026-12-02, refined same day):
      Exo 2 for display (Black 900, true italic faces to 900 — see
@@ -127,6 +128,7 @@ html.light {
   --color-fl: #7e22ce;
   --color-on-accent: #ffffff;
   --color-row-next: #fbe4e4;
+  --color-track-casing: rgba(33, 29, 24, 0.11);
   --shadow-elevated: 0 18px 44px -16px rgba(33, 29, 24, 0.28);
   /* Team text colours, darkened for light surfaces (>= 4.5:1 on
      white AND on #efede7 — computed 2026-12-01). Components use

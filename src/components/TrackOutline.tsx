@@ -229,7 +229,7 @@ function placeStartLabel(
       the box's support extent plus the gap is the centre distance,
       so a wide label drops below/above the dot instead of straddling
       it. */
-  gaps: number[] = [0.6, 1.4, 2.6, 4],
+  gaps: number[] = [1.2, 2.2, 3.4, 5.0],
 ): { x: number; y: number; rect: Rect } {
   // 24 directions: the clear side is often between the 12 cardinal
   // ones (Monaco's is due east into the infield, ~13 units out).
@@ -264,7 +264,7 @@ function placeStartLabel(
       // when it grazes the track (it has a halo). Covering a badge
       // is the only real failure — 200 — and the repair pass moves
       // the badge if it still happens.
-      const score = hits * 4 + overlap * 200 + expansion * 10 + D * 2
+      const score = hits * 60 + overlap * 200 + expansion * 6 + D * 1.5
       if (!fallback || score < fallback.score) fallback = { x: cx, y: cy, rect, score }
       if (overlap === 0 && (!bestClean || score < bestClean.score)) bestClean = { x: cx, y: cy, rect, score }
     }
@@ -520,7 +520,7 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
   }
   // The START dot scales with the line so it stays visible on the
   // thinnest tracks.
-  const dotR = Math.min(2.8, Math.max(2.0, strokeWidth * 1.1))
+  const dotR = Math.min(1.9, Math.max(1.35, strokeWidth * 0.72))
   const r1 = (n: number) => Math.round(n * 10) / 10
   // Tight viewBox around the traced points, expanded to contain the
   // START label and sector labels when shown.
@@ -608,9 +608,15 @@ type TrackOutlineProps = {
   strokeWidth?: number
   /** Animate stroke draw-on in the detail view (honors reduced motion). */
   animate?: boolean
+  /** Single-color silhouette for list thumbnails (keeps Weekend calm). */
+  monochrome?: boolean
+  /** Accent colour for monochrome mode (NEXT race uses brand red). */
+  monoTone?: 'muted' | 'accent'
+  /** Optional focused sector (0 = S1, 1 = S2, 2 = S3) to dim the others. */
+  highlightSector?: 0 | 1 | 2 | null
 }
 
-function TrackOutlineInner({ circuit, showStart = false, showSectors = false, className = 'h-11 w-11', strokeWidth = 5, animate = false }: TrackOutlineProps) {
+function TrackOutlineInner({ circuit, showStart = false, showSectors = false, className = 'h-11 w-11', strokeWidth = 5, animate = false, monochrome = false, monoTone = 'muted', highlightSector = null }: TrackOutlineProps) {
   // Geometry is cached per (circuit, props); only the sector palette
   // is theme-dependent and it is applied here, at render.
   const isLight = useIsLightTheme()
@@ -630,14 +636,63 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
       aria-hidden="true"
       focusable="false"
     >
-      {sectorDs.length > 0 ? (
-        sectorDs.map((d, i) => <path key={i} d={d} pathLength={animate ? 1 : undefined} stroke={sectorColors[i]!} />)
+      {monochrome ? (
+        <path
+          d={rawD}
+          pathLength={animate ? 1 : undefined}
+          stroke={monoTone === 'accent' ? 'var(--color-f1red-text)' : 'var(--color-ink)'}
+          strokeOpacity={monoTone === 'accent' ? 1 : 0.72}
+        />
       ) : (
-        <path d={rawD} pathLength={animate ? 1 : undefined} />
+        <>
+          {/* Subtle asphalt track-bed casing makes thin circuits read crisp */}
+          <path
+            d={rawD}
+            pathLength={animate ? 1 : undefined}
+            stroke="var(--color-track-casing)"
+            strokeWidth={strokeWidth * 2.25}
+          />
+          {sectorDs.length > 0 ? (
+            sectorDs.map((d, i) => {
+              const dimmed = highlightSector !== null && highlightSector !== i
+              return (
+                <path
+                  key={i}
+                  d={d}
+                  pathLength={animate ? 1 : undefined}
+                  stroke={sectorColors[i]!}
+                  strokeOpacity={dimmed ? 0.2 : 1}
+                  style={{ transition: 'stroke-opacity 180ms ease' }}
+                />
+              )
+            })
+          ) : (
+            <path d={rawD} pathLength={animate ? 1 : undefined} />
+          )}
+          {/* Suzuka figure-8 bridge: draw subtle gap under S3 overpass */}
+          {circuit === 'Suzuka' && sectorDs[2] && (
+            <>
+              <path
+                d={sectorDs[2]}
+                pathLength={animate ? 1 : undefined}
+                stroke="var(--color-carbon)"
+                strokeWidth={strokeWidth * 2.6}
+                strokeOpacity={highlightSector === 1 ? 0 : 0.92}
+              />
+              <path
+                d={sectorDs[2]}
+                pathLength={animate ? 1 : undefined}
+                stroke={sectorColors[2]}
+                strokeOpacity={highlightSector !== null && highlightSector !== 2 ? 0.2 : 1}
+                style={{ transition: 'stroke-opacity 180ms ease' }}
+              />
+            </>
+          )}
+        </>
       )}
       {start && (
         <g>
-          <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-ink)" strokeWidth="1.2" />
+          <circle cx={start.x} cy={start.y} r={dotR} fill="var(--color-f1red)" stroke="var(--color-carbon)" strokeWidth="1.0" />
           {label && (
             /* START label uses --color-f1red-text (5.56:1 dark), not raw
                --color-f1red (3.48:1 — fails AA at this size, Dec 7 P1-3).
@@ -653,7 +708,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
               letterSpacing="0.5"
               fill="var(--color-f1red-text)"
               stroke="var(--color-carbon)"
-              strokeWidth="1.1"
+              strokeWidth="2.4"
               paintOrder="stroke"
               strokeLinejoin="round"
             >
@@ -662,27 +717,32 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
           )}
         </g>
       )}
-      {sectorLabels.map((s, i) => (
-        <text
-          key={s.text}
-          x={s.x}
-          y={s.y}
-          data-sector={s.text}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontFamily="var(--font-numbers)"
-          fontSize={SECTOR_FS}
-          fontWeight="700"
-          letterSpacing="0.5"
-          fill={sectorColors[i]!}
-          stroke="var(--color-carbon)"
-          strokeWidth="1.1"
-          paintOrder="stroke"
-          strokeLinejoin="round"
-        >
-          {s.text}
-        </text>
-      ))}
+      {!monochrome && sectorLabels.map((s, i) => {
+        const dimmed = highlightSector !== null && highlightSector !== i
+        return (
+          <text
+            key={s.text}
+            x={s.x}
+            y={s.y}
+            data-sector={s.text}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontFamily="var(--font-numbers)"
+            fontSize={SECTOR_FS}
+            fontWeight="700"
+            letterSpacing="0.5"
+            fill={sectorColors[i]!}
+            fillOpacity={dimmed ? 0.25 : 1}
+            stroke="var(--color-carbon)"
+            strokeWidth="2.2"
+            paintOrder="stroke"
+            strokeLinejoin="round"
+            style={{ transition: 'fill-opacity 180ms ease' }}
+          >
+            {s.text}
+          </text>
+        )
+      })}
     </svg>
   )
 }

@@ -45,7 +45,7 @@ export const RoundCard = memo(function RoundCard({ race, isNext, isCompleted, on
           </span>
         </span>
         <span className="flex shrink-0 items-center justify-center" aria-hidden="true">
-          <TrackOutline circuit={race.circuit} className="h-10 w-14" />
+          <TrackOutline circuit={race.circuit} monochrome monoTone={isNext ? 'accent' : 'muted'} className="h-10 w-14" />
         </span>
       </button>
     </article>
