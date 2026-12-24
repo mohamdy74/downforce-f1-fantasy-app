@@ -25,6 +25,7 @@ describe('resolveBackAction (M-06)', () => {
 
   it('closes sub-screens before WebView history', () => {
     expect(resolveBackAction({ ...base, tab: 'rules', canGoBack: true })).toBe('back-rules')
+    expect(resolveBackAction({ ...base, tab: 'admin', canGoBack: true })).toBe('back-admin')
     expect(resolveBackAction({ ...base, tab: 'results', canGoBack: true })).toBe('back-results')
     expect(resolveBackAction({ ...base, tab: 'profile', canGoBack: true })).toBe('back-profile')
   })
