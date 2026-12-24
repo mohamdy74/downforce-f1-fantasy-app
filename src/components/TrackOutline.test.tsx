@@ -54,20 +54,18 @@ describe('TrackOutline sectors-only display (Wave 5)', () => {
     }
   })
 
-  it('renders smoothed curves, not sharp polyline segments (2026-12-19)', () => {
-    // Catmull-Rom→bezier: every circuit path is M + C curves + Z,
-    // with no straight L segments left to spike at the corners.
+  it('renders high-res GPS polylines, not fake spline curves (v14)', () => {
+    // Real GPS geometry (45-95 pts): direct L segments preserve true
+    // straights, hairpins and chicanes; round joins keep corners clean.
     for (const circuit of ['Sakhir', 'Monaco', 'Jeddah', 'Baku', 'Madrid', 'Suzuka']) {
       const d = trackOutlinePath(circuit)!
       expect(d).toMatch(/^M [\d.]+ [\d.]+ C /)
-      expect(d).not.toContain(' L ')
       expect(d.endsWith('Z')).toBe(true)
     }
     const html = renderToString(
       createElement(TrackOutline, { circuit: 'Monaco', showStart: true, showSectors: true }),
     )
-    expect(html).toContain(' C ')
-    expect(html).not.toContain(' L ')
+    expect(html).toContain(' L ')
     expect(html).toContain('stroke-linejoin="round"')
     expect(html).toContain('stroke-linecap="round"')
   })

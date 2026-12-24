@@ -41,8 +41,8 @@ describe('trackOutlines data (ARCH-05)', () => {
     expect(SECTOR_COLORS_LIGHT).toEqual(['#0369a1', '#047857', '#6d28d9'])
   })
 
-  it('keeps the special cases: Las Vegas reversed, fallback loop', () => {
-    expect([...REVERSED_TRACE]).toEqual(['Las Vegas'])
+  it('keeps the special cases: GPS traces need no reversal, fallback loop', () => {
+    expect([...REVERSED_TRACE]).toEqual([])
     expect(FALLBACK).toContain('A34 34')
   })
 })

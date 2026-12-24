@@ -41,7 +41,7 @@
 import { memo, useEffect, useSyncExternalStore } from 'react'
 
 // ARCH-05: outline data lives in src/data/trackOutlines.ts now.
-import { OUTLINES, FALLBACK, SECTOR_ENDS, START_FRAC, SECTOR_COLORS, SECTOR_COLORS_LIGHT, REVERSED_TRACE, DETAIL_STROKE } from '../data/trackOutlines'
+import { OUTLINES, FALLBACK, SECTOR_ENDS, START_FRAC, SECTOR_COLORS, SECTOR_COLORS_LIGHT, SPEED_COLORS, SPEED_COLORS_LIGHT, REVERSED_TRACE, DETAIL_STROKE } from '../data/trackOutlines'
 export { DETAIL_STROKE } from '../data/trackOutlines'
 
 
@@ -408,11 +408,17 @@ function useIsLightTheme(): boolean {
     per key and reused (FE-01: the old turn-label placer ran inline
     per render, up to a 307 ms longtask on Jeddah detail open; the
     sectors-only layout is far cheaper, but the cache stays). */
+type SpeedSegment = { d: string; bucket: 0 | 1 | 2 }
+type TickMark = { x1: number; y1: number; x2: number; y2: number }
 type TrackLayout = {
   viewBox: string
   rawD: string
   /** Sector segment paths (3, or [] when the circuit has no sector data). */
   sectorDs: string[]
+  /** Perpendicular timing-beam tick marks at S1|S2, S2|S3, and S/F. */
+  sectorTicks: TickMark[]
+  /** Real GPS corner-speed classification segments (0=Fast, 1=Med, 2=Slow). */
+  speedSegs: SpeedSegment[]
   start: Pt | null
   dotR: number
   label: { x: number; y: number } | null
@@ -499,15 +505,16 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
   if (pts && REVERSED_TRACE.has(circuit)) pts = [pts[0]!, ...pts.slice(1).reverse()]
   const sectorEnds = SECTOR_ENDS[circuit]
   const startFrac = START_FRAC[circuit]
-  const rawD = pts ? pointsToD(pts) : d
-  // START sits at the start/finish line (START_FRAC), NOT at the
-  // trace origin — the origin is mid-straight on some circuits and
-  // nowhere near the line on others (Melbourne, Singapore, Vegas).
+  const polyD = (list: Pt[], closed = false) =>
+    list.length === 0
+      ? ''
+      : 'M ' + list.map((p) => `${Math.round(p.x * 100) / 100} ${Math.round(p.y * 100) / 100}`).join(' L ') + (closed ? ' Z' : '')
+  // Real high-res GPS polylines (45–95 pts): direct segments preserve true
+  // straights, crisp hairpins, and chicanes without fake spline wobble.
+  const rawD = pts ? (pts.length >= 40 ? polyD(pts, true) : pointsToD(pts)) : d
   const start = showStart && pts && startFrac !== undefined ? pointAtFrac(pts, startFrac) : null
-  // Sector segments (detail + thumbnails): S1 [S/F, b1], S2 [b1, b2],
-  // S3 [b2, S/F]. A circuit with no sector data keeps the single
-  // white outline (never faked thirds).
   const sectorDs: string[] = []
+  const sectorTicks: TickMark[] = []
   if (pts && sectorEnds && startFrac !== undefined) {
     const bounds: [number, number][] = [
       [startFrac, sectorEnds[0]],
@@ -515,8 +522,46 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
       [sectorEnds[1], startFrac],
     ]
     bounds.forEach(([f0, f1]) => {
-      sectorDs.push(pointsToD(arcSlice(pts!, f0, f1), false))
+      const slice = arcSlice(pts!, f0, f1)
+      sectorDs.push(pts!.length >= 40 ? polyD(slice, false) : pointsToD(slice, false))
     })
+    const { cum, total } = arcTable(pts)
+    const tickHalf = Math.max(1.8, strokeWidth * 1.45)
+    for (const frac of [sectorEnds[0], sectorEnds[1]]) {
+      const { p, u } = pointAtArc(pts, cum, total, frac * total)
+      const nx = -u.y
+      const ny = u.x
+      sectorTicks.push({
+        x1: p.x - nx * tickHalf,
+        y1: p.y - ny * tickHalf,
+        x2: p.x + nx * tickHalf,
+        y2: p.y + ny * tickHalf,
+      })
+    }
+  }
+  // Real GPS turning-angle classification for Corners / Speed mode.
+  const speedSegs: SpeedSegment[] = []
+  if (pts && pts.length >= 3) {
+    const n = pts.length
+    const angles: number[] = []
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n]!
+      const cur = pts[i]!
+      const next = pts[(i + 1) % n]!
+      const ax = cur.x - prev.x, ay = cur.y - prev.y
+      const bx = next.x - cur.x, by = next.y - cur.y
+      const la = Math.hypot(ax, ay) || 1
+      const lb = Math.hypot(bx, by) || 1
+      const cos = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)))
+      angles.push((Math.acos(cos) * 180) / Math.PI)
+    }
+    for (let i = 0; i < n; i++) {
+      const a = pts[i]!
+      const b = pts[(i + 1) % n]!
+      const peak = Math.max(angles[i]!, angles[(i + 1) % n]!)
+      const bucket: 0 | 1 | 2 = peak > 28 ? 2 : peak > 12 ? 1 : 0
+      speedSegs.push({ d: polyD([a, b], false), bucket })
+    }
   }
   // The START dot scales with the line so it stays visible on the
   // thinnest tracks.
@@ -591,7 +636,7 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
     const pad = 4
     viewBox = `${r1(minX - pad)} ${r1(minY - pad)} ${r1(maxX - minX + pad * 2)} ${r1(maxY - minY + pad * 2)}`
   }
-  return { viewBox, rawD, sectorDs, start, dotR, label, sectorLabels }
+  return { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, dotR, label, sectorLabels }
 }
 
 type TrackOutlineProps = {
@@ -614,16 +659,19 @@ type TrackOutlineProps = {
   monoTone?: 'muted' | 'accent'
   /** Optional focused sector (0 = S1, 1 = S2, 2 = S3) to dim the others. */
   highlightSector?: 0 | 1 | 2 | null
+  /** Colour mode: telemetry sectors (S1/S2/S3) or GPS corner speed heatmap. */
+  colorMode?: 'sectors' | 'speed'
 }
 
-function TrackOutlineInner({ circuit, showStart = false, showSectors = false, className = 'h-11 w-11', strokeWidth = 5, animate = false, monochrome = false, monoTone = 'muted', highlightSector = null }: TrackOutlineProps) {
+function TrackOutlineInner({ circuit, showStart = false, showSectors = false, className = 'h-11 w-11', strokeWidth = 5, animate = false, monochrome = false, monoTone = 'muted', highlightSector = null, colorMode = 'sectors' }: TrackOutlineProps) {
   // Geometry is cached per (circuit, props); only the sector palette
   // is theme-dependent and it is applied here, at render.
   const isLight = useIsLightTheme()
   // Start the idle warm-up of the 24 detail layouts on first mount.
   useEffect(() => { warmDetailLayouts() }, [])
-  const { viewBox, rawD, sectorDs, start, dotR, label, sectorLabels } = getTrackLayout(circuit, showStart, showSectors, strokeWidth)
+  const { viewBox, rawD, sectorDs, sectorTicks, speedSegs, start, dotR, label, sectorLabels } = getTrackLayout(circuit, showStart, showSectors, strokeWidth)
   const sectorColors = isLight ? SECTOR_COLORS_LIGHT : SECTOR_COLORS
+  const speedColors = isLight ? SPEED_COLORS_LIGHT : SPEED_COLORS
   return (
     <svg
       viewBox={viewBox}
@@ -652,25 +700,43 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
             stroke="var(--color-track-casing)"
             strokeWidth={strokeWidth * 2.25}
           />
-          {sectorDs.length > 0 ? (
-            sectorDs.map((d, i) => {
-              const dimmed = highlightSector !== null && highlightSector !== i
-              return (
-                <path
-                  key={i}
-                  d={d}
-                  pathLength={animate ? 1 : undefined}
-                  stroke={sectorColors[i]!}
-                  strokeOpacity={dimmed ? 0.2 : 1}
-                  style={{ transition: 'stroke-opacity 180ms ease' }}
-                />
-              )
-            })
+          {colorMode === 'speed' && speedSegs.length > 0 ? (
+            speedSegs.map((seg, i) => (
+              <path
+                key={i}
+                d={seg.d}
+                stroke={speedColors[seg.bucket]}
+                strokeLinecap="butt"
+              />
+            ))
+          ) : sectorDs.length > 0 ? (
+            <>
+              {sectorDs.map((d, i) => {
+                const dimmed = highlightSector !== null && highlightSector !== i
+                return (
+                  <path
+                    key={i}
+                    d={d}
+                    pathLength={animate ? 1 : undefined}
+                    stroke={sectorColors[i]!}
+                    strokeLinecap="butt"
+                    strokeOpacity={dimmed ? 0.2 : 1}
+                    style={{ transition: 'stroke-opacity 180ms ease' }}
+                  />
+                )
+              })}
+              {showSectors && sectorTicks.map((t, i) => (
+                <g key={i}>
+                  <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke="var(--color-carbon)" strokeWidth={strokeWidth * 1.45} strokeLinecap="butt" />
+                  <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} stroke="var(--color-ink)" strokeWidth={Math.max(0.55, strokeWidth * 0.5)} strokeLinecap="butt" />
+                </g>
+              ))}
+            </>
           ) : (
             <path d={rawD} pathLength={animate ? 1 : undefined} />
           )}
           {/* Suzuka figure-8 bridge: draw subtle gap under S3 overpass */}
-          {circuit === 'Suzuka' && sectorDs[2] && (
+          {colorMode === 'sectors' && circuit === 'Suzuka' && sectorDs[2] && (
             <>
               <path
                 d={sectorDs[2]}
@@ -717,7 +783,7 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
           )}
         </g>
       )}
-      {!monochrome && sectorLabels.map((s, i) => {
+      {!monochrome && colorMode === 'sectors' && sectorLabels.map((s, i) => {
         const dimmed = highlightSector !== null && highlightSector !== i
         return (
           <text
