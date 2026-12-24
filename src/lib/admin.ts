@@ -50,6 +50,8 @@ export interface UpdateRaceInput {
   lockAt: string | null
   poleLockAt?: string | null
   raceLockAt?: string | null
+  sprintPoleLockAt?: string | null
+  sprintLockAt?: string | null
   sprint: boolean
   status: RaceAdminStatus
 }
@@ -164,8 +166,10 @@ export async function adminUpdateRace(input: UpdateRaceInput): Promise<void> {
     p_lock_at: input.lockAt,
     p_sprint: input.sprint,
     p_status: input.status,
-    p_pole_lock_at: input.poleLockAt ?? input.lockAt,
-    p_race_lock_at: input.raceLockAt ?? input.lockAt,
+    p_pole_lock_at: input.poleLockAt ?? null,
+    p_race_lock_at: input.raceLockAt ?? null,
+    p_sprint_pole_lock_at: input.sprintPoleLockAt ?? null,
+    p_sprint_lock_at: input.sprintLockAt ?? null,
   })
   if (error) throw new Error(error.message)
 }

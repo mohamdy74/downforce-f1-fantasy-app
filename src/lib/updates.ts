@@ -40,7 +40,8 @@ const RELEASES_LATEST_URL = `https://api.github.com/repos/${REPO}/releases/lates
 const LAST_CHECK_KEY = 'downforce-update-last-check'
 const LAST_STATUS_KEY = 'downforce-update-last-status'
 const LAST_UPDATE_INFO_KEY = 'downforce-update-last-info'
-const CHECK_INTERVAL_MS = 60 * 1000
+const LAST_ETAG_KEY = 'downforce-update-etag'
+const CHECK_INTERVAL_MS = 15 * 60 * 1000
 const FETCH_TIMEOUT_MS = 10_000
 
 export type UpdateStatus = 'up-to-date' | 'check-failed' | 'update-available'
@@ -205,15 +206,32 @@ async function fetchApiAssetText(apiUrl: string): Promise<string | null> {
   }
 }
 
-async function fetchLatestRelease(): Promise<Release | null> {
+type ReleaseFetchResult =
+  | { kind: 'ok'; release: Release }
+  | { kind: 'not-modified' }
+  | { kind: 'error' }
+
+async function fetchLatestRelease(useEtag = true): Promise<ReleaseFetchResult> {
   try {
-    const res = await fetchWithTimeout(RELEASES_LATEST_URL, FETCH_TIMEOUT_MS, {
-      headers: { Accept: 'application/vnd.github+json' },
-    })
-    if (!res.ok) return null
-    return (await res.json()) as Release
+    const headers: Record<string, string> = { Accept: 'application/vnd.github+json' }
+    if (useEtag) {
+      try {
+        const etag = localStorage.getItem(LAST_ETAG_KEY)
+        if (etag) headers['If-None-Match'] = etag
+      } catch {
+        // storage unavailable — fetch normally
+      }
+    }
+    const res = await fetchWithTimeout(RELEASES_LATEST_URL, FETCH_TIMEOUT_MS, { headers })
+    if (res.status === 304) return { kind: 'not-modified' }
+    if (!res.ok) return { kind: 'error' }
+    const nextEtag = res.headers.get('ETag')
+    if (nextEtag && useEtag) {
+      try { localStorage.setItem(LAST_ETAG_KEY, nextEtag) } catch { /* ignore */ }
+    }
+    return { kind: 'ok', release: (await res.json()) as Release }
   } catch {
-    return null
+    return { kind: 'error' }
   }
 }
 
@@ -308,8 +326,16 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
       }
     }
 
-    const release = await fetchLatestRelease()
-    if (!release) return stampResult(checkFailed)
+    const fetched = await fetchLatestRelease(true)
+    if (fetched.kind === 'not-modified') {
+      const cached = readCachedUpdateInfo()
+      if (cached && cached.build !== undefined && cached.build > installedBuild) {
+        return stampResult(cached)
+      }
+      return stampResult(upToDate)
+    }
+    if (fetched.kind === 'error') return stampResult(checkFailed)
+    const release = fetched.release
 
     const tag = release.tag_name ?? ''
     const releaseBuild = parseTagBuild(tag)
@@ -338,8 +364,9 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo> {
 
 /** Expected SHA-256 for an APK URL, resolved from the latest release. */
 async function expectedHashForApkUrl(apkUrl: string): Promise<string | null> {
-  const release = await fetchLatestRelease()
-  if (!release) return null
+  const fetched = await fetchLatestRelease(false)
+  if (fetched.kind !== 'ok') return null
+  const release = fetched.release
   const apk = release.assets?.find((a) => a.browser_download_url === apkUrl && a.name)
   if (!apk) return null
   return resolveExpectedSha256(release, apk)
