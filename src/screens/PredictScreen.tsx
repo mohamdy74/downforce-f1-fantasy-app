@@ -15,6 +15,7 @@ import { MAX_SPRINT_POINTS } from '../lib/scoring'
 import { isLocked, isPoleLocked, isSprintLocked, isSprintPoleLocked, lockCells } from '../lib/lock'
 import { DNF_EXCLUDED, weekendChecklist } from '../lib/predict'
 import { usePolePick } from '../lib/usePolePick'
+import { cancelSessionReminder } from '../lib/notifications'
 import { PickSelect } from '../components/DriverRow'
 import { SlotGridEditor } from '../components/SlotGridEditor'
 import { TrackStatus } from '../components/TrackStatus'
@@ -163,6 +164,13 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
     }
     setSaveError(null)
     setSavedFlash(flash)
+    if (flash === 'pole' || flash === 'sprintPole') {
+      void cancelSessionReminder(gpRound, flash)
+    } else if (flash === 'top10') {
+      void cancelSessionReminder(gpRound, 'gp')
+    } else if (flash === 'sprint8') {
+      void cancelSessionReminder(gpRound, 'sprint')
+    }
     setUndo(null)
     return true
   }

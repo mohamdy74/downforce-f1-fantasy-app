@@ -54,6 +54,7 @@ import {
   isReminderScheduled,
   reminderStatus,
   toggleReminder,
+  cancelSessionReminder,
 } from './notifications'
 
 const R1 = RACES_2027[0]!
@@ -81,21 +82,24 @@ describe('toggleReminder (M-05)', () => {
     expect(reminderStatus(R1)).toBe('scheduled')
   })
 
-  it('schedules 60 minutes before the confirmed start when permission is granted', async () => {
+  it('schedules session alerts before the confirmed starts (v13)', async () => {
     const race = withRaceStart('2027-03-14T15:00:00Z')
     expect(await toggleReminder(race)).toBe('scheduled')
-    expect(schedule).toHaveBeenCalledWith({
-      notifications: [
-        {
-          id: 1,
-          title: 'Downforce — Bahrain Grand Prix starts in 1 hour',
-          body: 'Your picks lock when the race starts.',
-          schedule: { at: new Date('2027-03-14T14:00:00Z') },
-        },
-      ],
-    })
+    const items = schedule.mock.calls[0][0].notifications
+    // GP T-60 + T-30, Pole/Sprint Pole/Sprint T-45 (Bahrain is a sprint round)
+    expect(items.map((x: { id: number }) => x.id)).toEqual([11, 12, 13, 14, 15])
+    expect(items[0].schedule.at).toEqual(new Date('2027-03-14T14:00:00Z'))
+    expect(items[1].schedule.at).toEqual(new Date('2027-03-14T14:30:00Z'))
+    expect(items.every((x: { schedule: { allowWhileIdle: boolean } }) => x.schedule.allowWhileIdle)).toBe(true)
     expect(isReminderScheduled(1)).toBe(true)
     expect(reminderStatus(race)).toBe('scheduled')
+  })
+
+  it('cancelSessionReminder cancels only that session slots', async () => {
+    await cancelSessionReminder(1, 'gp')
+    expect(cancel).toHaveBeenCalledWith({ notifications: [{ id: 11 }, { id: 12 }] })
+    await cancelSessionReminder(1, 'pole')
+    expect(cancel).toHaveBeenCalledWith({ notifications: [{ id: 13 }] })
   })
 
   it('stays pending when permission is denied (and never re-prompts)', async () => {
@@ -108,7 +112,7 @@ describe('toggleReminder (M-05)', () => {
   })
 
   it('never schedules a reminder whose fire time already passed', async () => {
-    const race = withRaceStart('2026-12-07T11:00:00Z')
+    const race = { ...R1, sessions: R1.sessions.map((x) => ({ ...x, startUtc: '2026-12-07T11:00:00Z' })) }
     expect(await toggleReminder(race)).toBe('pending')
     expect(schedule).not.toHaveBeenCalled()
   })
@@ -118,7 +122,7 @@ describe('toggleReminder (M-05)', () => {
     await toggleReminder(race)
     expect(await toggleReminder(race)).toBe('off')
     expect(store.reminders()).toEqual([])
-    expect(cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }] })
+    expect(cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }, { id: 11 }, { id: 12 }, { id: 13 }, { id: 14 }, { id: 15 }] })
     expect(isReminderScheduled(1)).toBe(false)
     expect(reminderStatus(race)).toBe('off')
   })

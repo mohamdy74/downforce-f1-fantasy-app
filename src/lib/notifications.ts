@@ -1,19 +1,43 @@
-// Race reminders (Arena M-05): real local notifications via
-// @capacitor/local-notifications, fired 1h before the official
-// race start (season data, FIA/F1 times published 2026-12-09).
+// Race & session reminders: real native Android local notifications via
+// @capacitor/local-notifications using the Schedule-and-Cancel pattern,
+// fired before the official session starts (season data, FIA/F1 times
+// published 2026-12-09).
+//
+// How it works (no server / no wake-lock JS needed):
+//   * Grand Prix (Top 10, -15 penalty): BOTH T-60m and T-30m urgent
+//     last-call alerts with allowWhileIdle: true.
+//   * Qualifying (Pole), Sprint Qualifying (Sprint Pole), Sprint
+//     (Top 8): ONE T-45m alert each (avoids notification spam).
+//   * The instant the user saves a session's pick in PredictScreen,
+//     cancelSessionReminder() cancels that session's pending alerts so
+//     they are never nagged after submitting; already-saved sessions
+//     are skipped at schedule time too.
 // Intent is stored (store.toggleReminder); scheduling needs the
 // notification permission. Intents saved before the times existed
 // are reconciled on app start (reconcileReminders).
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { sessionStartMs, type Race2027 } from '../data/season2027'
+import { sessionStartMs, type Race2027, type SessionKey } from '../data/season2027'
 import { store } from './store'
 
 export type ReminderStatus = 'off' | 'pending' | 'scheduled'
+export type ReminderSession = 'gp' | 'pole' | 'sprintPole' | 'sprint'
 
 const SCHEDULED_KEY = 'downforce:reminders-scheduled'
-/** Fire the reminder this long before the confirmed race start. */
-const REMIND_MINUTES_BEFORE = 60
+
+/** Deterministic, non-overlapping notification IDs per round.
+    (The pre-v13 single race alert used id = round; cancelAllForRound
+    still clears it.) */
+function notifId(round: number, slot: 1 | 2 | 3 | 4 | 5): number {
+  return round * 10 + slot
+}
+
+const SESSION_SLOTS: Record<ReminderSession, (1 | 2 | 3 | 4 | 5)[]> = {
+  gp: [1, 2], // T-60m + T-30m last call
+  pole: [3], // T-45m Qualifying
+  sprintPole: [4], // T-45m Sprint Qualifying
+  sprint: [5], // T-45m Sprint
+}
 
 /** Confirmed race start (UTC) from the official session data. */
 export function confirmedRaceStart(race: Race2027): Date | null {
@@ -69,43 +93,137 @@ async function ensurePermission(): Promise<boolean> {
   }
 }
 
+function isPickSaved(round: number, session: ReminderSession): boolean {
+  const gp = store.gpPick(round)
+  const sp = store.sprintPick(round)
+  switch (session) {
+    case 'gp':
+      return Boolean(gp && gp.top10.length === 10)
+    case 'pole':
+      return Boolean(gp?.pole)
+    case 'sprintPole':
+      return Boolean(sp?.pole)
+    case 'sprint':
+      return Boolean(sp && sp.top8.length === 8)
+  }
+}
+
+/** Build all future unsaved-session notifications for a race weekend,
+    from the official session starts in the season data. */
+function buildNotificationsForRace(race: Race2027) {
+  const now = Date.now()
+  const items: {
+    id: number
+    title: string
+    body: string
+    schedule: { at: Date; allowWhileIdle: boolean }
+  }[] = []
+
+  const add = (
+    slot: 1 | 2 | 3 | 4 | 5,
+    key: SessionKey,
+    minutesBefore: number,
+    title: string,
+    body: string,
+  ) => {
+    const startMs = race.sessions ? sessionStartMs(race, key) : null
+    if (startMs === null) return
+    const at = new Date(startMs - minutesBefore * 60_000)
+    if (at.getTime() <= now) return
+    items.push({ id: notifId(race.round, slot), title, body, schedule: { at, allowWhileIdle: true } })
+  }
+
+  if (!isPickSaved(race.round, 'gp')) {
+    add(
+      1,
+      'race',
+      60,
+      `DOWNFORCE — ${race.shortName} GP in 1 hour`,
+      'Top 10 locks when the race starts. Save your picks now.',
+    )
+    add(
+      2,
+      'race',
+      30,
+      `Last call — ${race.shortName} GP in 30 min`,
+      'No Top 10 saved yet. Missing lock costs −15 points.',
+    )
+  }
+  if (!isPickSaved(race.round, 'pole')) {
+    add(
+      3,
+      'qualifying',
+      45,
+      `DOWNFORCE — ${race.shortName} Qualifying in 45 min`,
+      'Pole pick locks when qualifying starts.',
+    )
+  }
+  if (race.sprint) {
+    if (!isPickSaved(race.round, 'sprintPole')) {
+      add(
+        4,
+        'sprintQualifying',
+        45,
+        `DOWNFORCE — ${race.shortName} Sprint Quali in 45 min`,
+        'Sprint pole pick locks when SQ starts.',
+      )
+    }
+    if (!isPickSaved(race.round, 'sprint')) {
+      add(
+        5,
+        'sprint',
+        45,
+        `DOWNFORCE — ${race.shortName} Sprint in 45 min`,
+        'Sprint Top 8 locks when the sprint starts.',
+      )
+    }
+  }
+  return items
+}
+
 async function scheduleFor(race: Race2027): Promise<boolean> {
-  const start = confirmedRaceStart(race)
-  if (!start) return false
-  const at = new Date(start.getTime() - REMIND_MINUTES_BEFORE * 60_000)
-  if (at.getTime() <= Date.now()) return false
   if (!Capacitor.isNativePlatform()) return false
+  const notifications = buildNotificationsForRace(race)
+  if (notifications.length === 0) return false
   try {
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: race.round,
-          title: `Downforce — ${race.gp} starts in 1 hour`,
-          body: 'Your picks lock when the race starts.',
-          schedule: { at },
-        },
-      ],
-    })
+    await LocalNotifications.schedule({ notifications })
     return true
   } catch {
     return false
   }
 }
 
+async function cancelAllForRound(round: number): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  const ids = [round, notifId(round, 1), notifId(round, 2), notifId(round, 3), notifId(round, 4), notifId(round, 5)]
+  try {
+    await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) })
+  } catch {
+    // Nothing scheduled — safe to ignore.
+  }
+}
+
+/** Schedule-and-Cancel hook: called right after saving a session pick. */
+export async function cancelSessionReminder(round: number, session: ReminderSession): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  const slots = SESSION_SLOTS[session]
+  try {
+    await LocalNotifications.cancel({
+      notifications: slots.map((slot) => ({ id: notifId(round, slot) })),
+    })
+  } catch {
+    // Ignore when not scheduled or plugin unavailable.
+  }
+}
+
 /** Toggle a round's reminder. Turning on stores the intent, requests
-    the notification permission on first tap, and schedules 1h before
-    the race start. Turning off cancels any scheduled notification. */
+    the notification permission on first tap, and schedules the
+    session alerts. Turning off cancels any scheduled notifications. */
 export async function toggleReminder(race: Race2027): Promise<ReminderStatus> {
   const currentlyOn = store.reminders().includes(String(race.round))
   if (currentlyOn) {
     store.toggleReminder(race.round)
-    if (Capacitor.isNativePlatform()) {
-      try {
-        await LocalNotifications.cancel({ notifications: [{ id: race.round }] })
-      } catch {
-        // Nothing scheduled (or the cancel failed) — the intent is off either way.
-      }
-    }
+    await cancelAllForRound(race.round)
     saveScheduled(loadScheduled().filter((x) => x !== String(race.round)))
     return 'off'
   }
@@ -114,7 +232,9 @@ export async function toggleReminder(race: Race2027): Promise<ReminderStatus> {
   if (permitted) {
     const ok = await scheduleFor(race)
     if (ok) {
-      saveScheduled([...loadScheduled(), String(race.round)])
+      const next = new Set(loadScheduled())
+      next.add(String(race.round))
+      saveScheduled([...next])
       return 'scheduled'
     }
   }

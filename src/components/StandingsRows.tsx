@@ -62,8 +62,9 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isTied = false, 
   expanded: boolean
   onToggle: () => void
 }) {
+  const staggerClass = player.rank === 1 ? 'df-stagger-1' : player.rank === 2 ? 'df-stagger-2' : player.rank === 3 ? 'df-stagger-3' : ''
   return (
-    <div className={`rounded-md ${PODIUM[player.rank] ?? 'bg-surface-raised text-ink'}`}>
+    <div className={`rounded-md ${staggerClass} ${PODIUM[player.rank] ?? 'bg-surface-raised text-ink'}`}>
       <button
         type="button"
         onClick={onToggle}
@@ -89,11 +90,13 @@ export function PodiumBlock({ player, identityKey, gapToSecond, isTied = false, 
         </div>
         <ExpandToggle expanded={expanded} label="round points" />
       </button>
-      {expanded && (
-        <div className="px-3 pb-3">
-          <RoundCells rounds={player.rounds} />
+      <div className="df-accordion" data-open={expanded ? 'true' : 'false'}>
+        <div className="df-accordion-inner">
+          <div className="px-3 pb-3">
+            <RoundCells rounds={player.rounds} />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }
@@ -147,11 +150,13 @@ export function PlayerRow({ player, identityKey, leaderPoints, isYou, expanded, 
         </div>
         <ExpandToggle expanded={expanded} label="round points" />
       </button>
-      {expanded && (
-        <div className="px-3 pb-3">
-          <RoundCells rounds={player.rounds} />
+      <div className="df-accordion" data-open={expanded ? 'true' : 'false'}>
+        <div className="df-accordion-inner">
+          <div className="px-3 pb-3">
+            <RoundCells rounds={player.rounds} />
+          </div>
         </div>
-      )}
+      </div>
     </li>
   )
 }

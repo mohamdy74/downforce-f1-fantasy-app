@@ -283,8 +283,8 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
             name's length. Day/date are the Cairo day of the start
             (Las Vegas race lands Sunday in Cairo). */}
         <div className="mt-3 divide-y divide-line">
-          {sessions.map((s) => (
-              <div key={s.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+          {sessions.map((s, idx) => (
+              <div key={s.name} className={`flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 ${idx < 3 ? `df-stagger-${idx + 1}` : 'df-fade-up'}`}>
                 <span className="w-12 shrink-0 text-center">
                   <span className={`block text-2xs font-bold uppercase tracking-widest ${s.isRaceDay ? 'text-f1red-text' : 'text-muted'}`}>{s.weekday}</span>
                   <span className={`num block text-xl font-black leading-tight ${s.isRaceDay ? 'text-f1red-text' : 'text-ink'}`}>{s.dayNum}</span>
@@ -304,7 +304,9 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onToggleReminder
         aria-pressed={reminderOn}
         className="press tap-target btn-quiet flex w-full items-center justify-center gap-2 px-4"
       >
-        <IconBell filled={reminderOn} />
+        <span className={reminderOn ? 'df-bell-ring inline-flex' : 'inline-flex'} key={reminderOn ? 'on' : 'off'}>
+          <IconBell filled={reminderOn} />
+        </span>
         <span>
           {!reminderOn
             ? 'Set reminder'

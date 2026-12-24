@@ -24,12 +24,22 @@ export function BottomNav({ tab, onNavigate }: {
   tab: NavTab | 'profile' | 'rules' | 'results'
   onNavigate: (t: NavTab) => void
 }) {
+  const activeIndex = NAV.findIndex((item) => item.id === tab)
   return (
     <nav
       className="fixed bottom-0 left-1/2 z-10 w-full max-w-xl -translate-x-1/2 px-3 pb-[max(env(safe-area-inset-bottom,0px),12px)]"
       aria-label="Sections"
     >
-      <div className="bottom-nav flex rounded-full border border-line bg-surface-elevated px-1.5 py-1.5">
+      <div className="bottom-nav relative flex rounded-full border border-line bg-surface-elevated px-1.5 py-1.5">
+        {activeIndex >= 0 && (
+          <span
+            aria-hidden="true"
+            className="df-nav-pill pointer-events-none absolute left-1.5 top-2.5 flex w-[calc((100%-0.75rem)/5)] justify-center"
+            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+          >
+            <span className="h-9 w-9 rounded-full bg-f1red shadow-[0_4px_14px_rgba(227,0,3,0.45)]" />
+          </span>
+        )}
         {NAV.map((item) => {
           const active = tab === item.id
           const Icon = item.icon
@@ -39,9 +49,9 @@ export function BottomNav({ tab, onNavigate }: {
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`press tap-target relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1 text-2xs ${active ? 'font-bold text-f1red-text' : 'font-medium text-muted'}`}
+              className={`press tap-target relative z-10 flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1 text-2xs ${active ? 'font-bold text-f1red-text' : 'font-medium text-muted'}`}
             >
-              <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${active ? 'bg-f1red text-white shadow-[0_4px_14px_rgba(227,0,3,0.45)]' : ''}`}>
+              <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${active ? 'text-white' : ''}`}>
                 <Icon filled={active} />
               </span>
               {/* The span forces the 11px label size: the global
