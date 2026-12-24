@@ -350,7 +350,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
   })()
 
   return (
-    <div className="space-y-3 pb-36">
+    <div className="space-y-3 pb-48">
       <h1 className="sr-only">Predict — Round {race.round} {race.gp}</h1>
 
       {/* Compact single-line meta bar (no duplicated giant GP title below RoundPicker) */}
@@ -599,16 +599,16 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
 
       {/* Honest step-bound sticky save bar */}
       <div aria-hidden="true" className="floating-backdrop" />
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] z-30 flex flex-col items-center">
+      <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex w-full max-w-xl -translate-x-1/2 flex-col items-center px-3">
         <button
           type="button"
           onClick={saveBar.onClick}
           disabled={saveBar.disabled}
           aria-label={`${saveBar.label} — ${saveBar.sub}`}
-          className={`press tap-target flex h-[50px] min-w-[220px] flex-col items-center justify-center rounded-full px-8 leading-tight transition-colors ${
+          className={`press tap-target flex h-[52px] w-full flex-col items-center justify-center rounded-full px-6 leading-tight transition-colors ${
             saveBar.saved
-              ? 'border border-success/50 bg-saved-surface text-success shadow-none'
-              : 'btn-primary !rounded-full shadow-[0_4px_12px_rgba(227,0,3,0.22)] disabled:shadow-none'
+              ? 'btn-saved !rounded-full border border-success/60 bg-saved-surface text-success shadow-none disabled:opacity-100'
+              : 'btn-primary !rounded-full border border-transparent shadow-[0_6px_18px_rgba(227,0,3,0.28)] disabled:border-line disabled:shadow-none'
           }`}
         >
           <span className="text-sm font-extrabold uppercase tracking-[0.06em]" role={saveBar.saved ? 'status' : undefined}>
