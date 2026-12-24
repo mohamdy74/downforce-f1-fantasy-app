@@ -548,22 +548,36 @@ export function AdminScreen({
             </div>
           </div>
         )}
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {DRIVERS_2027.map((d) => {
-            const active = dnfIds.includes(d.id)
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => toggleDnf(d.id)}
-                className={`press min-h-8 rounded-full border px-2.5 text-2xs font-semibold ${
-                  active ? 'border-f1red bg-f1red text-white' : 'border-line bg-surface-elevated text-ink'
-                }`}
-              >
-                {d.name.split(' ').slice(-1)[0]} DNF
-              </button>
-            )
-          })}
+        <div className="space-y-2 border-t border-line/60 pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-2xs font-bold uppercase tracking-wider text-muted">Race DNF — retired drivers</p>
+            <span className={`rounded-full px-2 py-0.5 text-2xs font-bold tabular-nums ${dnfIds.length > 0 ? 'bg-f1red text-white' : 'bg-surface-elevated text-muted'}`}>
+              {dnfIds.length} selected
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-muted">
+            Tap every driver who retired from the race — multiple DNFs are allowed. Anyone who picked any one of them gets the DNF point. Race only, no Sprint DNF.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {DRIVERS_2027.map((d) => {
+              const active = dnfIds.includes(d.id)
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleDnf(d.id)}
+                  className={`press min-h-11 rounded-full border px-3 text-xs font-semibold ${
+                    active
+                      ? 'border-f1red bg-f1red text-white shadow-sm'
+                      : 'border-line bg-surface-elevated text-muted'
+                  }`}
+                >
+                  {active ? '✓ ' : ''}{d.name.split(' ').slice(-1)[0]}
+                </button>
+              )
+            })}
+          </div>
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-ink">
           <input type="checkbox" checked={finalize} onChange={(e) => setFinalize(e.target.checked)} className="h-4 w-4 accent-f1red" />
