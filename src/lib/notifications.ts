@@ -117,10 +117,12 @@ function buildNotificationsForRace(race: Race2027) {
     title: string
     body: string
     schedule: { at: Date; allowWhileIdle: boolean }
+    extra: { round: number; session: ReminderSession }
   }[] = []
 
   const add = (
     slot: 1 | 2 | 3 | 4 | 5,
+    session: ReminderSession,
     key: SessionKey,
     minutesBefore: number,
     title: string,
@@ -130,12 +132,19 @@ function buildNotificationsForRace(race: Race2027) {
     if (startMs === null) return
     const at = new Date(startMs - minutesBefore * 60_000)
     if (at.getTime() <= now) return
-    items.push({ id: notifId(race.round, slot), title, body, schedule: { at, allowWhileIdle: true } })
+    items.push({
+      id: notifId(race.round, slot),
+      title,
+      body,
+      schedule: { at, allowWhileIdle: true },
+      extra: { round: race.round, session },
+    })
   }
 
   if (!isPickSaved(race.round, 'gp')) {
     add(
       1,
+      'gp',
       'race',
       60,
       `DOWNFORCE — ${race.shortName} GP in 1 hour`,
@@ -143,6 +152,7 @@ function buildNotificationsForRace(race: Race2027) {
     )
     add(
       2,
+      'gp',
       'race',
       30,
       `Last call — ${race.shortName} GP in 30 min`,
@@ -152,6 +162,7 @@ function buildNotificationsForRace(race: Race2027) {
   if (!isPickSaved(race.round, 'pole')) {
     add(
       3,
+      'pole',
       'qualifying',
       45,
       `DOWNFORCE — ${race.shortName} Qualifying in 45 min`,
@@ -162,6 +173,7 @@ function buildNotificationsForRace(race: Race2027) {
     if (!isPickSaved(race.round, 'sprintPole')) {
       add(
         4,
+        'sprintPole',
         'sprintQualifying',
         45,
         `DOWNFORCE — ${race.shortName} Sprint Quali in 45 min`,
@@ -171,6 +183,7 @@ function buildNotificationsForRace(race: Race2027) {
     if (!isPickSaved(race.round, 'sprint')) {
       add(
         5,
+        'sprint',
         'sprint',
         45,
         `DOWNFORCE — ${race.shortName} Sprint in 45 min`,
@@ -315,4 +328,70 @@ export async function setGlobalRemindersEnabled(enabled: boolean, races: Race202
   const permitted = await ensurePermission()
   if (permitted) await syncUpcomingReminders(races, 3)
   return permitted
+}
+
+const SLOT_TO_SESSION: Record<number, ReminderSession> = {
+  1: 'gp',
+  2: 'gp',
+  3: 'pole',
+  4: 'sprintPole',
+  5: 'sprint',
+}
+
+function isReminderSession(v: unknown): v is ReminderSession {
+  return v === 'gp' || v === 'pole' || v === 'sprintPole' || v === 'sprint'
+}
+
+/** Resolve { round, session } from a tapped notification. Uses `extra`
+    first and falls back to decoding the deterministic id (round*10+slot)
+    so already-scheduled pre-update notifications deep-link too. */
+export function parseNotificationTarget(
+  id: number | undefined,
+  extra: unknown,
+): { round: number; session: ReminderSession } | null {
+  if (extra && typeof extra === 'object') {
+    const rec = extra as Record<string, unknown>
+    const round = typeof rec.round === 'number' ? rec.round : Number(rec.round)
+    if (Number.isInteger(round) && round > 0 && isReminderSession(rec.session)) {
+      return { round, session: rec.session }
+    }
+  }
+  if (typeof id === 'number' && Number.isInteger(id) && id > 0) {
+    if (id < 10) return { round: id, session: 'gp' }
+    const round = Math.floor(id / 10)
+    const slot = id % 10
+    const session = SLOT_TO_SESSION[slot]
+    if (round > 0 && session) return { round, session }
+  }
+  return null
+}
+
+/** Listen for notification taps (both warm-start and cold-start) and
+    route directly to the matching round + session pick screen. */
+export function registerNotificationTapListener(
+  onTap: (round: number, session: ReminderSession) => void,
+): () => void {
+  if (!Capacitor.isNativePlatform()) return () => undefined
+  let disposed = false
+  let handle: { remove: () => Promise<void> } | null = null
+  void LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    const notif = event?.notification
+    const target = parseNotificationTarget(notif?.id, notif?.extra)
+    if (target) onTap(target.round, target.session)
+  })
+    .then((h) => {
+      if (disposed) {
+        void h.remove()
+      } else {
+        handle = h
+      }
+    })
+    .catch(() => {})
+  return () => {
+    disposed = true
+    if (handle) {
+      void handle.remove()
+      handle = null
+    }
+  }
 }

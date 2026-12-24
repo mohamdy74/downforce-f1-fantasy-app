@@ -35,7 +35,7 @@ import { BottomNav, type NavTab } from './components/BottomNav'
 import { H2HSkeleton, PredictSkeleton, ProfileSkeleton, ResultsSkeleton, RulesSkeleton, StandingsSkeleton, WeekendSkeleton } from './components/Skeleton'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { RemindersPrompt } from './components/RemindersPrompt'
-import { getGlobalRemindersChoice, setGlobalRemindersChoice, setGlobalRemindersEnabled, syncUpcomingReminders } from './lib/notifications'
+import { getGlobalRemindersChoice, registerNotificationTapListener, setGlobalRemindersChoice, setGlobalRemindersEnabled, syncUpcomingReminders } from './lib/notifications'
 import type { PredictTarget } from './screens/PredictScreen'
 import { HomeScreen } from './screens/HomeScreen'
 
@@ -291,6 +291,25 @@ export default function App() {
   }, [upcoming])
   /* WeekendScreen's "predict this race" jump is the same target as
      goPredict('race') — a stable wrapper, not a fresh arrow per render. */
+  /* Deep-link from tapped local notifications straight to the exact round + session. */
+  useEffect(() => {
+    return registerNotificationTapListener((round, session) => {
+      const targetRace = RACES_2027.find((r) => r.round === round)
+      if (!targetRace) return
+      const sprintWeekend = targetRace.sprint === true
+      const target: PredictTarget =
+        session === 'sprintPole'
+          ? { tab: sprintWeekend ? 'sprint' : 'race', section: sprintWeekend ? 'sprint-pole-section' : 'pole-section' }
+          : session === 'sprint'
+            ? { tab: sprintWeekend ? 'sprint' : 'race', section: sprintWeekend ? 'sprint-grid-section' : 'grid-section' }
+            : session === 'pole'
+              ? { tab: 'race', section: 'pole-section' }
+              : { tab: 'race', section: 'grid-section' }
+      setPredictRound(round)
+      setPredictTarget(target)
+      setTab('predict')
+    })
+  }, [])
   const goPredictRace = useCallback(() => goPredict('race'), [goPredict])
   const openWeekendRace = useCallback((r: Race2027) => setWeekendRace(r), [])
   const closeWeekendRace = useCallback(() => setWeekendRace(null), [])
