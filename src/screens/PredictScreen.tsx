@@ -27,6 +27,7 @@ import { MAX_SPRINT_POINTS } from '../lib/scoring'
 import { isLocked, isPoleLocked, isSprintLocked, isSprintPoleLocked, lockCells } from '../lib/lock'
 import { DNF_EXCLUDED, weekendChecklist, type PredictMode } from '../lib/predict'
 import { smoothScrollBehavior } from '../lib/motion'
+import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { usePolePick } from '../lib/usePolePick'
 import { move } from '../lib/utils'
 import { AddDriversList, OrderedPickRow, PickSelect } from '../components/DriverRow'
@@ -136,6 +137,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
   const [saveError, setSaveError] = useState<string | null>(null)
   /* Gemini fix 2: sticky context strip once hero scrolls out. */
   const heroRef = useRef<HTMLDivElement>(null)
+  const { ref: jumpChipsRef, scrolled: jumpChipsScrolled } = useScrollFade()
   const [heroVisible, setHeroVisible] = useState(true)
   useEffect(() => {
     const el = heroRef.current
@@ -423,7 +425,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
   }
 
   return (
-    <div className="space-y-3 pb-28">
+    <div className="space-y-3 pb-40">
       {!heroVisible && (
         <button
           type="button"
@@ -491,7 +493,7 @@ export function PredictScreen({ race, target, onTargetHandled, onRules }: {
         ))}
       </div>
 
-      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Jump to section">
+      <div ref={jumpChipsRef} className={`${scrollFadeClass(jumpChipsScrolled)} flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`} role="group" aria-label="Jump to section">
         {([
           { label: 'Pole', done: savedChecklist.poleCode !== null, mode: 'pole' as PredictMode },
           { label: 'Top 10', done: savedChecklist.top10Count === 10, mode: 'race' as PredictMode },
@@ -617,7 +619,7 @@ className="scroll-mt-24 border-t border-line pt-4"
                 <span className="pts-badge">+3 PTS</span>
               </div>
               <div className="mt-3">
-                <PickSelect label="Fastest lap" value={fl} onChange={setFl} />
+                <PickSelect label="Fastest lap driver" value={fl} onChange={setFl} />
               </div>
             </div>
             <div>

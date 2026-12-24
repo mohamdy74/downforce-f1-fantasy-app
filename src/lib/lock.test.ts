@@ -92,26 +92,26 @@ describe('lockCells (Predict lock grid — day-level, never a clock time)', () =
   it('race tab: GP + pole lock days from the confirmed dates, time TBD', () => {
     // R1 Bahrain is a sprint weekend, so the third cell says Sprint.
     expect(lockCells(r1, 'race')).toEqual([
-      { label: 'Grand Prix lock', value: 'Sun 14 Mar', sub: 'locks · time TBD' },
+      { label: 'GP lock', value: 'Sun 14 Mar', sub: 'locks · time TBD' },
       { label: 'Pole lock', value: 'Sat 13 Mar', sub: 'locks · time TBD' },
-      { label: 'Weekend', value: 'Sprint', sub: 'sprint weekend' },
+      { label: 'Format', value: 'Sprint', sub: 'GP + Sprint' },
     ])
   })
 
   it('race tab on a standard weekend says Standard', () => {
     const r2 = RACES_2027[1] // Jeddah, sprint: false, race Sun 21 Mar
     expect(lockCells(r2, 'race')).toEqual([
-      { label: 'Grand Prix lock', value: 'Sun 21 Mar', sub: 'locks · time TBD' },
+      { label: 'GP lock', value: 'Sun 21 Mar', sub: 'locks · time TBD' },
       { label: 'Pole lock', value: 'Sat 20 Mar', sub: 'locks · time TBD' },
-      { label: 'Weekend', value: 'Standard', sub: 'standard weekend' },
+      { label: 'Format', value: 'Standard', sub: 'GP only' },
     ])
   })
 
   it('sprint tab: sprint + sprint-pole lock days, time TBD', () => {
     expect(lockCells(r1, 'sprint')).toEqual([
       { label: 'Sprint lock', value: 'Sat 13 Mar', sub: 'locks · time TBD' },
-      { label: 'Sprint pole lock', value: 'Fri 12 Mar', sub: 'locks · time TBD' },
-      { label: 'Weekend', value: 'Sprint', sub: 'sprint weekend' },
+      { label: 'S-Pole lock', value: 'Fri 12 Mar', sub: 'locks · time TBD' },
+      { label: 'Format', value: 'Sprint', sub: 'GP + Sprint' },
     ])
   })
 })

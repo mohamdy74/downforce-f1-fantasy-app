@@ -136,17 +136,17 @@ export interface LockCell {
     put a clock time in a cell. */
 export function lockCells(race: LockRace, tab: 'race' | 'sprint'): LockCell[] {
   const weekend: LockCell = race.sprint
-    ? { label: 'Weekend', value: 'Sprint', sub: 'sprint weekend' }
-    : { label: 'Weekend', value: 'Standard', sub: 'standard weekend' }
+    ? { label: 'Format', value: 'Sprint', sub: 'GP + Sprint' }
+    : { label: 'Format', value: 'Standard', sub: 'GP only' }
   if (tab === 'sprint') {
     return [
       { label: 'Sprint lock', value: lockDayLabel(sprintLockAt(race)), sub: hasServerLock(race) ? 'locks' : 'locks · time TBD' },
-      { label: 'Sprint pole lock', value: lockDayLabel(sprintPoleLockAt(race)), sub: hasServerLock(race) ? 'locks' : 'locks · time TBD' },
+      { label: 'S-Pole lock', value: lockDayLabel(sprintPoleLockAt(race)), sub: hasServerLock(race) ? 'locks' : 'locks · time TBD' },
       weekend,
     ]
   }
   return [
-    { label: 'Grand Prix lock', value: lockDayLabel(raceLockAt(race)), sub: hasServerLock(race) ? 'locks' : 'locks · time TBD' },
+    { label: 'GP lock', value: lockDayLabel(raceLockAt(race)), sub: hasServerLock(race) ? 'locks' : 'locks · time TBD' },
     { label: 'Pole lock', value: lockDayLabel(poleLockAt(race)), sub: hasServerLock(race) ? 'locks' : 'locks · time TBD' },
     weekend,
   ]

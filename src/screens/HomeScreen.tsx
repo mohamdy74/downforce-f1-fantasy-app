@@ -189,17 +189,31 @@ export function HomeScreen({ upcoming, active, goPredict, onResults, onRules }: 
       <section className="pt-2" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading" className="mb-3 text-base">Weekend sessions</h2>
         <ol className="space-y-2">
-          {sessions.map((s, i) => (
-            <SessionRow
-              key={s.key}
-              index={i}
-              session={s}
-              status={nextIdx === -1 ? 'done' : i === nextIdx ? 'next' : i < nextIdx ? 'done' : 'open'}
-              onPick={goPredict}
-              onResults={onResults}
-              now={countdown.now}
-            />
-          ))}
+          {sessions.map((s, i) => {
+            const isSaved = checklist
+              ? s.mode === 'pole'
+                ? checklist.poleCode !== null
+                : s.mode === 'sprintPole'
+                  ? checklist.sprintPoleCode !== null
+                  : s.mode === 'race'
+                    ? checklist.top10Count === 10
+                    : s.mode === 'sprint'
+                      ? checklist.top8Count === 8
+                      : false
+              : false
+            return (
+              <SessionRow
+                key={s.key}
+                index={i}
+                session={s}
+                status={nextIdx === -1 ? 'done' : i === nextIdx ? 'next' : i < nextIdx ? 'done' : 'open'}
+                saved={isSaved}
+                onPick={goPredict}
+                onResults={onResults}
+                now={countdown.now}
+              />
+            )
+          })}
         </ol>
         <p className="mt-2 text-xs leading-relaxed text-muted">Tap a session to make its pick; finished sessions open Results.</p>
         <button type="button" onClick={onResults} className="press tap-target mt-1 w-full text-left text-sm font-semibold text-f1red-text">
