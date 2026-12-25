@@ -621,21 +621,33 @@ function computeTrackLayout(circuit: string, showStart: boolean, showSectors: bo
     const pad = 4
     viewBox = `${r1(minX - pad)} ${r1(minY - pad)} ${r1(maxX - minX + pad * 2)} ${r1(maxY - minY + pad * 2)}`
 
-    // Ordered turn numbers (Corners tab only) with zero-overlap placement
+    // Ordered turn numbers (Corners tab only) with tight bounds ignoring hidden S1/S2/S3 labels
     speedViewBox = viewBox
     if (showSectors && tInfo && startFrac !== undefined) {
       const obs: Rect[] = []
       if (start) obs.push([start.x - dotR - 1.2, start.y - dotR - 1.2, start.x + dotR + 1.2, start.y + dotR + 1.2])
       if (startLabelRect) obs.push(startLabelRect)
       turnBadges = computeTurnBadges(pts, tInfo.turns, lengthKm, startFrac, strokeWidth, obs)
-      let sMinX = minX, sMaxX = maxX, sMinY = minY, sMaxY = maxY
+      let sMinX = Infinity, sMaxX = -Infinity, sMinY = Infinity, sMaxY = -Infinity
+      for (const p of drawn) {
+        if (p.x < sMinX) sMinX = p.x
+        if (p.x > sMaxX) sMaxX = p.x
+        if (p.y < sMinY) sMinY = p.y
+        if (p.y > sMaxY) sMaxY = p.y
+      }
+      if (startLabelRect) {
+        if (startLabelRect[0] < sMinX) sMinX = startLabelRect[0]
+        if (startLabelRect[2] > sMaxX) sMaxX = startLabelRect[2]
+        if (startLabelRect[1] < sMinY) sMinY = startLabelRect[1]
+        if (startLabelRect[3] > sMaxY) sMaxY = startLabelRect[3]
+      }
       for (const b of turnBadges) {
         if (b.rect[0] < sMinX) sMinX = b.rect[0]
         if (b.rect[2] > sMaxX) sMaxX = b.rect[2]
         if (b.rect[1] < sMinY) sMinY = b.rect[1]
         if (b.rect[3] > sMaxY) sMaxY = b.rect[3]
       }
-      const sPad = 3.5
+      const sPad = 2.0
       speedViewBox = `${r1(sMinX - sPad)} ${r1(sMinY - sPad)} ${r1(sMaxX - sMinX + sPad * 2)} ${r1(sMaxY - sMinY + sPad * 2)}`
     }
   }
@@ -879,28 +891,40 @@ function TrackOutlineInner({ circuit, showStart = false, showSectors = false, cl
         )
       })}
       {!monochrome && colorMode === 'speed' && showSectors && turnBadges.map((b) => {
-        const dist = Math.hypot(b.x - b.ax, b.y - b.ay)
-        const fs = b.r >= 2.2 ? (b.num >= 10 ? 2.2 : 2.55) : (b.num >= 10 ? 1.9 : 2.2)
+        const dx = b.x - b.ax
+        const dy = b.y - b.ay
+        const dist = Math.hypot(dx, dy) || 1
+        const ex = b.x - (dx / dist) * b.r
+        const ey = b.y - (dy / dist) * b.r
+        const ringColor = speedColors[b.bucket]
+        const fs = b.r >= 2.0 ? (b.num >= 10 ? 2.05 : 2.4) : (b.num >= 10 ? 1.8 : 2.1)
         return (
           <g key={b.num} data-turn={b.num}>
-            {dist > b.r + 1.4 && (
-              <line
-                x1={b.ax}
-                y1={b.ay}
-                x2={b.x}
-                y2={b.y}
-                stroke="var(--color-muted)"
-                strokeOpacity={0.45}
-                strokeWidth={0.28}
-              />
-            )}
+            <line
+              x1={b.ax}
+              y1={b.ay}
+              x2={ex}
+              y2={ey}
+              stroke={ringColor}
+              strokeOpacity={0.78}
+              strokeWidth={0.38}
+              strokeLinecap="round"
+            />
+            <circle
+              cx={b.ax}
+              cy={b.ay}
+              r={0.62}
+              fill="var(--color-ink)"
+              stroke="var(--color-carbon)"
+              strokeWidth={0.28}
+            />
             <circle
               cx={b.x}
               cy={b.y}
               r={b.r}
               fill="var(--color-carbon)"
-              stroke="var(--color-line)"
-              strokeWidth={0.35}
+              stroke={ringColor}
+              strokeWidth={0.44}
             />
             <text
               x={b.x}

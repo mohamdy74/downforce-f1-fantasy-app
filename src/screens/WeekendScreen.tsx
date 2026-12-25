@@ -234,7 +234,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onBack, onOpenRa
         </div>
       </div>
 
-      <section className="carbon-panel px-3 pb-4 pt-3" aria-label="Track">
+      <section className={`carbon-panel ${trackMode === 'speed' ? 'px-1.5 pb-3 pt-2.5' : 'px-3 pb-4 pt-3'}`} aria-label="Track">
         <div className="mb-1 flex items-center justify-end gap-1" role="group" aria-label="Track view mode">
           {([
             { id: 'sectors' as const, label: t('weekend.sectors', lang) },
@@ -260,7 +260,7 @@ function WeekendDetail({ race, isNext, isCompleted, reminderOn, onBack, onOpenRa
           colorMode={trackMode}
           highlightSector={trackMode === 'sectors' ? focusSector : null}
           strokeWidth={DETAIL_STROKE[race.circuit] ?? 1.65}
-          className="mx-auto h-72 w-full"
+          className={trackMode === 'speed' ? 'mx-auto h-[350px] w-full sm:h-[390px]' : 'mx-auto h-72 w-full'}
         />
         {trackMode === 'sectors' ? (
           <div className="mt-1 flex items-center justify-center gap-1.5" role="group" aria-label="Highlight sector">
