@@ -122,7 +122,10 @@ Steward flow per round: enter `results` → run
 `finalized = true, finalized_at = now()` for that round.
 
 Apply order: schema → seed → 20261204 hardening → 20261221
-completion, then run `supabase/tests/backend_completion.test.sql`
+completion → `20261224_admin_permissions.sql` →
+`20261224_session_locks.sql` → `20261224_audit_fixes.sql` →
+`20261225_admin_finalize_guard.sql`, then run
+`supabase/tests/backend_completion.test.sql`
 (transactional, rolls back). Applied to the live `downforce-2027`
 project on 2026-12-21 with the owner's go-ahead via the Management
 API; the SQL tests passed there (ALL PASSED, rolled back, no test

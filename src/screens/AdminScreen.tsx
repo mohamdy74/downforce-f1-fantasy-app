@@ -121,6 +121,8 @@ export function AdminScreen({
   const sessionStart = (key: string) => race.sessions.find((s) => s.key === key)?.startUtc
   const [poleLockLocal, setPoleLockLocal] = useState(() => toLocalInputValue(sessionStart('qualifying')))
   const [raceLockLocal, setRaceLockLocal] = useState(() => toLocalInputValue(sessionStart('race')))
+  const [sprintPoleLockLocal, setSprintPoleLockLocal] = useState(() => toLocalInputValue(sessionStart('sprintQualifying')))
+  const [sprintLockLocal, setSprintLockLocal] = useState(() => toLocalInputValue(sessionStart('sprint')))
   const [isSprint, setIsSprint] = useState(race.sprint)
   const [raceStatus, setRaceStatus] = useState<RaceAdminStatus>('confirmed')
 
@@ -136,6 +138,8 @@ export function AdminScreen({
   useEffect(() => {
     setPoleLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'qualifying')?.startUtc))
     setRaceLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'race')?.startUtc))
+    setSprintPoleLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'sprintQualifying')?.startUtc))
+    setSprintLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'sprint')?.startUtc))
     setIsSprint(race.sprint)
     setRaceStatus(race.status === 'tbd' ? 'tbd' : 'confirmed')
   }, [race])
@@ -248,16 +252,29 @@ export function AdminScreen({
     }
   }
 
+  function resetLocksToOfficial() {
+    setPoleLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'qualifying')?.startUtc))
+    setRaceLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'race')?.startUtc))
+    setSprintPoleLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'sprintQualifying')?.startUtc))
+    setSprintLockLocal(toLocalInputValue(race.sessions.find((s) => s.key === 'sprint')?.startUtc))
+    setIsSprint(race.sprint)
+    setRaceStatus(race.status === 'tbd' ? 'tbd' : 'confirmed')
+  }
+
   async function handleUpdateRace() {
     setBusy(true); setError(null); setNotice(null)
     try {
       const poleIso = poleLockLocal ? new Date(poleLockLocal).toISOString() : null
       const raceIso = raceLockLocal ? new Date(raceLockLocal).toISOString() : null
+      const sprintPoleIso = isSprint && sprintPoleLockLocal ? new Date(sprintPoleLockLocal).toISOString() : null
+      const sprintIso = isSprint && sprintLockLocal ? new Date(sprintLockLocal).toISOString() : null
       await adminUpdateRace({
         round,
         lockAt: raceIso ?? poleIso,
         poleLockAt: poleIso,
         raceLockAt: raceIso,
+        sprintPoleLockAt: sprintPoleIso,
+        sprintLockAt: sprintIso,
         sprint: isSprint,
         status: raceStatus,
       })
@@ -415,8 +432,8 @@ export function AdminScreen({
           {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name ?? m.user_id.slice(0, 8)}</option>)}
         </select>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <input type="number" value={scorePts} onChange={(e) => setScorePts(e.target.value)} placeholder="Round points" className="min-h-11 rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
-          <input type="text" value={scoreReason} onChange={(e) => setScoreReason(e.target.value)} placeholder="Reason (e.g. FIA penalty)" className="min-h-11 rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
+          <input type="number" value={scorePts} onChange={(e) => setScorePts(e.target.value)} placeholder={t('admin.scorePointsPlaceholder', lang)} className="min-h-11 rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
+          <input type="text" value={scoreReason} onChange={(e) => setScoreReason(e.target.value)} placeholder={t('admin.scoreReasonPlaceholder', lang)} className="min-h-11 rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-ink">
           <input type="checkbox" checked={waivePenalty} onChange={(e) => setWaivePenalty(e.target.checked)} className="h-4 w-4 accent-f1red" />
@@ -477,24 +494,41 @@ export function AdminScreen({
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="st-pole-lock">Quali / Pole lock</label>
+            <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="st-pole-lock">{t('admin.poleLockLabel', lang)}</label>
             <input id="st-pole-lock" type="datetime-local" value={poleLockLocal} onChange={(e) => setPoleLockLocal(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
           </div>
           <div>
-            <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="st-race-lock">Race lock</label>
+            <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="st-race-lock">{t('admin.raceLockLabel', lang)}</label>
             <input id="st-race-lock" type="datetime-local" value={raceLockLocal} onChange={(e) => setRaceLockLocal(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
           </div>
         </div>
+        {isSprint && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="st-sprint-pole-lock">{t('admin.sprintPoleLockLabel', lang)}</label>
+              <input id="st-sprint-pole-lock" type="datetime-local" value={sprintPoleLockLocal} onChange={(e) => setSprintPoleLockLocal(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
+            </div>
+            <div>
+              <label className="block text-2xs font-bold uppercase tracking-wider text-muted" htmlFor="st-sprint-lock">{t('admin.sprintLockLabel', lang)}</label>
+              <input id="st-sprint-lock" type="datetime-local" value={sprintLockLocal} onChange={(e) => setSprintLockLocal(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink" />
+            </div>
+          </div>
+        )}
         <select value={raceStatus} onChange={(e) => setRaceStatus(e.target.value as RaceAdminStatus)} className="min-h-11 w-full rounded-md border border-line bg-surface-elevated px-3 text-sm text-ink">
-          <option value="confirmed">Confirmed</option>
-          <option value="tbd">TBD</option>
-          <option value="postponed">Postponed</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="confirmed">{t('admin.statusConfirmed', lang)}</option>
+          <option value="tbd">{t('admin.statusTbd', lang)}</option>
+          <option value="postponed">{t('admin.statusPostponed', lang)}</option>
+          <option value="cancelled">{t('admin.statusCancelled', lang)}</option>
         </select>
-        <label className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <input type="checkbox" checked={isSprint} onChange={(e) => setIsSprint(e.target.checked)} className="h-4 w-4 accent-f1red" />
-          Sprint weekend
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <input type="checkbox" checked={isSprint} onChange={(e) => setIsSprint(e.target.checked)} className="h-4 w-4 accent-f1red" />
+            {t('admin.sprintWeekend', lang)}
+          </label>
+          <button type="button" disabled={busy} onClick={resetLocksToOfficial} className="press min-h-9 rounded-md border border-line bg-surface-elevated px-3 text-xs font-semibold text-muted hover:text-ink">
+            {t('admin.resetLocks', lang)}
+          </button>
+        </div>
         <button type="button" disabled={busy} onClick={() => { void handleUpdateRace() }} className="press tap-target btn-primary w-full px-4">
           {t('admin.updateLocks', lang)}
         </button>

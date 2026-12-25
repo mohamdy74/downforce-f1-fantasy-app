@@ -7,6 +7,7 @@ import { smoothScrollBehavior } from '../lib/motion'
 import { OptionCheck } from './OptionCheck'
 import { BottomSheet } from './BottomSheet'
 import { IconChevronDown } from './icons'
+import { t, useLang } from '../lib/i18n'
 
 /** Driver row with a 4px team-colour rail (website: 4px left border).
     The driver number is in the team's TEXT colour (website: driver code
@@ -46,6 +47,7 @@ export const DriverRow = memo(function DriverRow({ driver, right }: { driver: Dr
 export function PickSelect({ label, value, onChange, exclude = [] }: {
   label: string; value: string | null; onChange: (v: string | null) => void; exclude?: string[]
 }) {
+  const { lang } = useLang()
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const labelId = useId()
   /* A11Y-06: the trigger's accessible name includes the current value
@@ -154,8 +156,8 @@ export function PickSelect({ label, value, onChange, exclude = [] }: {
               type="search"
               value={query}
               onChange={(e) => { setQuery(e.target.value); setHi(-1) }}
-              placeholder="Search drivers or teams"
-              aria-label="Search drivers"
+              placeholder={t('search.driversPlaceholder', lang)}
+              aria-label={t('search.driversAria', lang)}
               autoComplete="off"
               className="field-input placeholder:text-muted"
             />

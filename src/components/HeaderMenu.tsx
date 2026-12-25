@@ -5,9 +5,9 @@
 // open and back to the trigger on close, body scroll locks while open. Items: Rules (everyone)
 // and Admin (visible only to the admin account — a client-side visibility
 // convenience only; real admin authorization must be enforced server-side,
-// this check hides the entry point and nothing else). Admin has no
-// functionality yet: tapping it shows a short "coming soon" notice inside
-// the sheet. Account controls stay in Profile — the header never gains a
+// this check hides the entry point and nothing else). Tapping Admin opens
+// the Stewards console (all mutations are enforced server-side via RLS &
+// security definer RPCs). Account controls stay in Profile — the header never gains a
 // settings/account icon.
 
 import { useEffect, useState } from 'react'

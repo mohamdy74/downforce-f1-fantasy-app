@@ -14,6 +14,7 @@ import { scrollFadeClass, useScrollFade } from '../lib/scrollFade'
 import { BottomSheet } from './BottomSheet'
 import { OptionCheck } from './OptionCheck'
 import { IconChevronDown, IconChevronUp, IconX } from './icons'
+import { t, useLang } from '../lib/i18n'
 
 export interface SlotGridEditorProps {
   /** Number of slots (10 for Grand Prix Top 10, 8 for Sprint Top 8). */
@@ -38,6 +39,7 @@ export function SlotGridEditor({
   onRemove,
   onComplete,
 }: SlotGridEditorProps) {
+  const { lang } = useLang()
   const slots = useMemo(() => {
     const out: (string | null)[] = Array.from({ length: slotCount }, (_, i) => values[i] ?? null)
     return out
@@ -335,8 +337,8 @@ export function SlotGridEditor({
                 setQuery(e.target.value)
                 setHi(-1)
               }}
-              placeholder="Search drivers or teams"
-              aria-label="Search drivers"
+              placeholder={t('search.driversPlaceholder', lang)}
+              aria-label={t('search.driversAria', lang)}
               autoComplete="off"
               className="field-input placeholder:text-muted"
             />
