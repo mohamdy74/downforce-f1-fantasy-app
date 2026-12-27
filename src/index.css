@@ -721,6 +721,16 @@ html.light .count-boxes.countdown-hot .count-box b { color: var(--color-f1red-te
     from { transform: translateY(100%); }
     to { transform: translateY(0); }
   }
+  .sheet-exit { animation: sheet-exit 160ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+  @keyframes sheet-exit {
+    from { transform: translateY(0); opacity: 1; }
+    to { transform: translateY(100%); opacity: 0.9; }
+  }
+  .sheet-backdrop-exit { animation: sheet-backdrop-exit 160ms ease-in forwards; }
+  @keyframes sheet-backdrop-exit {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
   /* v11: lightweight GPU-only motion for duel card and circuit detail. */
   .df-fade-up { animation: df-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1); }
   @keyframes df-fade-up {

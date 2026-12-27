@@ -141,10 +141,10 @@ export function AppHeader({ session, sessionLoading, displayName, identityKey, t
             <span className="text-f1red-text">FORCE</span>
           </p>
         </div>
-        <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />
-        <LangToggle />
-        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-        <HeaderMenu session={session} onRules={onRules} onProfile={onProfile} onAdmin={onAdmin} />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <UserChip displayName={displayName} identityKey={identityKey} email={session?.user.email ?? null} onClick={onProfile} loading={sessionLoading} />
+          <HeaderMenu session={session} theme={theme} onToggleTheme={onToggleTheme} onRules={onRules} onProfile={onProfile} onAdmin={onAdmin} />
+        </div>
       </div>
       <div className="kerb-strip" aria-hidden="true" />
     </header>

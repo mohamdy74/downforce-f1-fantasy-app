@@ -14,9 +14,10 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useBottomSheet } from '../lib/useBottomSheet'
 import { fetchIsAdmin } from '../lib/admin'
-import { t, useLang } from '../lib/i18n'
+import { t, toggleLang, useLang } from '../lib/i18n'
+import type { Theme } from '../lib/theme'
 import { BottomSheet } from './BottomSheet'
-import { IconChevronRight, IconDotsVertical, IconSettings, IconShield, IconUserCircle } from './icons'
+import { IconChevronRight, IconDotsVertical, IconMoon, IconSettings, IconShield, IconSun, IconUserCircle } from './icons'
 
 /** The league admin's account (the user's primary email). SEC-13:
     client-side visibility ONLY — this hides the Admin entry point
@@ -28,7 +29,7 @@ export const ADMIN_EMAIL = 'mohamdy008@gmail.com'
 
 /* Re-audit P1: Profile was only reachable via the unlabeled
    first-letter circle in the header — it now has a named entry here. */
-export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: Session | null; onRules: () => void; onProfile: () => void; onAdmin?: () => void }) {
+export function HeaderMenu({ session, theme, onToggleTheme, onRules, onProfile, onAdmin }: { session: Session | null; theme?: Theme; onToggleTheme?: () => void; onRules: () => void; onProfile: () => void; onAdmin?: () => void }) {
   const { open, openSheet, closeSheet, sheetRef, triggerRef } = useBottomSheet()
   const { lang } = useLang()
   const [serverAdmin, setServerAdmin] = useState(false)
@@ -67,8 +68,7 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
       </button>
       {open && (
         <BottomSheet label={t('header.menu', lang)} onClose={close} sheetRef={sheetRef} closeLabel={t('header.closeMenu', lang)} dismissLabel={t('header.closeMenu', lang)}>
-          (
-            <ul className="space-y-1 px-2 pb-4 pt-1">
+            <ul className="space-y-1 px-2 pb-3 pt-1">
               <li>
                 <button
                   type="button"
@@ -114,7 +114,31 @@ export function HeaderMenu({ session, onRules, onProfile, onAdmin }: { session: 
                 </li>
               )}
             </ul>
-          )
+            <div className="border-t border-line px-4 pb-5 pt-3">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => { toggleLang() }}
+                  aria-label={t('header.langLabel', lang)}
+                  className="press flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface-raised px-3 text-sm font-bold text-ink"
+                >
+                  <span className="text-f1red-text" aria-hidden="true">{lang === 'ar' ? 'EN' : 'ع'}</span>
+                  <span>{lang === 'ar' ? 'English' : 'العربية'}</span>
+                </button>
+                {onToggleTheme && theme && (
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    aria-label={theme === 'dark' ? t('header.toLight', lang) : t('header.toDark', lang)}
+                    aria-pressed={theme === 'light'}
+                    className="press flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface-raised px-3 text-sm font-bold text-ink"
+                  >
+                    <span className="text-f1red-text" aria-hidden="true">{theme === 'dark' ? <IconSun /> : <IconMoon />}</span>
+                    <span>{theme === 'dark' ? (lang === 'ar' ? 'فاتح' : 'Light') : (lang === 'ar' ? 'داكن' : 'Dark')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
         </BottomSheet>
       )}
     </>
